@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidatePrimeWhiteComparisonErrors
+module
+
+public import Erdos.Problem1144.HarperCandidatePrimeWhiteComparisonErrors
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Matrix
 open scoped BigOperators
@@ -43,11 +48,11 @@ theorem candidate_prime_white_selected_crossing_le
   let P := fun ω ↦ ∑ i, candidateComparisonPrimeEnergy sf ω (t i) T h n
   let M := fun ω ↦ ∑ i, candidateComparisonMassError sf ω (t i) T h n
   let W := fun ω ↦ ∑ i, candidateComparisonWhiteError sf ω (t i) T h n
-  have hP : Integrable P mu := integrable_finset_sum _ fun i _ ↦
+  have hP : Integrable P mu := integrable_finsetSum _ fun i _ ↦
     candidate_integrable_comparisonPrimeEnergy sf (t i) T h n
-  have hM : Integrable M mu := integrable_finset_sum _ fun i _ ↦
+  have hM : Integrable M mu := integrable_finsetSum _ fun i _ ↦
     candidate_integrable_comparisonMassError sf (t i) T h n
-  have hW : Integrable W mu := integrable_finset_sum _ fun i _ ↦
+  have hW : Integrable W mu := integrable_finsetSum _ fun i _ ↦
     candidate_integrable_comparisonWhiteError sf hT hh (hcover i)
   have hcP := candidateCylinderLaw_integral_nonneg_le s η hP
     (fun ω ↦ Finset.sum_nonneg fun i _ ↦ candidate_comparisonPrimeEnergy_nonneg sf ω (t i) T h n)
@@ -61,14 +66,14 @@ theorem candidate_prime_white_selected_crossing_le
     (fun i ↦ measurable_candidateComparisonPrime sf (t i) T h n)
     (fun i ↦ measurable_candidateComparisonPrimeStep sf (t i) T h n)
     (fun _ _ ↦ candidate_memLp_finite_count _) (fun _ _ ↦ candidate_memLp_finite_count _)
-    J hJ (by simpa only [candidate_comparison_prime_error_eq] using hcP.1) K hε
+    J hJ (by simpa only [candidate_comparison_prime_error_eq] using! hcP.1) K hε
   have h2 := candidate_integral_gaussian_gram_selected_crossing_le Q Measure.count
     (fun i ω ↦ candidateComparisonMassBin sf ω (t i) T h n)
     (fun i ω ↦ candidateComparisonWhiteBin sf ω (t i) T h n)
     (fun i ↦ measurable_candidateComparisonMassBin sf (t i) T h n)
     (fun i ↦ measurable_candidateComparisonWhiteBin sf (t i) T h n)
     (fun _ _ ↦ candidate_memLp_finite_count _) (fun _ _ ↦ candidate_memLp_finite_count _)
-    J hJ (by simpa only [candidate_comparison_mass_error_eq] using hcM.1) (K + ε) hε
+    J hJ (by simpa only [candidate_comparison_mass_error_eq] using! hcM.1) (K + ε) hε
   have h3 := candidate_integral_gaussian_gram_selected_crossing_le Q volume
     (fun i ω ↦ candidateComparisonWhiteStep sf ω (t i) T h n)
     (fun i ω ↦ candidateComparisonWhite sf ω (t i) T)
@@ -95,7 +100,7 @@ theorem candidate_prime_white_selected_crossing_le
     have hp := div_le_div_of_nonneg_right hcP.2 (sq_nonneg ε)
     have hm := div_le_div_of_nonneg_right hcM.2 (sq_nonneg ε)
     have hw := div_le_div_of_nonneg_right hcW.2 (sq_nonneg ε)
-    simpa only [div_div, ← add_div] using add_le_add (add_le_add hp hm) hw
+    simpa only [div_div, ← add_div] using! add_le_add (add_le_add hp hm) hw
   have hlevel : K + ε + ε + ε = K + 3 * ε := by ring
   rw [hlevel] at h3
   change (∫ ω, candidateComparisonWhiteCrossing sf t T J (K + 3 * ε) ω ∂Q) ≤ _ at h3

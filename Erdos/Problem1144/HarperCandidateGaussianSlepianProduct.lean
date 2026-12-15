@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateGaussianSlepianCovariance
-import Mathlib.Analysis.Calculus.FDeriv.Mul
+module
+
+public import Erdos.Problem1144.HarperCandidateGaussianSlepianCovariance
+public import Mathlib.Analysis.Calculus.FDeriv.Mul
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory
 open scoped BigOperators
@@ -29,6 +34,9 @@ theorem candidate_gaussianHessian_mul {f g : E → ℝ}
     ((hg.differentiable (by norm_num) x).hasFDerivAt.smul
       (hdF.differentiable (by norm_num) x).hasFDerivAt)).fderiv
 
+private theorem hessian_smul_norm {D : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] (r : ℝ) (z : D) :
+    ‖r • z‖ = ‖r‖ * ‖z‖ := norm_smul r z
+
 /-- Products preserve uniform bounds through two derivatives. A single
 common constant is sufficient for the qualitative Slepian smoothing limit. -/
 theorem candidate_bounded_gaussian_derivatives_mul {f g : E → ℝ}
@@ -52,12 +60,17 @@ theorem candidate_bounded_gaussian_derivatives_mul {f g : E → ℝ}
     have h2 := mul_le_mul (hb x).1 (ha x).2.1 (norm_nonneg _) hB
     nlinarith
   · rw [candidate_gaussianHessian_mul hf hg]
-    refine (norm_add_le _ _).trans ((add_le_add (norm_add_le _ _) (norm_add_le _ _)).trans ?_)
-    simp only [norm_smul, ContinuousLinearMap.norm_smulRight_apply]
-    have h1 := mul_le_mul (ha x).1 (hb x).2.2 (norm_nonneg _) hA
+    refine (norm_add_le (E := E →L[ℝ] E →L[ℝ] ℝ) _ _).trans ?_
+    refine (add_le_add (norm_add_le (E := E →L[ℝ] E →L[ℝ] ℝ) _ _) (norm_add_le (E := E →L[ℝ] E →L[ℝ] ℝ) _ _)).trans ?_
+
+    simp only [ContinuousLinearMap.norm_smulRight_apply]
+    have h1 := mul_le_mul (ha x).1 (hb x).2.2 (norm_nonneg (candidateGaussianHessian g x)) hA
     have h2 := mul_le_mul (ha x).2.1 (hb x).2.1 (norm_nonneg _) hA
-    have h3 := mul_le_mul (hb x).1 (ha x).2.2 (norm_nonneg _) hB
-    have h4 := mul_le_mul (hb x).2.1 (ha x).2.1 (norm_nonneg _) hB
+    have h3 := mul_le_mul (hb x).1 (ha x).2.2 (norm_nonneg (candidateGaussianHessian f x)) hB
+
+
+    have h5 := (hessian_smul_norm (f x) (candidateGaussianHessian g x)).le.trans h1
+    have h6 := (hessian_smul_norm (g x) (candidateGaussianHessian f x)).le.trans h3
     nlinarith
 
 /-- The signs needed for Slepian are stable under multiplication of
@@ -125,12 +138,12 @@ theorem candidate_gaussian_coordinate_test {m : ℕ} {φ : ℝ → ℝ}
   classical
   let L : (Fin m → ℝ) →L[ℝ] ℝ := ContinuousLinearMap.proj k
   have hL : ‖L‖ ≤ 1 := L.opNorm_le_bound zero_le_one fun x => by
-    simpa [L] using norm_le_pi_norm x k
+    simpa [L] using! norm_le_pi_norm x k
   refine ⟨?_, ?_, ?_⟩
   · intro x i
     rw [candidate_fderiv_coordinate_test (hφ.differentiable (by norm_num))]
     by_cases h : i = k
-    · subst i; simpa using hd (x k)
+    · subst i; simpa using! hd (x k)
     · simp [Pi.single_eq_of_ne (Ne.symm h)]
   · intro x i j hij
     rw [candidate_gaussianHessian_coordinate_test hφ]
@@ -171,7 +184,7 @@ theorem candidate_gaussian_product_test {m : ℕ} {φ : ℝ → ℝ}
   induction s using Finset.induction_on with
   | empty =>
       refine ⟨?_, ?_, 1, zero_le_one, ?_⟩ <;>
-        simp [candidateGaussianHessian]
+        simp [candidateGaussianHessian]; exact le_trans (le_of_eq (norm_zero (E := (Fin m → ℝ) →L[ℝ] (Fin m → ℝ) →L[ℝ] ℝ))) zero_le_one
   | @insert k s hk ih =>
       rcases ih with ⟨ih1, ih2, C, hC, hbC⟩
       have hkcont : ContDiff ℝ 2 (fun y : Fin m → ℝ => φ (y k)) := by fun_prop

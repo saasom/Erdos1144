@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceTerminalEuler
-import Erdos.Problem1144.HarperCandidateCovarianceScreen
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceTerminalEuler
+public import Erdos.Problem1144.HarperCandidateCovarianceScreen
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal
@@ -69,7 +74,7 @@ private theorem terminal_screen_mass_le_probability
       ext η
       simp [candidateEulerStrongBarrierDeletionEvent, candidateEulerInternalBarrierEvent]
     simp_rw [heq] at hsecond
-    convert hfirst.trans hsecond using 1 <;> congr 2 <;> ring
+    convert! hfirst.trans hsecond using 1; congr 2; ring
   apply h.trans_eq
   have hdensity : (fun ω => Problem520.harperEulerDensity y ω t) =
       fun ω => Problem520.primeEnergyNormalizer y * Problem520.normalizedHarperEulerDensity y ω t := by

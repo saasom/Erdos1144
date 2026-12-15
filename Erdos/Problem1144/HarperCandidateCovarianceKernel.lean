@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovariancePerronKernel
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+module
+
+public import Erdos.Problem1144.HarperCandidateCovariancePerronKernel
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped Interval BigOperators
@@ -24,15 +28,15 @@ private theorem phase_deriv (h r : ℝ) :
     HasDerivAt (fun x : ℝ => candidateCovariancePhase (-h * x))
       (((-h : ℝ) : ℂ) * Complex.I * candidateCovariancePhase (-h * r)) r := by
   have hd := (((hasDerivAt_id r).const_mul (-h)).ofReal_comp.mul_const Complex.I).cexp
-  convert hd using 1 <;> simp only [candidateCovariancePhase, id_eq, mul_one] <;> ring
+  convert! hd using 1; simp only [candidateCovariancePhase, id_eq, mul_one]; ring
 
 private theorem phase_div_deriv (h r : ℝ) (hr : r ≠ 0) :
     HasDerivAt (fun x : ℝ => candidateCovariancePhase (-h * x) / (x : ℂ))
       (((-h : ℝ) : ℂ) * Complex.I * (candidateCovariancePhase (-h * r) / (r : ℂ)) -
         candidateCovariancePhase (-h * r) / (r : ℂ) ^ 2) r := by
   have hrC : (r : ℂ) ≠ 0 := by exact_mod_cast hr
-  convert (phase_deriv h r).div (hasDerivAt_id r).ofReal_comp hrC using 1 <;>
-    simp only [Complex.ofReal_one, id_eq] <;> field_simp <;> ring
+  convert! (phase_deriv h r).div (hasDerivAt_id r).ofReal_comp hrC using 1;
+    simp only [Complex.ofReal_one, id_eq]; field_simp
 
 private theorem continuousOn_phase_div_pow (T B h : ℝ) (hT : 0 < T) (n : ℕ) :
     ContinuousOn (fun r : ℝ => candidateCovariancePhase (-h * r) / (r : ℂ) ^ n) (Icc T B) := by
@@ -73,7 +77,7 @@ private theorem integral_inv_sq (T B : ℝ) (hT : 0 < T) (hTB : T ≤ B) :
   have hd (r : ℝ) (hr : r ∈ uIcc T B) :
       HasDerivAt (fun x : ℝ => -(1 / x)) (1 / r ^ 2) r := by
     have hr0 : r ≠ 0 := (hT.trans_le (uIcc_of_le hTB ▸ hr).1).ne'
-    convert ((hasDerivAt_id r).inv hr0).neg using 1
+    convert! ((hasDerivAt_id r).inv hr0).neg using 1
     · funext x
       simp
     · simp [neg_div]
@@ -100,7 +104,7 @@ theorem candidate_whiteKernel_integration_by_parts
     exact continuousOn_phase_div_pow T B h hT n
   have hi1 : IntervalIntegrable
       (fun r : ℝ => candidateCovariancePhase (-h * r) / (r : ℂ)) volume T B := by
-    simpa only [pow_one] using hi 1
+    simpa only [pow_one] using! hi 1
   have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt
     (fun r hr => phase_div_deriv h r (hT.trans_le (uIcc_of_le hTB ▸ hr).1).ne')
     ((hi1.const_mul (((-h : ℝ) : ℂ) * Complex.I)).sub (hi 2))
@@ -111,7 +115,7 @@ theorem candidate_whiteKernel_integration_by_parts
       (candidateCovariancePhase (-h * r) / (r : ℂ))) =
       (((-h : ℝ) : ℂ) * Complex.I) *
       ∫ r in T..B, candidateCovariancePhase (-h * r) / (r : ℂ) := by
-    simpa only [smul_eq_mul] using intervalIntegral.integral_smul
+    simpa only [smul_eq_mul] using! intervalIntegral.integral_smul
       (((-h : ℝ) : ℂ) * Complex.I)
       (fun r : ℝ => candidateCovariancePhase (-h * r) / (r : ℂ))
   rw [hconst, ← candidate_whiteKernel_eq_interval hTB] at hFTC

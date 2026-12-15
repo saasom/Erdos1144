@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceCosineEnvelope
-import Erdos.Problem1144.HarperCandidateCovarianceHalfDensityMoments
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceCosineEnvelope
+public import Erdos.Problem1144.HarperCandidateCovarianceHalfDensityMoments
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory
 open scoped BigOperators
@@ -43,7 +48,7 @@ theorem candidate_exists_halfDensityPair_exponent_gapEnvelope_bound :
   have hwindow : 0 ≤ candidateCovarianceHeightWindow start := by
     unfold candidateCovarianceHeightWindow
     positivity
-  have h0 := hcos start stop hstart hss 0 (by simpa using hwindow)
+  have h0 := hcos start stop hstart hss 0 (by simpa using! hwindow)
   have ht := hcos start stop hstart hss (2 * t) (by
     rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
     linarith)

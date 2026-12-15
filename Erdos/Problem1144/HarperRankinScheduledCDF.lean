@@ -1,5 +1,11 @@
-import Erdos.Problem1144.HarperRankinBlockLaw
-import Erdos.Problem520.HarperScheduledCDFStrong
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperRankinBlockLaw
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators Interval
@@ -86,7 +92,7 @@ theorem norm_charFun_harperRankinScheduledBlockLaw_sub_gaussian_le_explicit
       _ ≤ 1 / 2 := by
         rw [div_le_div_iff_of_pos_right (by norm_num : (0 : ℝ) < 2)]
         rw [mul_inv_le_iff₀ hpR]
-        simpa using hvSq
+        simpa using! hvSq
   have hbase :=
     norm_harperRankinScheduledBlockCharacteristic_sub_gaussian_le
       y j ha t u v hsmall hquad
@@ -227,8 +233,8 @@ theorem abs_harperRankinScheduledBlockSmooth_sub_gaussian_le
   have hInt := integrableOn_harperRankinScheduledBlockLawEsseenIntegrand
     y j ha t u T hT.le hfrequency
   have hsmooth := Problem520.abs_harperSmooth_fejer_sub_le_of_identity
-    mu nu T (by simpa only [mu, nu] using hidentity)
-      (by simpa only [mu, nu] using hInt) x
+    mu nu T (by simpa only [mu, nu] using! hidentity)
+      (by simpa only [mu, nu] using! hInt) x
   have hEsseen := harperRankinScheduledBlockEsseenIntegral_le_explicit
     y j ha t u T hT.le hfrequency
   change |Problem520.harperSmooth (Problem520.harperFejerMeasureScaled T)
@@ -236,7 +242,7 @@ theorem abs_harperRankinScheduledBlockSmooth_sub_gaussian_le
       Problem520.harperSmooth (Problem520.harperFejerMeasureScaled T)
         (cdf nu) x| ≤ _
   exact hsmooth.trans (by
-    simpa only [mul_assoc] using
+    simpa only [mul_assoc] using!
       mul_le_mul_of_nonneg_left hEsseen
         (by positivity : 0 ≤ (2 * Real.pi)⁻¹))
 
@@ -283,7 +289,7 @@ theorem harperRankinScheduledBlockCDFDistance_le_strong
         (Problem520.harperScheduledPrimeBlock y j) a t u ≠ 0 := by
     intro hzero
     have hcoezero : V = 0 := by
-      simpa only [V, coe_harperRankinLinearBlockVarianceNNReal] using
+      simpa only [V, coe_harperRankinLinearBlockVarianceNNReal] using!
         congrArg ((↑·) : NNReal → ℝ) hzero
     linarith
   have hLip : ∀ x z, |cdf nu x - cdf nu z| ≤ M * |x - z| := by
@@ -340,87 +346,7 @@ theorem harperRankinScheduledBlockCDFDistance_le_strong
     _ = 130 / T := by ring
     _ = 130 / Problem520.harperScheduledStrongComparisonFrequency j := rfl
 
-/-- Along any retained consecutive path, the total interval-probability
-replacement error is summable and independent of the path length.  The fixed
-gap is exactly the finite collection of top blocks discarded to stabilize the
-Rankin variance. -/
-theorem exists_gap_sum_harperRankinScheduledCentralBandCDFDistance_le
-    (V : ℝ) (hV : 0 ≤ V) :
-    ∃ gap J : ℕ, ∀ d start n y : ℕ, J + d ≤ start →
-      Problem520.harperBlockEndpoint (start + n + gap) ≤ y →
-        ∀ t : ℝ,
-          (1 / 2 : ℝ) ^ (d + 1) < |t| →
-          |t| ≤ (1 / 2 : ℝ) ^ d →
-          (∑ k ∈ Finset.range n,
-            2 * Problem520.harperCDFDistance
-              (harperRankinCenteredLinearBlockLaw y
-                (Problem520.harperScheduledPrimeBlock y (start + k))
-                (4 * V / Real.log (y : ℝ)) t t)
-              (harperRankinGaussianBlockLaw y
-                (Problem520.harperScheduledPrimeBlock y (start + k))
-                (4 * V / Real.log (y : ℝ)) t t)) ≤
-            520 /
-              Problem520.harperScheduledStrongComparisonFrequency start := by
-  obtain ⟨gap, J, hwindow⟩ :=
-    exists_gap_harperRankinScheduledCentralBandVarianceWindow V hV
-  refine ⟨gap, J, ?_⟩
-  intro d start n y hstart hy t htLower htUpper
-  have hyOne : 1 < y := by
-    have hbase := Problem520.harperBlockEndpoint_ge_sixteen
-      (start + n + gap)
-    omega
-  have ha : 0 ≤ 4 * V / Real.log (y : ℝ) := by positivity
-  have hpoint : ∀ k ∈ Finset.range n,
-      2 * Problem520.harperCDFDistance
-          (harperRankinCenteredLinearBlockLaw y
-            (Problem520.harperScheduledPrimeBlock y (start + k))
-            (4 * V / Real.log (y : ℝ)) t t)
-          (harperRankinGaussianBlockLaw y
-            (Problem520.harperScheduledPrimeBlock y (start + k))
-            (4 * V / Real.log (y : ℝ)) t t) ≤
-        2 * (130 /
-          Problem520.harperScheduledStrongComparisonFrequency (start + k)) := by
-    intro k hk
-    have hklt : k < n := Finset.mem_range.mp hk
-    have hfar :
-        Problem520.harperBlockEndpoint (start + k + gap + 1) ≤ y := by
-      exact (Problem520.monotone_harperBlockEndpoint (by omega)).trans hy
-    have hvar := hwindow d (start + k) y
-      (by omega) hfar t htLower htUpper
-    gcongr
-    exact harperRankinScheduledBlockCDFDistance_le_strong
-      y (start + k) ha t t hvar.1
-  calc
-    (∑ k ∈ Finset.range n,
-      2 * Problem520.harperCDFDistance
-        (harperRankinCenteredLinearBlockLaw y
-          (Problem520.harperScheduledPrimeBlock y (start + k))
-          (4 * V / Real.log (y : ℝ)) t t)
-        (harperRankinGaussianBlockLaw y
-          (Problem520.harperScheduledPrimeBlock y (start + k))
-          (4 * V / Real.log (y : ℝ)) t t)) ≤
-      ∑ k ∈ Finset.range n,
-        2 * (130 /
-          Problem520.harperScheduledStrongComparisonFrequency (start + k)) := by
-      exact Finset.sum_le_sum hpoint
-    _ = 2 * (∑ k ∈ Finset.range n,
-        130 /
-          Problem520.harperScheduledStrongComparisonFrequency (start + k)) := by
-      rw [Finset.mul_sum]
-    _ ≤ 2 * (260 /
-        Problem520.harperScheduledStrongComparisonFrequency start) := by
-      gcongr
-      exact Problem520.sum_harperScheduledStrongComparisonBudget_le start n
-    _ = 520 /
-        Problem520.harperScheduledStrongComparisonFrequency start := by ring
-
 end
 
 end Problem1144
 end Erdos
-
-#print axioms Erdos.Problem1144.norm_charFun_harperRankinScheduledBlockLaw_sub_gaussian_le_explicit
-#print axioms Erdos.Problem1144.harperRankinScheduledBlockEsseenIntegral_le_explicit
-#print axioms Erdos.Problem1144.abs_harperRankinScheduledBlockSmooth_sub_gaussian_le
-#print axioms Erdos.Problem1144.harperRankinScheduledBlockCDFDistance_le_strong
-#print axioms Erdos.Problem1144.exists_gap_sum_harperRankinScheduledCentralBandCDFDistance_le

@@ -1,5 +1,10 @@
-import Erdos.Problem520.HarperPrimeBlocks
-import Erdos.Problem520.HarperTiltedBounds
+module
+
+public import Erdos.Problem520.HarperPrimeBlocks
+public import Erdos.Problem520.HarperTiltedBounds
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory
 open scoped BigOperators
@@ -106,73 +111,7 @@ theorem disjoint_harperScheduledPrimeBlock
       harperBlockEndpoint k := monotone_harperBlockEndpoint hjk'
   omega
 
-/-- Two adjacent scheduled blocks merge to the corresponding two-scale
-prime interval. -/
-theorem harperScheduledPrimeBlock_union_succ (y j : ℕ) :
-    harperScheduledPrimeBlock y j ∪
-        harperScheduledPrimeBlock y (j + 1) =
-      harperPrimeInterval y (harperBlockEndpoint j)
-        (harperBlockEndpoint (j + 2)) := by
-  ext p
-  simp only [Finset.mem_union, mem_harperScheduledPrimeBlock,
-    mem_harperPrimeInterval]
-  rw [show j + 1 + 1 = j + 2 by omega]
-  have hmono : harperBlockEndpoint j ≤ harperBlockEndpoint (j + 1) :=
-    monotone_harperBlockEndpoint (by omega)
-  have hmono' : harperBlockEndpoint (j + 1) ≤
-      harperBlockEndpoint (j + 2) :=
-    monotone_harperBlockEndpoint (by omega)
-  omega
-
 /-! ## Consecutive ranges of scheduled blocks -/
-
-/-- Every integer lying between the initial endpoint and the `n`-th
-endpoint belongs to a unique consecutive scale interval.  The existence
-form is the convenient one for finite unions below. -/
-theorem exists_harperBlock_bracket_iff (n m : ℕ) :
-    (∃ j < n, harperBlockEndpoint j < m ∧
-        m ≤ harperBlockEndpoint (j + 1)) ↔
-      harperBlockEndpoint 0 < m ∧ m ≤ harperBlockEndpoint n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-      constructor
-      · rintro ⟨j, hj, hjlo, hjhi⟩
-        have hzeroj : harperBlockEndpoint 0 ≤ harperBlockEndpoint j :=
-          monotone_harperBlockEndpoint (Nat.zero_le j)
-        have hjn : j + 1 ≤ n + 1 := by omega
-        have hscale : harperBlockEndpoint (j + 1) ≤
-            harperBlockEndpoint (n + 1) :=
-          monotone_harperBlockEndpoint hjn
-        exact ⟨lt_of_le_of_lt hzeroj hjlo, hjhi.trans hscale⟩
-      · rintro ⟨hzero, htop⟩
-        by_cases hm : m ≤ harperBlockEndpoint n
-        · obtain ⟨j, hjn, hjlo, hjhi⟩ := ih.mpr ⟨hzero, hm⟩
-          exact ⟨j, by omega, hjlo, hjhi⟩
-        · exact ⟨n, by omega, Nat.lt_of_not_ge hm, by simpa using htop⟩
-
-/-- Union of the first `n` scheduled prime blocks in the ambient cube. -/
-def harperScheduledPrimeRange (y n : ℕ) :
-    Finset (HarperPrimeIndex y) :=
-  (Finset.range n).biUnion (harperScheduledPrimeBlock y)
-
-@[simp] theorem mem_harperScheduledPrimeRange
-    {y n : ℕ} (p : HarperPrimeIndex y) :
-    p ∈ harperScheduledPrimeRange y n ↔
-      harperBlockEndpoint 0 < p.1 ∧
-        p.1 ≤ harperBlockEndpoint n := by
-  rw [harperScheduledPrimeRange]
-  simp only [Finset.mem_biUnion, Finset.mem_range,
-    mem_harperScheduledPrimeBlock]
-  exact exists_harperBlock_bracket_iff n p.1
-
-/-- The first `n` scheduled blocks are exactly one prime interval. -/
-theorem harperScheduledPrimeRange_eq_interval (y n : ℕ) :
-    harperScheduledPrimeRange y n =
-      harperPrimeInterval y (harperBlockEndpoint 0)
-        (harperBlockEndpoint n) := by
-  ext p
-  simp
 
 end Problem520
 end Erdos

@@ -1,9 +1,12 @@
-import Erdos.Problem520.HarperCentralUnitAssembly
-import Erdos.Problem520.HarperEconomicalLocalGeometry
-import Erdos.Problem520.HarperEntropyLossArithmetic
-import Erdos.Problem520.HarperMovingHeightMomentIteration
-import Erdos.Problem520.HarperPositiveLogDyadicRecursion
-import Erdos.Problem520.HarperTiltedPositiveLogBallot
+module
+
+public import Erdos.Problem520.HarperCentralUnitAssembly
+public import Erdos.Problem520.HarperEconomicalLocalGeometry
+public import Erdos.Problem520.HarperEntropyLossArithmetic
+public import Erdos.Problem520.HarperMovingHeightMomentIteration
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set
 open scoped BigOperators
@@ -125,7 +128,7 @@ theorem
     harperScheduledLogTaylorAllowance_le_four_thirds
       (harperEconomicalShellStart J shell)
   have hL : 1 ≤ L := by
-    simpa only [L] using one_le_harperLocalMomentLoss_public shell
+    simpa only [L] using! one_le_harperLocalMomentLoss_public shell
   have hfixed : 0 ≤ E / 2 + D + 13 / 3 := by positivity
   unfold harperExplicitPrefixPositiveLogOffset
   calc
@@ -165,29 +168,11 @@ theorem harperPositiveLogDyadicGoodConstant_economicalShell_le
     harperExplicitMertensConstant * harperTiltedPositiveLogSlope *
       (Xbound + C)
   have hL : 1 ≤ L := by
-    simpa only [L] using one_le_harperLocalMomentLoss_public shell
+    simpa only [L] using! one_le_harperLocalMomentLoss_public shell
   have hX :=
     harperExplicitPrefixPositiveLogOffset_economicalShellStart_zero_add_three_le
       J shell hE hD
-  have hX0 : 0 ≤ X := by
-    dsimp only [X]
-    have hoffset := harperExplicitPrefixPositiveLogOffset_nonneg
-      (harperEconomicalShellStart J shell) (shell + 1)
-      (B := 0) (E := E) (D := D) (by norm_num) hE hD
-    linarith
-  have hXbound0 : 0 ≤ Xbound := by
-    dsimp only [Xbound]
-    exact add_nonneg
-      (add_nonneg
-        (add_nonneg (harperShellEntropyLossConstant_nonneg J)
-          (div_nonneg hE (by norm_num))) hD)
-      (by norm_num)
-  have hQbound0 : 0 ≤ Qbound := by
-    dsimp only [Qbound]
-    exact mul_nonneg
-      (mul_nonneg harperExplicitMertensConstant_pos.le
-        harperTiltedPositiveLogSlope_nonneg)
-      (add_nonneg hXbound0 hC)
+
   have hQ :
       harperExplicitMertensConstant * 1 * harperTiltedPositiveLogSlope *
           (X + C) ≤ Qbound * L := by
@@ -219,7 +204,7 @@ theorem harperPositiveLogDyadicGoodConstant_economicalShell_le
   · calc
       1 ≤ max 1 Qbound := le_max_left _ _
       _ ≤ max 1 Qbound * L := by
-        simpa only [mul_one] using
+        simpa only [mul_one] using!
           mul_le_mul_of_nonneg_left hL
             (le_trans (by norm_num) (le_max_left 1 Qbound))
   · calc
@@ -370,7 +355,7 @@ theorem exists_harperEconomicalNoncentralLocalMomentBound :
                 2 * Real.exp (-Cballot)) +
             2 * max 1 harperExplicitMertensConstant) := by
     simpa only [I, harperEulerLocalEnergy, harperEulerSetEnergy, hvolume,
-      one_mul, mul_one] using hraw
+      one_mul, mul_one] using! hraw
   calc
     (∫ omega,
         harperEulerLocalEnergy y positive shell omega ^ harperTwoThird ∂μ) ≤
@@ -390,7 +375,6 @@ theorem exists_harperEconomicalNoncentralLocalMomentBound :
           harperLocalMomentLoss shell := by
       dsimp only [C, scale, loss]
       ring
-
 
 /-- Merge the independently proved central and noncentral estimates into the
 single uniform local interface consumed by Parseval. -/
@@ -484,7 +468,7 @@ theorem economicalParsevalTail_twoThird_le_scale
   let scale : ℝ := 1 + logLogNat y
   let M : ℕ := harperEconomicalVerticalTruncation y
   have hscale : 0 < scale := by
-    simpa only [scale] using one_add_logLogNat_pos_of_four_le hy
+    simpa only [scale] using! one_add_logLogNat_pos_of_four_le hy
   have hM : 1 ≤ M := by
     dsimp only [M, harperEconomicalVerticalTruncation]
     omega
@@ -493,7 +477,7 @@ theorem economicalParsevalTail_twoThird_le_scale
     have h := one_add_logLogNat_le_sixteen_mul_economicalVerticalTruncation
       havail
     dsimp only [scale, M] at h ⊢
-    convert h using 1 <;> norm_num <;> ring
+    convert! h using 1; norm_num; ring
   have htail := rpow_div_nat_twoThird_le_of_scale_le_four_mul
     (A := 8 * harperExplicitMertensConstant) (scale := scale)
     (n := 4 * M)
@@ -501,10 +485,10 @@ theorem economicalParsevalTail_twoThird_le_scale
     hscale hfourM hcompare
   have hM0 : (M : ℝ) ≠ 0 := by positivity
   have hfourM0 : ((4 * M : ℕ) : ℝ) ≠ 0 := by positivity
-  convert htail using 1 <;>
-    simp only [scale, M, harperTwoThird, Nat.cast_mul, Nat.cast_ofNat]
+  convert! htail using 1;
+    simp only [M, harperTwoThird, Nat.cast_mul, Nat.cast_ofNat]
   field_simp [hM0, hfourM0]
-  <;> ring
+ ; ring
 
 /-- A uniform economical unit-shell estimate implies the exact eventual
 Harper initial-moment bound.  All finite-series and Parseval-tail constants
@@ -559,7 +543,7 @@ theorem harperRademacherInitialMomentStatement_of_economicalLocalMoments
   let scale : ℝ := 1 + logLogNat y
   let M : ℕ := harperEconomicalVerticalTruncation y
   have hscale : 0 < scale := by
-    simpa only [scale] using one_add_logLogNat_pos_of_four_le hy4
+    simpa only [scale] using! one_add_logLogNat_pos_of_four_le hy4
   have hM : 1 ≤ M := by
     dsimp only [M, harperEconomicalVerticalTruncation]
     omega
@@ -572,7 +556,7 @@ theorem harperRademacherInitialMomentStatement_of_economicalLocalMoments
           harperEulerLocalEnergy y d n omega ^ harperTwoThird ∂μ) ≤
         A * harperLocalMomentLoss n := by
     intro d n hn
-    simpa only [A, scale, M] using hlocal y hlarge hy4 d n hn
+    simpa only [A, scale, M] using! hlocal y hlarge hy4 d n hn
   have hparseval :=
     integral_harperInitialNormalizedEnergy_twoThird_le_of_eulerLocalIntervals
       hy2 hM hmoment
@@ -613,7 +597,7 @@ theorem harperRademacherInitialMomentStatement_of_economicalLocalMoments
       _ ≤ (2 * C * 4 ^ harperTwoThird * S) *
               scale ^ (-(1 : ℝ) / 3) +
             Ctail * scale ^ (-(1 : ℝ) / 3) := by
-        exact add_le_add hmain (by simpa only [Ctail, scale, M] using htail)
+        exact add_le_add hmain (by simpa only [Ctail, scale, M] using! htail)
       _ = (2 * C * 4 ^ harperTwoThird * S + Ctail) *
           scale ^ (-(1 : ℝ) / 3) := by ring
   have hcoefFinal :
@@ -627,7 +611,7 @@ theorem harperRademacherInitialMomentStatement_of_economicalLocalMoments
         harperInitialNormalizedEnergy y omega ^ ((2 : ℝ) / 3) ∂μ) ≤
         (2 * C * 4 ^ harperTwoThird * S + Ctail) *
           scale ^ (-(1 : ℝ) / 3) := by
-      simpa only [harperTwoThird] using hcombined
+      simpa only [harperTwoThird] using! hcombined
     _ ≤ Cfinal * scale ^ (-(1 : ℝ) / 3) :=
       mul_le_mul_of_nonneg_right hcoefFinal hpow0
     _ = Cfinal / scale ^ ((1 : ℝ) / 3) := by
@@ -638,9 +622,3 @@ theorem harperRademacherInitialMomentStatement_of_economicalLocalMoments
 
 end Problem520
 end Erdos
-
-#print axioms Erdos.Problem520.economicalParsevalTail_twoThird_le_scale
-#print axioms Erdos.Problem520.harperPositiveLogDyadicGoodConstant_economicalShell_le
-#print axioms Erdos.Problem520.exists_harperEconomicalNoncentralLocalMomentBound
-#print axioms Erdos.Problem520.harperEconomicalLocalMomentBound_of_central_noncentral
-#print axioms Erdos.Problem520.harperRademacherInitialMomentStatement_of_economicalLocalMoments

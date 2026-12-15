@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceScheduledRetained
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceScheduledRetained
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped Topology
@@ -38,14 +43,14 @@ theorem candidate_exists_scheduledRetained_white_crossing_linear_grid :
       (d * Real.log (Real.log T) ^ 6)) atTop (𝓝 0) := by
     have hh := (herr J hJ).2.const_mul (8 / d)
     simp only [mul_zero] at hh
-    convert hh using 1
+    convert! hh using 1
     funext T
     dsimp only [E]
     ring
   have hp : Tendsto (fun T : ℝ => C / (d * T)) atTop (𝓝 0) := by
     have hh : Tendsto (fun T : ℝ => (C / d) / T) atTop (𝓝 0) :=
       tendsto_const_nhds.div_atTop tendsto_id
-    simpa only [div_div] using hh
+    simpa only [div_div] using! hh
   have hmesh : Tendsto mesh atTop (𝓝 0) :=
     candidate_cylinder_scheduledCommonMesh_failure_tendsto_zero J s η
   have hl := (hmesh.add he).add hp
@@ -59,7 +64,7 @@ theorem candidate_exists_scheduledRetained_white_crossing_linear_grid :
   intro n hnlow hn u hpoints selector hselector K
   have hn0R : (0 : ℝ) < n := (one_div_pos.mpr hε).trans_le hnlow
   have hn0 : 0 < n := by exact_mod_cast hn0R
-  letI : NeZero n := ⟨by omega⟩
+  let : NeZero n := ⟨by omega⟩
   have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (show 1 ≤ n by omega)
   have hT : 0 < T := by linarith
   have hs : 0 < Real.log (Real.log T) := hlog

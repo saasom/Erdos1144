@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperRankinBlockIndependence
-import Erdos.Problem520.HarperTiltedOmega
+module
+
+public import Erdos.Problem1144.HarperRankinBlockIndependence
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators
@@ -45,12 +49,6 @@ noncomputable def normalizedHarperRankinEulerDensity
   harperRankinEulerDensity y a omega t /
     harperRankinPrimeEnergyNormalizer y a
 
-theorem normalizedHarperRankinEulerDensity_nonneg
-    (y : ℕ) (a : ℝ) (omega : Problem520.Omega) (t : ℝ) :
-    0 ≤ normalizedHarperRankinEulerDensity y a omega t := by
-  exact div_nonneg (harperRankinEulerDensity_nonneg y a omega t)
-    (harperRankinPrimeEnergyNormalizer_pos y a).le
-
 theorem harperRankinPrimeEnergyNormalizer_eq_cube
     (y : ℕ) (a : ℝ) :
     harperRankinPrimeEnergyNormalizer y a =
@@ -74,8 +72,7 @@ theorem harperRankinCubeDensity_harperPrimeRestriction
           harperRankinEulerFactor omega p.1 a t := by
       apply Finset.prod_congr rfl
       intro p hp
-      simp [harperRankinEulerFactor, Problem520.ε,
-        Problem520.harperPrimeRestriction]
+      rfl
     _ = ∏ p ∈ (y + 1).primesBelow,
         harperRankinEulerFactor omega p a t :=
       Finset.prod_coe_sort ((y + 1).primesBelow)
@@ -138,9 +135,6 @@ theorem harperRankinTiltedCubeLaw_real_apply_eq_omega
     by_cases hmem : Problem520.harperPrimeRestriction y omega ∈ A
     · simp [Set.indicator_of_mem, hmem]
     · simp [Set.indicator_of_notMem, hmem]
-
-#print axioms Erdos.Problem1144.integral_harperRankinTiltedCubeLaw_eq_omega
-#print axioms Erdos.Problem1144.harperRankinTiltedCubeLaw_real_apply_eq_omega
 
 end
 

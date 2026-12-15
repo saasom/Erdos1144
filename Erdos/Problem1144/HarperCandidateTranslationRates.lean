@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateTranslationWhiteStep
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+module
+
+public import Erdos.Problem1144.HarperCandidateTranslationWhiteStep
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped BigOperators Topology
@@ -75,7 +80,7 @@ theorem candidate_eventually_scaled_whiteStepSquare_lt
   let C := (D + 2) * (4 * (D + 1) * Real.exp 1 + 3 * D)
   have hC : 0 ≤ C := by dsimp only [C]; positivity
   have hrate : Tendsto (fun T : ℝ ↦ C * (T ^ (q + 2) * Real.exp (-(T ^ ν))))
-      atTop (𝓝 0) := by simpa using (candidate_tendsto_rpow_mul_mesh (q + 2) hν).const_mul C
+      atTop (𝓝 0) := by simpa using! (candidate_tendsto_rpow_mul_mesh (q + 2) hν).const_mul C
   filter_upwards [eventually_ge_atTop (1 : ℝ), (tendsto_order.mp hrate).2 ε hε] with T hT hrateT
   intro t n ht hn
   let h := Real.exp (-(T ^ ν))

@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceParameterGeometry
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceParameterGeometry
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter
 open scoped Topology
@@ -15,7 +20,7 @@ theorem candidate_covarianceSchedule_variable_power_tendsto_zero
   have hr : r < 0 := by dsimp [r]; linarith
   have hl := candidate_covarianceSchedule_order_log_ratio_tendsto.const_mul b |>.const_add a
   have hlim : Tendsto (fun T : ℝ => T ^ r) atTop (𝓝 0) :=
-    by simpa only [neg_neg] using tendsto_rpow_neg_atTop (neg_pos.mpr hr)
+    by simpa only [neg_neg] using! tendsto_rpow_neg_atTop (neg_pos.mpr hr)
   apply squeeze_zero' (g := fun T : ℝ => T ^ r)
   · filter_upwards [eventually_gt_atTop (1 : ℝ)] with T hT
     exact mul_nonneg (Real.rpow_nonneg (by linarith) _) (Real.rpow_nonneg (Real.log_pos hT).le _)
@@ -44,7 +49,7 @@ theorem candidate_covarianceSchedule_near_majorant_tendsto_zero :
   have h₁ := candidate_covarianceSchedule_variable_power_tendsto_zero (1 / 5) (-1886) (by norm_num)
   have h₂ := candidate_covarianceSchedule_variable_power_tendsto_zero (-1 / 20) 131 (by norm_num)
   have h₃ := candidate_covarianceSchedule_variable_power_tendsto_zero (-3 / 10) 130 (by norm_num)
-  simpa only [add_zero] using (h₁.add h₂).add h₃
+  simpa only [add_zero] using! (h₁.add h₂).add h₃
 
 end
 end Erdos.Problem1144

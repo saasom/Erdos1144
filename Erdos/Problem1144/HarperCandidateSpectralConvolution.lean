@@ -1,8 +1,13 @@
-import Erdos.Problem1144.HarperCandidateLogProcess
-import Erdos.Problem1144.SquareConvolution
-import Mathlib.Algebra.Order.Floor.Semifield
-import Mathlib.Topology.Algebra.InfiniteSum.Basic
-import Mathlib.Analysis.PSeries
+module
+
+public import Erdos.Problem1144.HarperCandidateLogProcess
+public import Erdos.Problem1144.SquareConvolution
+public import Mathlib.Algebra.Order.Floor.Semifield
+public import Mathlib.Topology.Algebra.InfiniteSum.Basic
+public import Mathlib.Analysis.PSeries
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped BigOperators
@@ -31,7 +36,7 @@ theorem harperCandidateSquarefreeLogProcess_eq_quotient (ω : Omega) (t : ℝ) :
   split_ifs with ht
   · rfl
   · have hf : ⌊Real.exp t⌋₊ = 0 := Nat.floor_eq_zero.mpr
-      (by simpa using Real.exp_lt_one_iff.mpr (lt_of_not_ge ht))
+      (by simpa using! Real.exp_lt_one_iff.mpr (lt_of_not_ge ht))
     simp [hf, GSquarefree]
 
 /-- The same floor convention removes the apparent negative-time branch of
@@ -42,7 +47,7 @@ theorem harperCandidateLogProcess_eq_quotient (ω : Omega) (t : ℝ) :
   split_ifs with ht
   · rfl
   · have hf : ⌊Real.exp t⌋₊ = 0 := Nat.floor_eq_zero.mpr
-      (by simpa using Real.exp_lt_one_iff.mpr (lt_of_not_ge ht))
+      (by simpa using! Real.exp_lt_one_iff.mpr (lt_of_not_ge ht))
     simp [hf, S]
 
 /-- Dividing the real cutoff by a square is exactly a logarithmic translation. -/
@@ -97,7 +102,7 @@ theorem candidate_squarefree_log_translate_vanishes
       by_contra h
       exact hr (Finset.mem_Icc.mpr ⟨hrpos, le_of_not_gt h⟩)
     have hr2 : ⌊Real.exp t⌋₊ < r ^ 2 :=
-      hrlarge.trans_le (by simpa [pow_two] using Nat.le_mul_self r)
+      hrlarge.trans_le (by simpa [pow_two] using! Nat.le_mul_self r)
     simp [Nat.div_eq_of_lt hr2, GSquarefree]
 
 /-- The complete normalized log process is the exact convolution by square
@@ -162,8 +167,3 @@ theorem harperCandidateLogProcess_damped_eq_tsum_translates
     _ = _ := by rw [← he]; ring
 
 end Erdos.Problem1144
-
-#print axioms Erdos.Problem1144.harperCandidateLogProcess_eq_finite_squarefree_translates
-#print axioms Erdos.Problem1144.harperCandidateLogProcess_eq_tsum_squarefree_translates
-#print axioms Erdos.Problem1144.summable_candidateSquareTranslationWeight
-#print axioms Erdos.Problem1144.harperCandidateLogProcess_damped_eq_tsum_translates

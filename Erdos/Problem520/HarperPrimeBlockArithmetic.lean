@@ -1,6 +1,10 @@
-import Erdos.Problem520.HarperOscillatoryPrime
-import Erdos.Problem520.HarperBlockSchedule
-import Erdos.Problem520.ThinEuler
+module
+
+public import Erdos.Problem520.HarperOscillatoryPrime
+public import Erdos.Problem520.HarperBlockSchedule
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Set Function Filter Finset MeasureTheory Topology
 open scoped BigOperators Interval
@@ -160,12 +164,12 @@ theorem abs_weightedPrimeReciprocalBlock_sub_log_le_of_thetaError
         (μ := volume) hABreal
         (Filter.Eventually.of_forall fun x => by
           intro hx
-          simpa only [Real.norm_eq_abs] using hpoint x hx)
+          simpa only [Real.norm_eq_abs] using! hpoint x hx)
         hgInt
     simp only [div_eq_mul_inv] at hnorm
     rw [intervalIntegral.integral_const_mul,
       integral_inv_of_pos hApos hBpos] at hnorm
-    simpa [mul_assoc] using hnorm
+    simpa [mul_assoc] using! hnorm
   rw [weightedPrimeReciprocalBlock_eq_abel hA hAB]
   have htri :
       |(Real.log ((B : ℝ) / A) + (B : ℝ)⁻¹ * thetaError B -
@@ -214,7 +218,7 @@ theorem tendsto_mediumThetaSquareDelta_zero
   have hexp : Tendsto
       (fun x : ℝ => C * Real.exp (-c * Real.log x ^ ((1 : ℝ) / 10)))
       atTop (𝓝 0) := by
-    simpa using (tendsto_const_nhds.mul
+    simpa using! (tendsto_const_nhds.mul
       (Real.tendsto_exp_atBot.comp hneg))
   have hlog : Tendsto (fun x : ℝ => Real.log x / x ^ ((1 : ℝ) / 2))
       atTop (𝓝 0) :=
@@ -231,8 +235,8 @@ theorem tendsto_mediumThetaSquareDelta_zero
     have hmul : Tendsto
         (fun x : ℝ => (4 : ℝ) * (Real.log x / x ^ ((1 : ℝ) / 2)))
         atTop (𝓝 ((4 : ℝ) * 0)) := tendsto_const_nhds.mul hlog
-    simpa using hmul.congr' (Filter.EventuallyEq.symm heq)
-  simpa using hexp.add hsqrt
+    simpa using! hmul.congr' (Filter.EventuallyEq.symm heq)
+  simpa using! hexp.add hsqrt
 
 theorem mediumThetaBlockDelta_square_eq
     (c C : ℝ) (A : ℕ) :
@@ -299,7 +303,7 @@ theorem exists_mediumPNT_square_primeReciprocalBlock_bounds :
   have hexpA : Real.exp 2 ≤ (A : ℝ) := hNexp.trans (by exact_mod_cast hANexp)
   have hlogAgeTwo : 2 ≤ Real.log (A : ℝ) := by
     have h := Real.log_le_log (Real.exp_pos 2) hexpA
-    simpa using h
+    simpa using! h
   let delta := mediumThetaBlockDelta c C A (A ^ 2)
   have hdeltaQuarter : delta ≤ 1 / 4 := hNdelta A hAdelta
   have herror : ∀ x ∈ Set.Icc (A : ℝ) (A ^ 2 : ℕ),

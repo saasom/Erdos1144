@@ -1,5 +1,12 @@
-import Erdos.Problem520.HarperPrefixGoodRestrictedRecursion
-import Erdos.Problem520.HarperScheduledSummableErrors
+module
+
+public import Erdos.Problem520.HarperGoodEventBarrierBridge
+public import Erdos.Problem520.HarperOmegaGoodEvent
+public import Erdos.Problem520.HarperTiltedModerateTail
+public import Erdos.Problem520.HarperScheduledSummableErrors
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal
@@ -124,17 +131,6 @@ theorem harperExplicitPrefixUpperWindow_pos
     0 < harperExplicitPrefixUpperWindow y start height m u := by
   unfold harperExplicitPrefixUpperWindow
   exact mul_pos (harperPrefixEulerNormalizer_pos y start m) (Real.exp_pos _)
-
-theorem log_harperExplicitPrefixLowerWindow
-    (y start : ℕ) (height : ℕ → ℝ)
-    (m : ℕ) (u : Fin m → ℝ) :
-    Real.log (harperExplicitPrefixLowerWindow y start height m u) =
-      -2 * height m -
-        Real.log (harperPrefixInverseEulerNormalizer y start m u) := by
-  unfold harperExplicitPrefixLowerWindow
-  rw [Real.log_div (Real.exp_ne_zero _) 
-    (harperPrefixInverseEulerNormalizer_pos y start m u).ne',
-    Real.log_exp]
 
 theorem log_harperExplicitPrefixUpperWindow
     (y start : ℕ) (height : ℕ → ℝ)
@@ -467,34 +463,6 @@ theorem harperPrefixEnergyWindowFirstMomentBudget_entropyHeight_le
           mul_le_mul_of_nonneg_left hsum (by positivity)
         _ = Real.exp (-2 * B) := by ring
 
-/-- The fair complement is exponentially small in the free base height
-`B`, after prefix entropy is absorbed into the length-dependent profile. -/
-theorem harperFairCubeLaw_real_compl_entropyPrefixGoodSet_le
-    (y start n M : ℕ) (B : ℝ) :
-    (harperFairCubeLaw y).real
-        (harperPrefixEnergyWindowGoodSet y start n M
-          (harperExplicitPrefixLowerWindow y start
-            (harperExplicitPrefixEntropyHeight start M B))
-          (harperExplicitPrefixUpperWindow y start
-            (harperExplicitPrefixEntropyHeight start M B)))ᶜ ≤
-      Real.exp (-2 * B) := by
-  refine (harperFairCubeLaw_real_compl_prefixEnergyWindowGoodSet_le_firstMomentBudget
-    y start n M
-      (harperExplicitPrefixLowerWindow y start
-        (harperExplicitPrefixEntropyHeight start M B))
-      (harperExplicitPrefixUpperWindow y start
-        (harperExplicitPrefixEntropyHeight start M B))
-      (harperPrefixEulerNormalizer y start)
-      (harperPrefixInverseEulerNormalizer y start)
-      (fun m hm u hu ↦ harperExplicitPrefixLowerWindow_pos y start _ m u)
-      (fun m hm u hu ↦ harperExplicitPrefixUpperWindow_pos y start _ m u)
-      (fun m hm ↦ le_rfl)
-      (fun m hm u hu ↦
-        (harperPrefixEulerReciprocalFirstMoment_eq_inverseNormalizer
-          y start m u).le)).trans
-    (harperPrefixEnergyWindowFirstMomentBudget_entropyHeight_le
-      y start n M B)
-
 /-! ## Cumulative product and drift comparisons -/
 
 /-- The logarithm of the exact fair Euler normalizer is bounded by the
@@ -517,7 +485,7 @@ theorem log_harperPrefixEulerNormalizer_le_reciprocalMass_sum
           exact_mod_cast (Nat.prime_of_mem_primesBelow p.property).pos
         have hpos : 0 < 1 + (p.1 : ℝ)⁻¹ := by positivity
         have hlog := Real.log_le_sub_one_of_pos hpos
-        simpa only [add_sub_cancel_left] using hlog
+        simpa only [add_sub_cancel_left] using! hlog
       _ = ∑ i : Fin m,
           harperScheduledReciprocalMass y (start + (i : ℕ)) := by
         unfold harperScheduledPrimeRangeFrom
@@ -546,190 +514,6 @@ theorem log_harperPrefixEulerNormalizer_le_of_reciprocal_error
   exact (log_harperPrefixEulerNormalizer_le_reciprocalMass_sum
     y start m).trans (by linarith [le_of_abs_le herror])
 
-/-- The diagonal second-harmonic correction is controlled by twice the
-summable inverse-square mass. -/
-theorem harperScheduledDiagonalCorrection_le_two_squareMass
-    (y j : ℕ) (t : ℝ) :
-    harperScheduledDiagonalCorrection y j t ≤
-      2 * harperScheduledSquareMass y j := by
-  unfold harperScheduledDiagonalCorrection harperScheduledSquareMass
-  rw [Finset.mul_sum]
-  apply Finset.sum_le_sum
-  intro p hp
-  have hp0 : (0 : ℝ) < p.1 := by
-    exact_mod_cast (Nat.prime_of_mem_primesBelow p.property).pos
-  have hnum0 : 0 ≤
-      1 + Real.cos (2 * (t * Real.log (p.1 : ℝ))) := by
-    linarith [Real.neg_one_le_cos (2 * (t * Real.log (p.1 : ℝ)))]
-  have hnum2 :
-      1 + Real.cos (2 * (t * Real.log (p.1 : ℝ))) ≤ 2 := by
-    linarith [Real.cos_le_one (2 * (t * Real.log (p.1 : ℝ)))]
-  have hden0 : 0 < (p.1 : ℝ) * (p.1 : ℝ) := mul_pos hp0 hp0
-  have hden : (p.1 : ℝ) * (p.1 : ℝ) ≤
-      (p.1 : ℝ) * (p.1 + 1) := by
-    nlinarith
-  calc
-    (1 + Real.cos (2 * (t * Real.log (p.1 : ℝ)))) /
-          ((p.1 : ℝ) * (p.1 + 1)) ≤
-        2 / ((p.1 : ℝ) * (p.1 + 1)) :=
-      div_le_div_of_nonneg_right hnum2 (by positivity)
-    _ ≤ 2 / ((p.1 : ℝ) * (p.1 : ℝ)) :=
-      div_le_div_of_nonneg_left (by norm_num) hden0 hden
-    _ = 2 * (p.1 : ℝ)⁻¹ ^ 2 := by field_simp
-
-/-- Deterministic sharp cumulative drift wrapper.  Once the local checkpoint
-phase losses have a summable envelope `delta`, all arithmetic errors enter
-additively rather than as a coarse loss in the linear drift slope. -/
-theorem abs_harperScheduledVerticalCumulativeDrift_sub_log_two_le_of_errors
-    (y start n : ℕ) (t : ℝ) (k : Fin n)
-    (delta : Fin n → ℝ) (R O S D : ℝ)
-    (hdelta0 : ∀ i ∈ Finset.Iic k, 0 ≤ delta i)
-    (hdelta : (∑ i ∈ Finset.Iic k, delta i) ≤ D)
-    (hmass : ∀ i ∈ Finset.Iic k,
-      harperScheduledReciprocalMass y (start + (i : ℕ)) ≤ 3 / 2)
-    (hscale : ∀ i ∈ Finset.Iic k,
-      |harperScheduledVerticalCheckpoint start n t i - t| *
-          Real.log (harperBlockEndpoint (start + (i : ℕ) + 1) : ℝ) ≤
-        delta i)
-    (hreciprocal :
-      |∑ i ∈ Finset.Iic k,
-          harperScheduledReciprocalMass y (start + (i : ℕ)) -
-        ((k.val + 1 : ℕ) : ℝ) * Real.log 2| ≤ R)
-    (hoscillation :
-      (∑ i ∈ Finset.Iic k,
-        |harperScheduledOscillationMass y (start + (i : ℕ)) (2 * t)|) ≤ O)
-    (hsquare :
-      (∑ i ∈ Finset.Iic k,
-        harperScheduledSquareMass y (start + (i : ℕ))) ≤ S) :
-    |harperScheduledVerticalCumulativeDrift y start n t k -
-        ((k.val + 1 : ℕ) : ℝ) * Real.log 2| ≤
-      R + (1 / 2 : ℝ) * O + 2 * S + (9 / 2 : ℝ) * D := by
-  let actual : Fin n → ℝ := fun i ↦
-    harperLogMainBlockMean y
-      (harperScheduledPrimeBlock y (start + (i : ℕ))) t
-      (harperScheduledVerticalCheckpoint start n t i)
-  let diagonal : Fin n → ℝ := fun i ↦
-    harperLogMainBlockMean y
-      (harperScheduledPrimeBlock y (start + (i : ℕ))) t t
-  let reciprocal : Fin n → ℝ := fun i ↦
-    harperScheduledReciprocalMass y (start + (i : ℕ))
-  have hoffPoint : ∀ i ∈ Finset.Iic k,
-      |actual i - diagonal i| ≤ (9 / 2 : ℝ) * delta i := by
-    intro i hi
-    exact
-      abs_harperScheduledLogMainBlockMean_sub_diagonal_le_nine_halves_mul
-        y (start + (i : ℕ)) t
-        (harperScheduledVerticalCheckpoint start n t i) (delta i)
-        (hdelta0 i hi) (hmass i hi) (hscale i hi)
-  have hoff :
-      |(∑ i ∈ Finset.Iic k, actual i) -
-          ∑ i ∈ Finset.Iic k, diagonal i| ≤
-        (9 / 2 : ℝ) * D := by
-    rw [← Finset.sum_sub_distrib]
-    calc
-      |∑ i ∈ Finset.Iic k, (actual i - diagonal i)| ≤
-          ∑ i ∈ Finset.Iic k, |actual i - diagonal i| :=
-        Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ i ∈ Finset.Iic k, (9 / 2 : ℝ) * delta i :=
-        Finset.sum_le_sum fun i hi ↦ hoffPoint i hi
-      _ = (9 / 2 : ℝ) * ∑ i ∈ Finset.Iic k, delta i := by
-        rw [Finset.mul_sum]
-      _ ≤ (9 / 2 : ℝ) * D :=
-        mul_le_mul_of_nonneg_left hdelta (by norm_num)
-  have hdiagPoint : ∀ i ∈ Finset.Iic k,
-      |diagonal i - reciprocal i| ≤
-        (1 / 2 : ℝ) *
-            |harperScheduledOscillationMass y
-              (start + (i : ℕ)) (2 * t)| +
-          2 * harperScheduledSquareMass y (start + (i : ℕ)) := by
-    intro i hi
-    have hcorr0 := harperScheduledDiagonalCorrection_nonneg
-      y (start + (i : ℕ)) t
-    have hcorr := harperScheduledDiagonalCorrection_le_two_squareMass
-      y (start + (i : ℕ)) t
-    rw [show diagonal i =
-        reciprocal i + (1 / 2 : ℝ) *
-            harperScheduledOscillationMass y (start + (i : ℕ)) (2 * t) -
-          harperScheduledDiagonalCorrection y (start + (i : ℕ)) t by
-      simpa only [actual, diagonal, reciprocal,
-        harperScheduledReciprocalMass,
-        harperScheduledOscillationMass] using
-          harperScheduledDiagonalMainMean_eq y (start + (i : ℕ)) t]
-    rw [show reciprocal i + (1 / 2 : ℝ) *
-          harperScheduledOscillationMass y (start + (i : ℕ)) (2 * t) -
-        harperScheduledDiagonalCorrection y (start + (i : ℕ)) t -
-        reciprocal i =
-          (1 / 2 : ℝ) *
-            harperScheduledOscillationMass y (start + (i : ℕ)) (2 * t) -
-          harperScheduledDiagonalCorrection y (start + (i : ℕ)) t by ring]
-    calc
-      |(1 / 2 : ℝ) *
-            harperScheduledOscillationMass y (start + (i : ℕ)) (2 * t) -
-          harperScheduledDiagonalCorrection y (start + (i : ℕ)) t| ≤
-          |(1 / 2 : ℝ) *
-            harperScheduledOscillationMass y (start + (i : ℕ)) (2 * t)| +
-          |harperScheduledDiagonalCorrection y (start + (i : ℕ)) t| :=
-        abs_sub _ _
-      _ = (1 / 2 : ℝ) *
-            |harperScheduledOscillationMass y (start + (i : ℕ)) (2 * t)| +
-          harperScheduledDiagonalCorrection y (start + (i : ℕ)) t := by
-        rw [abs_mul, abs_of_nonneg (by norm_num), abs_of_nonneg hcorr0]
-      _ ≤ _ := by
-        simpa only [add_comm] using
-          add_le_add_left hcorr
-            ((1 / 2 : ℝ) *
-              |harperScheduledOscillationMass y
-                (start + (i : ℕ)) (2 * t)|)
-  have hdiag :
-      |(∑ i ∈ Finset.Iic k, diagonal i) -
-          ∑ i ∈ Finset.Iic k, reciprocal i| ≤
-        (1 / 2 : ℝ) * O + 2 * S := by
-    rw [← Finset.sum_sub_distrib]
-    calc
-      |∑ i ∈ Finset.Iic k, (diagonal i - reciprocal i)| ≤
-          ∑ i ∈ Finset.Iic k, |diagonal i - reciprocal i| :=
-        Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ i ∈ Finset.Iic k,
-          ((1 / 2 : ℝ) *
-              |harperScheduledOscillationMass y
-                (start + (i : ℕ)) (2 * t)| +
-            2 * harperScheduledSquareMass y (start + (i : ℕ))) :=
-        Finset.sum_le_sum fun i hi ↦ hdiagPoint i hi
-      _ = (1 / 2 : ℝ) *
-            (∑ i ∈ Finset.Iic k,
-              |harperScheduledOscillationMass y
-                (start + (i : ℕ)) (2 * t)|) +
-          2 * (∑ i ∈ Finset.Iic k,
-            harperScheduledSquareMass y (start + (i : ℕ))) := by
-        simp only [Finset.sum_add_distrib]
-        rw [Finset.mul_sum, Finset.mul_sum]
-      _ ≤ (1 / 2 : ℝ) * O + 2 * S :=
-        add_le_add
-          (mul_le_mul_of_nonneg_left hoscillation (by norm_num))
-          (mul_le_mul_of_nonneg_left hsquare (by norm_num))
-  unfold harperScheduledVerticalCumulativeDrift
-  change |∑ i ∈ Finset.Iic k, actual i -
-      ((k.val + 1 : ℕ) : ℝ) * Real.log 2| ≤ _
-  calc
-    |(∑ i ∈ Finset.Iic k, actual i) -
-        ((k.val + 1 : ℕ) : ℝ) * Real.log 2| ≤
-      |(∑ i ∈ Finset.Iic k, actual i) -
-        ∑ i ∈ Finset.Iic k, diagonal i| +
-      |(∑ i ∈ Finset.Iic k, diagonal i) -
-        ∑ i ∈ Finset.Iic k, reciprocal i| +
-      |(∑ i ∈ Finset.Iic k, reciprocal i) -
-        ((k.val + 1 : ℕ) : ℝ) * Real.log 2| := by
-      calc
-        _ = |((∑ i ∈ Finset.Iic k, actual i) -
-                ∑ i ∈ Finset.Iic k, diagonal i) +
-              ((∑ i ∈ Finset.Iic k, diagonal i) -
-                ∑ i ∈ Finset.Iic k, reciprocal i) +
-              ((∑ i ∈ Finset.Iic k, reciprocal i) -
-                ((k.val + 1 : ℕ) : ℝ) * Real.log 2)| := by ring
-        _ ≤ _ := (abs_add_three _ _ _)
-    _ ≤ _ := by
-      linarith
-
 /-! ## Automatic bridge premises for the explicit windows -/
 
 /-- Relaxed lower barrier paired with the explicit lower energy window. -/
@@ -741,50 +525,6 @@ noncomputable def harperExplicitPrefixLowerBarrier
         (harperScheduledVerticalPrefixAt start n t k)) / 2 -
     driftUpper (k.val + 1) -
     harperScheduledLogTaylorAllowance start
-
-/-- Product-normalizer and cumulative-drift bounds reduce both bridge
-premises to one numerical upper-barrier inequality. -/
-theorem harperExplicitPrefixWindows_bridge_comparisons
-    (y start n : ℕ) (t x c E : ℝ)
-    (height driftLower driftUpper : ℕ → ℝ)
-    (hproduct : ∀ k : Fin n,
-      Real.log (harperPrefixEulerNormalizer y start (k.val + 1)) ≤
-        ((k.val + 1 : ℕ) : ℝ) * Real.log 2 + E)
-    (hdrift : ∀ k : Fin n,
-      driftLower (k.val + 1) ≤
-          harperScheduledVerticalCumulativeDrift y start n t k ∧
-        harperScheduledVerticalCumulativeDrift y start n t k ≤
-          driftUpper (k.val + 1))
-    (hnumerical : ∀ k : Fin n,
-      height (k.val + 1) +
-          ((((k.val + 1 : ℕ) : ℝ) * Real.log 2 + E) / 2) +
-          harperScheduledLogTaylorAllowance start ≤
-        harperNormalizedReverseLogBarrier n x c k +
-          driftLower (k.val + 1)) :
-    (∀ k : Fin n,
-      harperExplicitPrefixLowerBarrier y start n t height driftUpper k +
-          harperScheduledVerticalCumulativeDrift y start n t k +
-          harperScheduledLogTaylorAllowance start ≤
-        Real.log
-          (harperExplicitPrefixLowerWindow y start height (k.val + 1)
-            (harperScheduledVerticalPrefixAt start n t k)) / 2) ∧
-    (∀ k : Fin n,
-      Real.log
-          (harperExplicitPrefixUpperWindow y start height (k.val + 1)
-            (harperScheduledVerticalPrefixAt start n t k)) / 2 ≤
-        harperNormalizedReverseLogBarrier n x c k +
-          harperScheduledVerticalCumulativeDrift y start n t k -
-          harperScheduledLogTaylorAllowance start) := by
-  constructor
-  · intro k
-    unfold harperExplicitPrefixLowerBarrier
-    linarith [(hdrift k).2]
-  · intro k
-    rw [log_harperExplicitPrefixUpperWindow]
-    have hp := hproduct k
-    have hd := (hdrift k).1
-    have hn := hnumerical k
-    linarith
 
 /-- The bridge naturally furnished by the prefix-local entropy allocation.
 After cancellation of the linear normalizer and drift terms, the centered

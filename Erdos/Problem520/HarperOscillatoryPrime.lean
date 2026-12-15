@@ -1,5 +1,11 @@
-import Erdos.Problem520.External.PNT.MediumPNT
-import Mathlib.NumberTheory.AbelSummation
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem520.External.PNT.MediumPNT
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Set Function Filter Finset MeasureTheory
 open scoped Chebyshev BigOperators Interval
@@ -18,7 +24,7 @@ noncomputable def oscKernelDeriv (tau x : ℝ) : ℝ :=
 theorem hasDerivAt_oscKernel (tau : ℝ) {x : ℝ} (hx : x ≠ 0) :
     HasDerivAt (oscKernel tau) (oscKernelDeriv tau x) x := by
   unfold oscKernel oscKernelDeriv
-  convert
+  convert!
     ((Real.hasDerivAt_cos (tau * Real.log x)).comp x
       ((Real.hasDerivAt_log hx).const_mul tau)).div
         (hasDerivAt_id x) hx using 1
@@ -34,7 +40,7 @@ theorem abs_oscKernel_le_inv {tau x : ℝ} (hx : 0 < x) :
     |oscKernel tau x| ≤ x⁻¹ := by
   rw [oscKernel, abs_div, abs_of_pos hx]
   rw [div_le_iff₀ hx]
-  simpa [hx.ne'] using (Real.abs_cos_le_one (tau * Real.log x))
+  simpa [hx.ne'] using! (Real.abs_cos_le_one (tau * Real.log x))
 
 theorem abs_oscKernelDeriv_le {tau x : ℝ} (hx : 0 < x) :
     |oscKernelDeriv tau x| ≤ (1 + |tau|) / x ^ 2 := by
@@ -60,7 +66,7 @@ noncomputable def oscPrimitive (tau x : ℝ) : ℝ :=
 theorem hasDerivAt_oscPrimitive {tau x : ℝ} (htau : tau ≠ 0) (hx : x ≠ 0) :
     HasDerivAt (oscPrimitive tau) (oscKernel tau x) x := by
   unfold oscPrimitive oscKernel
-  convert
+  convert!
     (((Real.hasDerivAt_sin (tau * Real.log x)).comp x
       ((Real.hasDerivAt_log hx).const_mul tau)).div_const tau) using 1
   field_simp [htau, hx]
@@ -104,7 +110,7 @@ theorem sum_primeLogCoeff_Icc (x : ℝ) :
 
 theorem sum_primeLogCoeff_Icc_nat (N : ℕ) :
     ∑ n ∈ Finset.Icc 0 N, primeLogCoeff n = Chebyshev.theta N := by
-  simpa using sum_primeLogCoeff_Icc (N : ℝ)
+  simpa using! sum_primeLogCoeff_Icc (N : ℝ)
 
 noncomputable def thetaError (x : ℝ) : ℝ :=
   Chebyshev.theta x - x
@@ -150,6 +156,7 @@ theorem weightedPrimeOscillation_abel_identity
     have hbase := integrableOn_mul_sum_Icc (m := 0) primeLogCoeff
       (show (0 : ℝ) ≤ A by positivity) hfint
     exact hbase.congr_fun (fun x hx ↦ by
+      dsimp only
       rw [hderivEq x hx, sum_primeLogCoeff_Icc]) measurableSet_Icc
   have hxInt : IntegrableOn
       (fun x : ℝ ↦ oscKernelDeriv tau x * x)
@@ -196,7 +203,7 @@ theorem weightedPrimeOscillation_abel_identity
         (ne_of_gt (lt_of_lt_of_le (lt_min hAreal hBreal) hx.1)))
       (fun x _ ↦ hasDerivAt_id x)
       hDinterval continuousOn_const.intervalIntegrable
-    simpa only [mul_one] using hibp'
+    simpa only [mul_one] using! hibp'
   have hsplit :
       (∫ x in (A : ℝ)..B, oscKernelDeriv tau x * Chebyshev.theta x) =
         (∫ x in (A : ℝ)..B, oscKernelDeriv tau x * x) +
@@ -214,7 +221,7 @@ theorem weightedPrimeOscillation_abel_identity
     change deriv (oscKernel tau) x * Chebyshev.theta x =
       oscKernelDeriv tau x * Chebyshev.theta x
     rw [hderivEq x (by
-      simpa [Set.uIcc_of_le hABreal] using hx)]
+      simpa [Set.uIcc_of_le hABreal] using! hx)]
   rw [hderivIntegral] at habel
   rw [hsplit] at habel
   rw [intervalIntegral.integral_add hxInterval hkernelInterval] at hibp
@@ -284,12 +291,12 @@ theorem abs_weightedPrimeOscillation_le_of_thetaError
       (μ := volume) hABreal
       (Filter.Eventually.of_forall fun x ↦ by
         intro hx
-        simpa only [Real.norm_eq_abs] using hpoint x hx)
+        simpa only [Real.norm_eq_abs] using! hpoint x hx)
       hgInt
     simp only [div_eq_mul_inv] at hnorm
     rw [intervalIntegral.integral_const_mul,
       integral_inv_of_pos hAreal hBreal] at hnorm
-    simpa [div_eq_mul_inv, mul_assoc] using hnorm
+    simpa [div_eq_mul_inv, mul_assoc] using! hnorm
   rw [weightedPrimeOscillation_abel_identity hA hAB tau]
   have hmain := abs_integral_oscKernel_le hAreal hBreal htau
   have htri :
@@ -360,9 +367,9 @@ theorem invLog_mul_blockWeightedCoeff_sum_eq_primeOscillation
   apply Finset.sum_congr rfl
   intro n hn
   have hn' := Finset.mem_Ioc.mp hn
-  rw [blockWeightedCoeff, if_pos hn'.1, primeLogCoeff]
+  rw [blockWeightedCoeff, ite_eq_left hn'.1, primeLogCoeff]
   by_cases hp : n.Prime
-  · simp only [hp, if_true]
+  · simp only [hp, ite_true]
     have hlog : Real.log (n : ℝ) ≠ 0 := ne_of_gt <|
       Real.log_pos (by exact_mod_cast hp.one_lt)
     field_simp [hlog]
@@ -376,7 +383,7 @@ noncomputable def invLogDeriv (x : ℝ) : ℝ :=
 theorem hasDerivAt_invLog {x : ℝ} (hx : x ≠ 0) (hlog : Real.log x ≠ 0) :
     HasDerivAt invLog (invLogDeriv x) x := by
   unfold invLog invLogDeriv
-  convert (Real.hasDerivAt_log hx).inv hlog using 1
+  convert! (Real.hasDerivAt_log hx).inv hlog using 1
 
 theorem deriv_invLog {x : ℝ} (hx : x ≠ 0) (hlog : Real.log x ≠ 0) :
     deriv invLog x = invLogDeriv x :=
@@ -443,11 +450,11 @@ theorem abs_primeOscillation_le_of_weightedPartial
     apply intervalIntegral.integral_congr
     intro x hx
     change deriv invLog x * _ = invLogDeriv x * _
-    rw [hderivEq x (by simpa [Set.uIcc_of_le hABreal] using hx)]
+    rw [hderivEq x (by simpa [Set.uIcc_of_le hABreal] using! hx)]
   rw [hderivIntegral] at habel
   have hQB :
       |∑ n ∈ Finset.Ioc A B, oscKernel tau n * primeLogCoeff n| ≤ K := by
-    simpa using hpartial (B : ℝ) ⟨hABreal, le_rfl⟩
+    simpa using! hpartial (B : ℝ) ⟨hABreal, le_rfl⟩
   have hgInt : IntervalIntegrable
       (fun x : ℝ ↦ K / (x * Real.log x ^ 2)) volume (A : ℝ) B := by
     apply ContinuousOn.intervalIntegrable
@@ -498,7 +505,7 @@ theorem abs_primeOscillation_le_of_weightedPartial
         exact (hasDerivAt_invLog (ne_of_gt (zero_lt_one.trans hx1))
           (ne_of_gt (Real.log_pos hx1))).neg)
       hnegDInt
-    simpa [sub_eq_add_neg, add_comm] using hfund
+    simpa [sub_eq_add_neg, add_comm] using! hfund
   have hgeval :
       (∫ x in (A : ℝ)..B, K / (x * Real.log x ^ 2)) =
         K * (invLog A - invLog B) := by
@@ -529,7 +536,7 @@ theorem abs_primeOscillation_le_of_weightedPartial
         (μ := volume) hABreal
         (Filter.Eventually.of_forall fun x ↦ by
           intro hx
-          simpa only [Real.norm_eq_abs] using hpoint x hx)
+          simpa only [Real.norm_eq_abs] using! hpoint x hx)
         hgInt
     rw [Real.norm_eq_abs, hgeval] at hnorm
     exact hnorm
@@ -573,7 +580,7 @@ theorem abs_primeOscillation_le_of_thetaError
   have hBpos : (0 : ℝ) < B := hApos.trans_le (by exact_mod_cast hAB)
   have hratioOne : (1 : ℝ) ≤ (B : ℝ) / A := by
     rw [le_div_iff₀ hApos]
-    simpa using (show (A : ℝ) ≤ B by exact_mod_cast hAB)
+    simpa using! (show (A : ℝ) ≤ B by exact_mod_cast hAB)
   have hlognonneg : 0 ≤ Real.log ((B : ℝ) / A) :=
     Real.log_nonneg hratioOne
   apply abs_primeOscillation_le_of_weightedPartial hA hAB
@@ -581,7 +588,7 @@ theorem abs_primeOscillation_le_of_thetaError
   have hxnonneg : (0 : ℝ) ≤ x := hApos.le.trans hx.1
   have hAN : A ≤ ⌊x⌋₊ := Nat.le_floor hx.1
   have hNB : ⌊x⌋₊ ≤ B := by
-    simpa using Nat.floor_le_floor hx.2
+    simpa using! Nat.floor_le_floor hx.2
   have herrorN : ∀ y ∈ Set.Icc (A : ℝ) (⌊x⌋₊ : ℝ),
       |thetaError y| ≤ delta * y := by
     intro y hy
@@ -590,7 +597,7 @@ theorem abs_primeOscillation_le_of_thetaError
   have hweighted := abs_weightedPrimeOscillation_le_of_thetaError
     (show 1 ≤ A by omega) hAN htau herrorN
   apply hweighted.trans
-  dsimp [K]
+
   have hratio : ((⌊x⌋₊ : ℝ) / A) ≤ (B : ℝ) / A := by
     exact div_le_div_of_nonneg_right (by exact_mod_cast hNB) hApos.le
   have hleftpos : 0 < ((⌊x⌋₊ : ℝ) / A) := by
@@ -620,7 +627,7 @@ theorem exists_mediumThetaError :
   have hpsi : |Chebyshev.psi x - x| ≤
       C * (x * Real.exp (-c * Real.log x ^ ((1 : ℝ) / 10))) := by
     simpa [Pi.sub_apply, Real.norm_eq_abs, abs_of_pos hxpos,
-      abs_of_pos (Real.exp_pos _)] using hpsiRaw
+      abs_of_pos (Real.exp_pos _)] using! hpsiRaw
   have hpsitheta := Chebyshev.abs_psi_sub_theta_le_sqrt_mul_log
     (show 1 ≤ x by linarith)
   have htri : |thetaError x| ≤
@@ -629,7 +636,7 @@ theorem exists_mediumThetaError :
     have := abs_add_le (Chebyshev.theta x - Chebyshev.psi x)
       (Chebyshev.psi x - x)
     rw [abs_sub_comm (Chebyshev.theta x) (Chebyshev.psi x)] at this
-    convert this using 1 <;> ring
+    convert! this using 1 <;> ring
   have hsqrtpos : 0 < Real.sqrt x := Real.sqrt_pos.2 hxpos
   calc
     |thetaError x| ≤
@@ -687,7 +694,7 @@ theorem thetaError_le_mediumThetaBlockDelta
   unfold mediumThetaBlockDelta
   have hdiv2 := mul_le_mul_of_nonneg_left hdiv (by norm_num : (0 : ℝ) ≤ 2)
   exact add_le_add (mul_le_mul_of_nonneg_left hexp hC)
-    (by simpa [mul_div_assoc] using hdiv2)
+    (by simpa [mul_div_assoc] using! hdiv2)
 
 theorem exists_mediumPNT_primeOscillation_bound :
     ∃ c > 0, ∃ C > 0, ∃ X₀ : ℝ, 2 ≤ X₀ ∧
@@ -712,7 +719,7 @@ theorem exists_mediumPNT_primeOscillation_bound :
     hA hAB htau hdelta
     (fun x hx ↦ thetaError_le_mediumThetaBlockDelta
       hc hC.le htheta hA hAB hX₀A hx)
-  simpa only [oscKernel] using h
+  simpa only [oscKernel] using! h
 
 end Problem520
 end Erdos

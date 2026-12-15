@@ -1,5 +1,10 @@
-import Erdos.Problem520.HarperScheduledVerticalMesh
-import Erdos.Problem520.HarperFairEulerProduct
+module
+
+public import Erdos.Problem520.HarperScheduledVerticalMesh
+public import Erdos.Problem520.HarperFairEulerProduct
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal
@@ -134,16 +139,6 @@ theorem harperScheduledVerticalPrefixPath_finest
   unfold harperScheduledVerticalPrefixLevel
   omega
 
-/-- Equal prefix-local checkpoints determine equal first-`m` paths. -/
-theorem harperScheduledVerticalPrefixPath_eq_of_finest_eq
-    (start n m : ℕ) (hm : m ≤ n) {t u : ℝ}
-    (h : harperScheduledVerticalPrefixFinestCheckpoint start n m t =
-      harperScheduledVerticalPrefixFinestCheckpoint start n m u) :
-    harperScheduledVerticalPrefixPath start n m t =
-      harperScheduledVerticalPrefixPath start n m u := by
-  rw [← harperScheduledVerticalPrefixPath_finest start n m hm t,
-    ← harperScheduledVerticalPrefixPath_finest start n m hm u, h]
-
 /-- Prefix-local grid covering `[-M,M]`.  Its integer radius uses the prefix
 denominator, not the full path denominator. -/
 noncomputable def harperScheduledVerticalPrefixGrid
@@ -198,15 +193,6 @@ theorem harperScheduledVerticalPrefixPath_mem_family
       start n m M hm ht, ?_⟩
   exact harperScheduledVerticalPrefixPath_finest start n m hm t
 
-/-- The literal restriction of the full reverse path belongs to the same
-prefix family. -/
-theorem harperPathPrefix_scheduledVerticalCheckpoint_mem_family
-    (start n m M : ℕ) (hm : m ≤ n) {t : ℝ} (ht : |t| ≤ M) :
-    harperPathPrefix hm (harperScheduledVerticalCheckpoint start n t) ∈
-      harperScheduledVerticalPrefixFamily start n m M := by
-  rw [harperPathPrefix_scheduledVerticalCheckpoint]
-  exact harperScheduledVerticalPrefixPath_mem_family start n m M hm ht
-
 /-- Prefix entropy is `O(M * 2048 * m² * 2^(start+m))`, independently of the
 remaining path length `n-m`. -/
 theorem card_harperScheduledVerticalPrefixFamily_le
@@ -221,7 +207,7 @@ theorem card_harperScheduledVerticalPrefixFamily_le_explicit
       2 * (M * (2048 * harperScheduledVerticalMeshRefinement m *
         2 ^ (start + m))) + 1 := by
   simpa only [harperScheduledVerticalPrefixDenominator,
-    harperScheduledVerticalMeshDenominator] using
+    harperScheduledVerticalMeshDenominator] using!
       card_harperScheduledVerticalPrefixFamily_le start n m M
 
 /-! ## Prefix Euler energies -/
@@ -268,14 +254,6 @@ theorem harperPrefixScheduledVaryingEulerReciprocal_pos
   exact inv_pos.mpr
     (harperPrefixScheduledVaryingEulerEnergy_pos y start m u eta)
 
-/-- Exact positive first moment of the upper-tail energy. -/
-theorem integral_harperPrefixScheduledVaryingEulerEnergy
-    (y start m : ℕ) (u : Fin m → ℝ) :
-    (∫ eta, harperPrefixScheduledVaryingEulerEnergy y start m u eta
-        ∂harperFairCubeLaw y) =
-      harperPrefixEulerNormalizer y start m := by
-  exact integral_harperScheduledVaryingEulerEnergy y start m u
-
 theorem harperPrefixEulerNormalizer_pos (y start m : ℕ) :
     0 < harperPrefixEulerNormalizer y start m := by
   unfold harperPrefixEulerNormalizer
@@ -285,12 +263,6 @@ theorem harperPrefixEulerNormalizer_pos (y start m : ℕ) :
     exact_mod_cast (Nat.prime_of_mem_primesBelow p.property).pos
   have hinv : 0 < (p.1 : ℝ)⁻¹ := inv_pos.mpr hp0
   linarith
-
-theorem integrable_harperPrefixScheduledVaryingEulerEnergy
-    (y start m : ℕ) (u : Fin m → ℝ) :
-    Integrable (harperPrefixScheduledVaryingEulerEnergy y start m u)
-      (harperFairCubeLaw y) :=
-  Integrable.of_finite
 
 theorem integrable_harperPrefixScheduledVaryingEulerReciprocal
     (y start m : ℕ) (u : Fin m → ℝ) :
@@ -387,7 +359,7 @@ theorem harperFairCubeLaw_real_prefixEnergy_gt_le
     harperFairCubeLaw_real_scheduledVaryingEulerEnergy_ge_le
       y start m u hU
   exact (measureReal_mono hsubset).trans (by
-    simpa only [harperPrefixEulerNormalizer] using hmarkov)
+    simpa only [harperPrefixEulerNormalizer] using! hmarkov)
 
 theorem harperFairCubeLaw_real_prefixEnergy_lt_le
     (y start m : ℕ) (u : Fin m → ℝ) {L : ℝ} (hL : 0 < L) :
@@ -428,7 +400,7 @@ theorem harperFairCubeLaw_real_prefixEnergy_lt_le
     (harperFairCubeLaw y).real
         {eta | harperPrefixScheduledVaryingEulerEnergy y start m u eta < L} ≤
       harperPrefixEulerReciprocalFirstMoment y start m u / L⁻¹ :=
-        (le_div_iff₀ hLinv).2 (by simpa [mul_comm] using hmul)
+        (le_div_iff₀ hLinv).2 (by simpa [mul_comm] using! hmul)
     _ = harperPrefixEulerReciprocalFirstMoment y start m u * L := by
       rw [div_inv_eq_mul]
 

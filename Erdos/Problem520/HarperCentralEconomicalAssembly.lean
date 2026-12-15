@@ -1,6 +1,9 @@
-import Erdos.Problem520.HarperCentralMomentIteration
-import Erdos.Problem520.HarperEntropyLossArithmetic
-import Erdos.Problem520.HarperUnconditionalFinalAssembly
+module
+
+public import Erdos.Problem520.HarperUnconditionalFinalAssembly
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set
 open scoped BigOperators ENNReal
@@ -21,7 +24,7 @@ the central local-moment interface used by the unconditional final assembly.
 theorem volume_real_harperOuterCentralBand (positive : Bool) :
     volume.real (harperOuterCentralBand positive) = 1 / 2 := by
   cases positive <;>
-    simp only [harperOuterCentralBand, Bool.false_eq_true, if_false, if_true,
+    simp only [harperOuterCentralBand, Bool.false_eq_true, ite_false, ite_true,
       Measure.real, Real.volume_Ioc, Real.volume_Ico] <;>
     rw [ENNReal.toReal_ofReal] <;> norm_num
 
@@ -92,12 +95,12 @@ theorem exp_neg_centralHeight_le_half_pow (d : ℕ) :
         simp only [one_div]
   rw [hexp, pow_succ]
   have hpow : (1 / 4 : ℝ) ^ d ≤ (1 / 2 : ℝ) ^ d := by
-    gcongr <;> norm_num
+    gcongr; norm_num
   nlinarith [show 0 ≤ (1 / 4 : ℝ) ^ d by positivity]
 
 private theorem centralSmallBracket_le_of_base_le
     {Q T z bad geometric : ℝ}
-    (hQ0 : 0 ≤ Q) (hT0 : 0 ≤ T) (hz0 : 0 ≤ z)
+    (hQ0 : 0 ≤ Q) (hT0 : 0 ≤ T) (_hz0 : 0 ≤ z)
     (hQ : Q ≤ z) (hT : T ≤ z) (hbad : bad ≤ geometric) :
     2 * ((Q ^ harperTwoThird + Q) + 2 * bad) +
         2 * (T ^ harperTwoThird + T) ≤
@@ -196,7 +199,7 @@ theorem harperCentralEconomical_iteratedBracket_le
   have haff : X + C ≤
       harperCentralEconomicalAffineSlope J * ((d : ℝ) + 1) +
         harperCentralEconomicalAffineIntercept E D := by
-    simpa only [X, C, Nat.cast_add, Nat.cast_one] using
+    simpa only [X, C, Nat.cast_add, Nat.cast_one] using!
       harperCentralEconomical_offset_add_height_le_affine J d E D
   have hcoefficient : 0 ≤ harperExplicitMertensConstant * V *
       harperTiltedPositiveLogSlope := by
@@ -226,7 +229,7 @@ theorem harperCentralEconomical_iteratedBracket_le
           (by positivity))
         (harperCentralEconomicalAffineIntercept_nonneg hE hD)))
   have hbad : Real.exp (-C) ≤ (1 / 2 : ℝ) ^ d := by
-    simpa only [C] using exp_neg_centralHeight_le_half_pow d
+    simpa only [C] using! exp_neg_centralHeight_le_half_pow d
   have hmain := centralSmallBracket_le_of_base_le
     hQ0 hT0 hz0 hQ hT hbad
   rw [volume_real_harperSignedDyadicBand_eq_half_pow true d]
@@ -334,7 +337,7 @@ theorem exists_harperEconomicalCentralUnitMomentBound :
   let m : ℕ := Nat.clog 2 N
   let scaleWeight : ℝ := scale ^ (-(1 : ℝ) / 3)
   have hscale : 0 < scale := by
-    simpa only [scale] using one_add_logLogNat_pos_of_four_le hy
+    simpa only [scale] using! one_add_logLogNat_pos_of_four_le hy
   have hscaleWeight : 0 ≤ scaleWeight := by
     dsimp only [scaleWeight]
     exact Real.rpow_nonneg hscale.le _
@@ -357,7 +360,7 @@ theorem exists_harperEconomicalCentralUnitMomentBound :
     have h := one_add_logLogNat_le_sixteen_mul_economicalVerticalTruncation
       havail
     simpa only [scale, N, harperEconomicalCentralDepth,
-      harperEconomicalVerticalTruncation] using h
+      harperEconomicalVerticalTruncation] using! h
   have hcoreRaw := integral_harperEulerSetEnergy_clogCore_twoThird_le
     (y := y) (n := N) (by omega) hN
   have hcoreScale := rpow_div_nat_twoThird_le_of_scale_le_mul
@@ -369,7 +372,7 @@ theorem exists_harperEconomicalCentralUnitMomentBound :
         harperEulerSetEnergy y (harperDyadicCore m) omega ^
           harperTwoThird ∂μ) ≤ Ctail * scaleWeight := by
     have h := hcoreRaw.trans hcoreScale
-    simpa only [m, Ctail, scaleWeight] using h
+    simpa only [m, Ctail, scaleWeight] using! h
   have hband : ∀ positive d, d < m →
       (∫ omega,
         harperEulerSetEnergy y (harperSignedDyadicBand positive d) omega ^
@@ -431,7 +434,7 @@ theorem exists_harperEconomicalCentralUnitMomentBound :
                     harperTwoThird +
                   harperExplicitMertensConstant *
                     volume.real (harperSignedDyadicBand positive d))) := by
-      simpa only [start, path, Cd] using hraw
+      simpa only [start, path, Cd] using! hraw
     have hbracket' :
         2 *
               (harperPositiveLogDyadicSmallGoodConstant
@@ -450,7 +453,7 @@ theorem exists_harperEconomicalCentralUnitMomentBound :
             4 * (1 / 2 : ℝ) ^ d := by
       rw [volume_real_harperSignedDyadicBand_eq_half_pow positive d]
       simpa only [start, Cd, J, a, b,
-        volume_real_harperSignedDyadicBand_eq_half_pow] using hbracket
+        volume_real_harperSignedDyadicBand_eq_half_pow] using! hbracket
     have hweight := harperDyadicMomentWeight_sqrt_nat_initial_le_of_scale
       hscale (show 1 ≤ path by omega)
       (one_add_logLogNat_le_four_mul_economicalCentralPathLength
@@ -494,7 +497,7 @@ theorem exists_harperEconomicalCentralUnitMomentBound :
           (4 * harperCentralDyadicBudgetTerm a b d +
             4 * (1 / 2 : ℝ) ^ d) := by
         exact mul_le_mul_of_nonneg_right
-          (by simpa only [W, scaleWeight] using hweight) henv0
+          (by simpa only [W, scaleWeight] using! hweight) henv0
   have hsumEnvelope :
       (∑ d ∈ Finset.range m,
         (4 * harperCentralDyadicBudgetTerm a b d +
@@ -574,7 +577,7 @@ theorem exists_harperEconomicalCentralUnitMomentBound :
     let start : ℕ := harperEconomicalCentralStart J0 0
     let path : ℕ := harperEconomicalCentralPathLength y J0 0
     have hdepth : 0 < harperEconomicalCentralDepth y := by
-      simpa only [N] using hN
+      simpa only [N] using! hN
     have hpath : 0 < path := by
       dsimp only [path]
       exact harperEconomicalCentralPathLength_pos hlargeJ0 hdepth
@@ -594,10 +597,10 @@ theorem exists_harperEconomicalCentralUnitMomentBound :
       (measurableSet_harperOuterCentralBand positive)
       (harperOuterCentralBand_finite positive)
       (fun t ht ↦ by
-        simpa only [zero_add, pow_one] using
+        simpa only [zero_add, pow_one] using!
           (abs_bounds_of_mem_harperOuterCentralBand positive ht).1)
       (fun t ht ↦ by
-        simpa only [pow_zero] using
+        simpa only [pow_zero] using!
           (abs_bounds_of_mem_harperOuterCentralBand positive ht).2)
       (Real.log 4) (le_rfl) path hstop
     have hraw' :
@@ -606,7 +609,7 @@ theorem exists_harperEconomicalCentralUnitMomentBound :
             harperTwoThird ∂μ) ≤
           harperDyadicMomentWeight (Real.sqrt (path : ℝ)) 0 * Bouter := by
       rw [volume_real_harperOuterCentralBand positive] at hraw
-      simpa only [start, path, Vouter, Xouter, Couter, Bouter] using hraw
+      simpa only [start, path, Vouter, Xouter, Couter, Bouter] using! hraw
     have hweight := harperDyadicMomentWeight_sqrt_nat_initial_le_of_scale
       hscale (show 1 ≤ path by omega)
       (one_add_logLogNat_le_four_mul_economicalCentralPathLength
@@ -618,7 +621,7 @@ theorem exists_harperEconomicalCentralUnitMomentBound :
           harperDyadicMomentWeight (Real.sqrt (path : ℝ)) 0 * Bouter := hraw'
       _ ≤ (W * scaleWeight) * Bouter :=
         mul_le_mul_of_nonneg_right
-          (by simpa only [W, scaleWeight] using hweight) hBouter
+          (by simpa only [W, scaleWeight] using! hweight) hBouter
       _ = (W * Bouter) * scaleWeight := by ring
   have hcentral := integral_harperEulerSetEnergy_centralUnit_twoThird_le
     (y := y) (by omega)
@@ -636,6 +639,3 @@ theorem exists_harperEconomicalCentralUnitMomentBound :
 
 end Problem520
 end Erdos
-
-#print axioms Erdos.Problem520.harperCentralEconomical_iteratedBracket_le
-#print axioms Erdos.Problem520.exists_harperEconomicalCentralUnitMomentBound

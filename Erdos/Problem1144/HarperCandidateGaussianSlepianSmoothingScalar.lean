@@ -1,8 +1,13 @@
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
-import Mathlib.Analysis.Calculus.Deriv.Support
-import Mathlib.Analysis.Calculus.Deriv.Slope
-import Mathlib.Analysis.Normed.Group.Bounded
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
+module
+
+public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+public import Mathlib.Analysis.Calculus.Deriv.Support
+public import Mathlib.Analysis.Calculus.Deriv.Slope
+public import Mathlib.Analysis.Normed.Group.Bounded
+public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped BigOperators Topology
@@ -53,7 +58,7 @@ theorem candidate_slepianCutoff_deriv_hasCompactSupport (K : ℝ) {ε : ℝ} (h�
   apply HasCompactSupport.intro (K := Icc K (K + ε)) isCompact_Icc
   intro x hx
   have hx' : x < K ∨ K + ε < x := by
-    simpa only [mem_Icc, not_and_or, not_le] using hx
+    simpa only [mem_Icc, not_and_or, not_le] using! hx
   rcases hx' with hx | hx
   · apply HasDerivAt.deriv
     apply (hasDerivAt_const x (1 : ℝ)).congr_of_eventuallyEq
@@ -87,23 +92,16 @@ theorem candidate_slepianCutoff_eventually_eq (K x : ℝ) :
   have hε (n : ℕ) : 0 < ((n : ℝ) + 1)⁻¹ := by positivity
   by_cases hx : x ≤ K
   · exact Eventually.of_forall fun n ↦ by
-      rw [if_pos hx]
+      rw [ite_eq_left hx]
       exact candidate_slepianCutoff_one (hε n) hx
   · have hx' : 0 < x - K := sub_pos.mpr (lt_of_not_ge hx)
     have he : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹) atTop (𝓝 0) := by
-      simpa only [Function.comp_def, Nat.cast_add, Nat.cast_one] using
+      simpa only [Function.comp_def, Nat.cast_add, Nat.cast_one] using!
         (tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop (R := ℝ))).comp
           (tendsto_add_atTop_nat 1)
     filter_upwards [(tendsto_order.mp he).2 (x - K) hx'] with n hn
-    rw [if_neg hx]
+    rw [ite_eq_right hx]
     exact candidate_slepianCutoff_zero (hε n) (by linarith)
-
-theorem candidate_slepianCutoff_tendsto (K x : ℝ) :
-    Tendsto (fun n : ℕ ↦ candidateSlepianCutoff K (((n : ℝ) + 1)⁻¹) x) atTop
-      (𝓝 (if x ≤ K then 1 else 0)) := by
-  apply tendsto_const_nhds.congr'
-  filter_upwards [candidate_slepianCutoff_eventually_eq K x] with n hn
-  exact hn.symm
 
 /-- Products of cutoffs converge at every vector to the closed lower-box
 indicator. No hypothesis excluding boundary atoms is needed. -/
@@ -119,13 +117,13 @@ theorem candidate_slepianCutoff_product_tendsto {ι : Type*} [Fintype ι]
       if ∀ i, x i ≤ K then 1 else 0 := by
     by_cases hx : ∀ i, x i ≤ K
     · simp [hx]
-    · rw [if_neg hx]
-      push_neg at hx
+    · rw [ite_eq_right hx]
+      push Not at hx
       obtain ⟨i, hi⟩ := hx
-      exact Finset.prod_eq_zero (Finset.mem_univ i) (if_neg (not_le.mpr hi))
+      exact Finset.prod_eq_zero (Finset.mem_univ i) (ite_eq_right (not_le.mpr hi))
   apply tendsto_const_nhds.congr'
   filter_upwards [he] with n hn
-  simpa only [hn] using hp.symm
+  simpa only [hn] using! hp.symm
 
 /-- Dominated convergence for the actual finite product test under any
 finite measure and any measurable random vector. Its limit is the probability
@@ -139,12 +137,12 @@ theorem candidate_integral_slepianCutoff_product_tendsto
   classical
   let E : Set Ω := {ω | ∀ i, X i ω ≤ K}
   have hE : MeasurableSet E := by
-    simp only [E, setOf_forall]
+    simp only [E, ofPred_forall]
     exact MeasurableSet.iInter fun i ↦ measurableSet_le (hX i) measurable_const
   have hlim (ω : Ω) :
       Tendsto (fun n : ℕ ↦ ∏ i, candidateSlepianCutoff K (((n : ℝ) + 1)⁻¹) (X i ω))
         atTop (𝓝 (E.indicator (fun _ ↦ (1 : ℝ)) ω)) := by
-    simpa only [E, indicator_apply, mem_setOf_eq] using
+    simpa only [E, indicator_apply, mem_ofPred_eq] using!
       candidate_slepianCutoff_product_tendsto K (fun i ↦ X i ω)
   have h := tendsto_integral_of_dominated_convergence (μ := μ) (fun _ : Ω ↦ (1 : ℝ))
     (fun n ↦ (Finset.measurable_prod _ fun i _ ↦
@@ -153,11 +151,11 @@ theorem candidate_integral_slepianCutoff_product_tendsto
     (integrable_const (μ := μ) 1)
     (fun n ↦ ae_of_all _ fun ω ↦ ?_)
     (ae_of_all _ hlim)
-  · simpa only [Function.comp_def, integral_indicator_const (1 : ℝ) hE, smul_eq_mul, mul_one] using h
+  · simpa only [Function.comp_def, integral_indicator_const (1 : ℝ) hE, smul_eq_mul, mul_one] using! h
   dsimp only [Function.comp_apply]
   rw [Real.norm_eq_abs, abs_of_nonneg (Finset.prod_nonneg fun i _ ↦
     candidate_slepianCutoff_nonneg K _ (X i ω))]
-  exact Finset.prod_le_one (fun i _ ↦ candidate_slepianCutoff_nonneg K _ (X i ω))
+  exact Finset.prod_le_one₀ (fun i _ ↦ candidate_slepianCutoff_nonneg K _ (X i ω))
     (fun i _ ↦ candidate_slepianCutoff_le_one K _ (X i ω))
 
 end Erdos.Problem1144

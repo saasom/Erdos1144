@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperRankinTwoHeightCorrelation
+module
+
+public import Erdos.Problem1144.HarperRankinTwoHeightCorrelation
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal NNReal
@@ -42,12 +47,6 @@ noncomputable def harperRankinTwoHeightCoinWeightNNReal
   ⟨harperRankinTwoHeightCoinWeight p a t s b,
     harperRankinTwoHeightCoinWeight_nonneg hp ha t s b⟩
 
-@[simp] theorem coe_harperRankinTwoHeightCoinWeightNNReal
-    (p : ℕ) (hp : p.Prime) (a : ℝ) (ha : 0 ≤ a)
-    (t s : ℝ) (b : Bool) :
-    (harperRankinTwoHeightCoinWeightNNReal p hp a ha t s b : ℝ) =
-      harperRankinTwoHeightCoinWeight p a t s b := rfl
-
 theorem harperRankinTwoHeightCoinWeight_false_add_true
     {p : ℕ} (hp : p.Prime) {a : ℝ} (ha : 0 ≤ a) (t s : ℝ) :
     harperRankinTwoHeightCoinWeight p a t s false +
@@ -87,8 +86,6 @@ instance harperRankinTwoHeightCoin_isProbabilityMeasure
     IsProbabilityMeasure (harperRankinTwoHeightCoin p hp a ha t s) where
   measure_univ := by
     simp [harperRankinTwoHeightCoin]
-    rw [ENNReal.smul_def, ENNReal.smul_def, smul_eq_mul, smul_eq_mul,
-      mul_one, mul_one]
     rw [← ENNReal.coe_add,
       harperRankinTwoHeightCoinWeightNNReal_false_add_true hp ha]
     simp
@@ -98,8 +95,7 @@ instance harperRankinTwoHeightCoin_isProbabilityMeasure
     (t s : ℝ) (b : Bool) :
     harperRankinTwoHeightCoin p hp a ha t s {b} =
       (harperRankinTwoHeightCoinWeightNNReal p hp a ha t s b : ENNReal) := by
-  cases b <;> simp [harperRankinTwoHeightCoin] <;>
-    rw [ENNReal.smul_def, smul_eq_mul, mul_one]
+  cases b <;> simp [harperRankinTwoHeightCoin]
 
 @[simp] theorem harperRankinTwoHeightCoin_real_singleton
     (p : ℕ) (hp : p.Prime) (a : ℝ) (ha : 0 ≤ a)
@@ -107,7 +103,7 @@ instance harperRankinTwoHeightCoin_isProbabilityMeasure
     (harperRankinTwoHeightCoin p hp a ha t s).real {b} =
       harperRankinTwoHeightCoinWeight p a t s b := by
   rw [Measure.real, harperRankinTwoHeightCoin_apply_singleton]
-  simp
+  rfl
 
 /-- Expectation under one shifted two-height coin is its explicit biased
 two-point average. -/
@@ -163,14 +159,6 @@ noncomputable def harperRankinTwoHeightNormalizer
   ∏ p : Problem520.HarperPrimeIndex y,
     harperRankinTwoHeightPrimeNormalizer p.1 a t s
 
-theorem harperRankinTwoHeightNormalizer_pos
-    (y : ℕ) {a : ℝ} (ha : 0 ≤ a) (t s : ℝ) :
-    0 < harperRankinTwoHeightNormalizer y a t s := by
-  unfold harperRankinTwoHeightNormalizer
-  exact Finset.prod_pos fun p _hp ↦
-    harperRankinTwoHeightPrimeNormalizer_pos
-      (Nat.prime_of_mem_primesBelow p.property) ha t s
-
 /-- Exact split into the square of the shifted one-height normalizer and the
 pure shifted correlation product. -/
 theorem harperRankinTwoHeightNormalizer_eq_energy_sq_mul_correlation
@@ -192,7 +180,7 @@ theorem harperRankinTwoHeightNormalizer_eq_energy_sq_mul_correlation
       have hden : harperRankinEulerNormalizer p.1 a ^ (2 : ℕ) ≠ 0 :=
         pow_ne_zero _ (harperRankinEulerNormalizer_pos p.1 a).ne'
       field_simp [hden, (harperRankinEulerNormalizer_pos p.1 a).ne']
-      <;> ring
+
     _ = (∏ p : Problem520.HarperPrimeIndex y,
           harperRankinEulerNormalizer p.1 a ^ (2 : ℕ)) *
         ∏ p : Problem520.HarperPrimeIndex y,
@@ -256,26 +244,6 @@ theorem measurePreserving_harperRankinTwoHeightCube_eval
     (fun q : Problem520.HarperPrimeIndex y ↦
       harperRankinTwoHeightCoin q.1
         (Nat.prime_of_mem_primesBelow q.property) a ha t s) p
-
-/-- Integration of a one-coordinate observable reduces to its shifted
-two-point marginal. -/
-theorem integral_harperRankinTwoHeightCube_eval
-    (y : ℕ) (a : ℝ) (ha : 0 ≤ a) (t s : ℝ)
-    (p : Problem520.HarperPrimeIndex y) (g : Bool → ℝ) :
-    (∫ eta, g (eta p) ∂harperRankinTwoHeightCubeLaw y a ha t s) =
-      ∫ b, g b ∂harperRankinTwoHeightCoin p.1
-        (Nat.prime_of_mem_primesBelow p.property) a ha t s := by
-  have hmp := measurePreserving_harperRankinTwoHeightCube_eval
-    y a ha t s p
-  calc
-    (∫ eta, g (eta p) ∂harperRankinTwoHeightCubeLaw y a ha t s) =
-        ∫ b, g b ∂Measure.map
-          (fun eta : Problem520.HarperPrimeCube y ↦ eta p)
-          (harperRankinTwoHeightCubeLaw y a ha t s) := by
-      symm
-      exact integral_map hmp.measurable.aemeasurable
-        (measurable_of_finite g).aestronglyMeasurable
-    _ = _ := by rw [hmp.map_eq]
 
 @[simp] theorem harperRankinTwoHeightCubeLaw_real_singleton
     (y : ℕ) (a : ℝ) (ha : 0 ≤ a) (t s : ℝ)
@@ -396,15 +364,7 @@ theorem harperRankinTwoHeightCubeMass_eq_normalizer_mul_probability
     · simp [Set.indicator_of_mem heta]
     · simp [Set.indicator_of_notMem heta]
 
-#print axioms Erdos.Problem1144.harperRankinTwoHeightNormalizer_eq_energy_sq_mul_correlation
-#print axioms Erdos.Problem1144.harperRankinTwoHeightTiltBias_eq
-#print axioms Erdos.Problem1144.iIndepFun_harperRankinTwoHeightCube_coordinates
-#print axioms Erdos.Problem1144.integral_harperRankinTwoHeightCube_eval
-#print axioms Erdos.Problem1144.harperRankinTwoHeightNormalizer_mul_integral_cubeLaw_eq
-#print axioms Erdos.Problem1144.harperRankinTwoHeightCubeMass_eq_normalizer_mul_probability
-
 end
-
 
 end Problem1144
 end Erdos

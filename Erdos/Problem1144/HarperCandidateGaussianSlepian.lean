@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateGaussianSlepianProduct
-import Erdos.Problem1144.HarperCandidateGaussianSlepianSmoothingScalar
-import Erdos.Problem1144.HarperCandidateGaussianLinear
+module
+
+public import Erdos.Problem1144.HarperCandidateGaussianSlepianProduct
+public import Erdos.Problem1144.HarperCandidateGaussianSlepianSmoothingScalar
+public import Erdos.Problem1144.HarperCandidateGaussianLinear
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Matrix
 open scoped BigOperators Topology MatrixOrder
@@ -51,25 +56,6 @@ theorem candidate_gaussianSlepian_linear_box {n m : ℕ}
   exact Filter.Eventually.of_forall fun r => candidate_gaussianSlepian_cutoff_comparison
     a b K (by positivity : 0 < ((r : ℝ) + 1)⁻¹) hdiag hcov
 
-/-- Smaller off-diagonal covariances give a larger probability of a
-one-sided Gaussian maximum crossing, with no loss in probability. -/
-theorem candidate_gaussianSlepian_linear_max {n m : ℕ}
-    (a b : Fin (n + 1) → Fin m → ℝ) (K : ℝ)
-    (hdiag : ∀ i, (∑ p, a p i * a p i) = ∑ p, b p i * b p i)
-    (hcov : ∀ i j, i ≠ j → (∑ p, a p i * a p j) ≤ ∑ p, b p i * b p j) :
-    (candidatePiGaussian (n + 1)).real {z | ∃ i, K < candidateGaussianColumns b z i} ≤
-      (candidatePiGaussian (n + 1)).real {z | ∃ i, K < candidateGaussianColumns a z i} := by
-  have hs (c : Fin (n + 1) → Fin m → ℝ) :
-      MeasurableSet {z | ∀ i, candidateGaussianColumns c z i ≤ K} := by
-    simp only [setOf_forall]
-    exact MeasurableSet.iInter fun i =>
-      measurableSet_le (by unfold candidateGaussianColumns; fun_prop) measurable_const
-  have he (c : Fin (n + 1) → Fin m → ℝ) :
-      {z | ∃ i, K < candidateGaussianColumns c z i} =
-        {z | ∀ i, candidateGaussianColumns c z i ≤ K}ᶜ := by ext z; simp
-  rw [he a, he b, measureReal_compl (hs a), measureReal_compl (hs b)]
-  exact sub_le_sub_left (candidate_gaussianSlepian_linear_box a b K hdiag hcov) _
-
 /-- Ordinary Slepian comparison for the canonical multivariate Gaussian laws.
 Positive-semidefinite, potentially singular, covariance matrices are sufficient. -/
 theorem candidate_gaussianSlepian_box {m : ℕ}
@@ -87,9 +73,9 @@ theorem candidate_gaussianSlepian_box {m : ℕ}
       have hentry (C : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ) (hC : C.PosSemidef) (i j) :
           (∑ p, CFC.sqrt C i p * CFC.sqrt C j p) = C i j := by
         have h := congrArg (fun M : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ => M i j) (hgram C hC)
-        simpa [Matrix.mul_apply, Matrix.conjTranspose_apply] using h
+        simpa [Matrix.mul_apply, Matrix.conjTranspose_apply] using! h
       have hbox : MeasurableSet {z : EuclideanSpace ℝ (Fin (m + 1)) | ∀ i, z i ≤ K} := by
-        simp only [setOf_forall]
+        simp only [ofPred_forall]
         exact MeasurableSet.iInter fun i => measurableSet_le (by fun_prop) measurable_const
       have hmap (C : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ) (hC : C.PosSemidef) :
           (candidatePiGaussian (m + 1)).real
@@ -99,7 +85,7 @@ theorem candidate_gaussianSlepian_box {m : ℕ}
         have h := candidate_measurePreserving_pi_gaussian_linear (CFC.sqrt C)
         rw [hgram C hC] at h
         have hh := h.measureReal_preimage hbox.nullMeasurableSet
-        simpa [candidateGaussianColumns, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_comm] using hh
+        simpa [candidateGaussianColumns, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_comm] using! hh
       rw [← hmap A hA, ← hmap B hB]
       apply candidate_gaussianSlepian_linear_box _ _ K
       · intro i
@@ -116,7 +102,7 @@ theorem candidate_gaussianSlepian_max {m : ℕ}
     (multivariateGaussian (0 : EuclideanSpace ℝ (Fin m)) B).real {z | ∃ i, K < z i} ≤
       (multivariateGaussian (0 : EuclideanSpace ℝ (Fin m)) A).real {z | ∃ i, K < z i} := by
   have hs : MeasurableSet {z : EuclideanSpace ℝ (Fin m) | ∀ i, z i ≤ K} := by
-    simp only [setOf_forall]
+    simp only [ofPred_forall]
     exact MeasurableSet.iInter fun i => measurableSet_le (by fun_prop) measurable_const
   have he : {z : EuclideanSpace ℝ (Fin m) | ∃ i, K < z i} =
       {z | ∀ i, z i ≤ K}ᶜ := by ext z; simp

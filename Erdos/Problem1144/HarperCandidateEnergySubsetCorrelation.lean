@@ -1,5 +1,12 @@
-import Erdos.Problem1144.HarperCandidateEnergyPrefixLikelihood
-import Erdos.Problem1144.HarperCandidateEnergyNormalizerCorrelation
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateEnergyPrefixLikelihood
+public import Erdos.Problem1144.HarperCandidateEnergyNormalizerCorrelation
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset
 open scoped BigOperators
@@ -22,7 +29,7 @@ private theorem radial_scale_difference {q x : ℝ}
   have heq : 4 * x / (1 + x) ^ 2 - 4 * q / (1 + q) ^ 2 =
       4 * (x - q) * (1 - x * q) / ((1 + x) ^ 2 * (1 + q) ^ 2) := by
     field_simp
-    <;> ring
+   ; ring
   rw [heq]
   constructor
   · exact div_nonneg (mul_nonneg (mul_nonneg (by norm_num) (sub_nonneg.mpr hqx)) (by linarith)) hden.le
@@ -77,16 +84,16 @@ theorem candidate_log_rankinPrimeCorrelation_sub_critical_le
     exact mul_le_of_le_one_right (by positivity)
       (rpow_neg_le_one_of_one_le (by exact_mod_cast hp.one_le) ha)
   have hx : (p : ℝ)⁻¹ ≤ 1 / 2 := by
-    simpa using inv_anti₀ (by norm_num : (0 : ℝ) < 2) (show (2 : ℝ) ≤ p by exact_mod_cast hp.two_le)
+    simpa using! inv_anti₀ (by norm_num : (0 : ℝ) < 2) (show (2 : ℝ) ≤ p by exact_mod_cast hp.two_le)
   have hc : -1 ≤ Real.cos (t * Real.log (p : ℝ)) * Real.cos (s * Real.log (p : ℝ)) := by
     have h := mul_le_mul (Real.abs_cos_le_one (t * Real.log (p : ℝ)))
       (Real.abs_cos_le_one (s * Real.log (p : ℝ))) (abs_nonneg _) (by norm_num)
     rw [← abs_mul] at h
-    exact (abs_le.mp (by simpa using h)).1
+    exact (abs_le.mp (by simpa using! h)).1
   have h := log_radial_correlation_sub_le (sq_nonneg _) hrad hx hc
   rw [harperRankinTwoHeightPrimeCorrelation_eq, harperTwoHeightPrimeCorrelation_eq hp]
   unfold harperRankinEulerNormalizer
-  convert h using 1 <;> congr 1 <;> congr 1 <;> ring
+  convert! h using 1; congr 1 <;> congr 1 <;> ring
 
 /-- The global logarithmic normalizer ratio controls every subset of the
 removed radial mass, so arbitrary complements and partial blocks are allowed. -/

@@ -1,12 +1,18 @@
-import Erdos.Problem1144.HarperCandidateCovarianceSymmetryReduction
-import Erdos.Problem1144.HarperCandidateCovarianceGapMoment
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateCovarianceSymmetryReduction
+public import Erdos.Problem1144.HarperCandidateCovarianceGapMoment
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Finset Set
 open scoped BigOperators
 
 namespace Erdos.Problem1144
 noncomputable section
-
 
 /-- All actual D-star and strong-prefix conditions at the retained heights. -/
 def candidateCovarianceHeightScreenEvent {n : ℕ} (start N : ℕ) (W : ℝ)
@@ -28,13 +34,13 @@ theorem candidate_measurableSet_heightScreen_joint {n : ℕ} (start N : ℕ) (W 
   change MeasurableSet {z : (Fin n → ℝ) × Problem520.Omega | ∀ i : Fin n,
     z.2 ∈ candidateCovarianceDStarEvent start N (z.1 i) W ∩
       candidateCovarianceStrongScreenEvent start (z.1 i) W s}
-  rw [setOf_forall]
+  rw [ofPred_forall]
   apply MeasurableSet.iInter
   intro i
   have hp : Measurable (fun z : (Fin n → ℝ) × Problem520.Omega => (z.1 i, z.2)) := by fun_prop
   have hd := (candidate_measurableSet_covarianceDStar_joint start N W).preimage hp
   have hs := (candidate_measurableSet_covarianceStrongScreen_joint start W s).preimage hp
-  simp only [Set.preimage_setOf_eq] at hd hs
+  simp only [Set.preimage_ofPred_eq] at hd hs
   exact hd.inter hs
 
 /-- The all-coordinate screen is measurable at every fixed height vector. -/
@@ -43,7 +49,7 @@ theorem candidate_measurableSet_heightScreen {n : ℕ} (start N : ℕ) (W : ℝ)
     MeasurableSet (candidateCovarianceHeightScreenEvent start N W s t) := by
   have h := (candidate_measurableSet_heightScreen_joint (n := n) start N W s).preimage
     (measurable_const.prodMk measurable_id : Measurable (fun ω : Problem520.Omega => (t, ω)))
-  simpa only [Set.preimage_setOf_eq] using h
+  simpa only [Set.preimage_ofPred_eq] using! h
 
 /-- The remaining deterministic ordered resonant region is measurable. -/
 theorem candidate_measurableSet_orderedResonanceRegion {n : ℕ} (H : ℝ)
@@ -54,16 +60,14 @@ theorem candidate_measurableSet_orderedResonanceRegion {n : ℕ} (H : ℝ)
     ({t : Fin n → ℝ | ∀ i, 0 ≤ t i} ∩ {t : Fin n → ℝ | Monotone t}))
   apply MeasurableSet.inter
   · apply MeasurableSet.inter
-    · change MeasurableSet {t : Fin n → ℝ | ∀ i, |t i| ≤ H}
-      rw [setOf_forall]
+    · rw [ofPred_forall]
       exact MeasurableSet.iInter fun i => measurableSet_le (measurable_pi_apply i).abs measurable_const
     · exact measurableSet_le (by fun_prop) measurable_const
   · apply MeasurableSet.inter
-    · change MeasurableSet {t : Fin n → ℝ | ∀ i, 0 ≤ t i}
-      rw [setOf_forall]
+    · rw [ofPred_forall]
       exact MeasurableSet.iInter fun i => measurableSet_le measurable_const (measurable_pi_apply i)
     · change MeasurableSet {x : Fin n → ℝ | ∀ i j, i ≤ j → x i ≤ x j}
-      simp_rw [setOf_forall]
+      simp_rw [ofPred_forall]
       exact MeasurableSet.iInter fun i => MeasurableSet.iInter fun j =>
         MeasurableSet.iInter fun hij => measurableSet_le (measurable_pi_apply i) (measurable_pi_apply j)
 
@@ -72,16 +76,6 @@ def candidateCovarianceScreenedEulerProduct (Y start N : ℕ) (W : ℝ) (s : Fin
     (z : (Fin n → ℝ) × Problem520.Omega) : ℝ :=
   {z : (Fin n → ℝ) × Problem520.Omega | z.2 ∈ candidateCovarianceHeightScreenEvent start N W s z.1}.indicator
     (fun z => ∏ i, candidateEulerBandSquaredWeight Y z.2 (z.1 i)) z
-
-/-- Joint measurability comes from the actual finite Euler factors. -/
-theorem candidate_measurable_screenedEulerProduct (Y start N : ℕ) (W : ℝ) (s : Finset ℕ) (n : ℕ) :
-    Measurable (candidateCovarianceScreenedEulerProduct Y start N W s (n := n)) := by
-  apply Measurable.indicator _ (candidate_measurableSet_heightScreen_joint start N W s)
-  apply Finset.measurable_fun_prod
-  intro i hi
-  have h := (Problem520.measurable_harperEulerDensity_div_cauchyKernel_joint Y).comp
-    (by fun_prop : Measurable (fun z : (Fin n → ℝ) × Problem520.Omega => (z.1 i, z.2)))
-  simpa only [Function.comp_def, candidateEulerBandSquaredWeight] using h
 
 /-- Joint integrability on every frequency region follows from a product
 of integrable Cauchy kernels and the deterministic finite-Euler bound.
@@ -97,7 +91,7 @@ theorem candidate_integrable_screenedEulerProduct (Y start N : ℕ) (W : ℝ) (s
     intro i hi
     have h := (Problem520.measurable_harperEulerDensity_div_cauchyKernel_joint Y).comp
       (by fun_prop : Measurable (fun z : (Fin n → ℝ) × Problem520.Omega => (z.1 i, z.2)))
-    simpa only [Function.comp_def, candidateEulerBandSquaredWeight] using h
+    simpa only [Function.comp_def, candidateEulerBandSquaredWeight] using! h
   have hk : Integrable (fun t : Fin n → ℝ =>
       ∏ i, Problem520.harperEulerDensityUniformBound Y * (1 / ((1 / 2 : ℝ) ^ 2 + (t i) ^ 2))) :=
     Integrable.fintype_prod fun _ =>
@@ -109,11 +103,11 @@ theorem candidate_integrable_screenedEulerProduct (Y start N : ℕ) (W : ℝ) (s
     rw [Real.norm_eq_abs, abs_of_nonneg (Finset.prod_nonneg fun i hi =>
       div_nonneg (Problem520.harperEulerDensity_nonneg Y z.2 (z.1 i)) (by positivity))]
     simp only [mul_one]
-    apply Finset.prod_le_prod
+    apply Finset.prod_le_prod₀
     · intro i hi
       exact div_nonneg (Problem520.harperEulerDensity_nonneg Y z.2 (z.1 i)) (by positivity)
     · intro i hi
-      simpa only [candidateEulerBandSquaredWeight, mul_one_div] using
+      simpa only [candidateEulerBandSquaredWeight, mul_one_div] using!
         div_le_div_of_nonneg_right (Problem520.harperEulerDensity_le_uniformBound Y z.2 (z.1 i))
           (by positivity : 0 ≤ (1 / 2 : ℝ) ^ 2 + (z.1 i) ^ 2)
 
@@ -129,13 +123,13 @@ private theorem integral_screenedProduct_eq (Y : ℕ) (ω : Problem520.Omega) {n
     by
       have h := (candidate_measurableSet_heightScreen_joint (n := n) start N W s).preimage
         (measurable_id.prodMk measurable_const : Measurable (fun t : Fin n → ℝ => (t, ω)))
-      simpa only [Set.preimage_setOf_eq] using h
+      simpa only [Set.preimage_ofPred_eq] using! h
   have hcell : candidateCovarianceOrderedResonanceRegion H ε z δ ∩
       {t : Fin n → ℝ | ω ∈ candidateCovarianceHeightScreenEvent start N W s t} =
       candidateCovarianceHeightCell start N W H s ω ε z δ ∩ candidateCovarianceOrderedPositiveHeights n := by
     ext t
     simp only [candidateCovarianceOrderedResonanceRegion, candidateCovarianceHeightCell,
-      candidateCovarianceScreenedHeightSet, candidateCovarianceHeightScreenEvent, mem_inter_iff, mem_setOf_eq]
+      candidateCovarianceScreenedHeightSet, candidateCovarianceHeightScreenEvent, mem_inter_iff, mem_ofPred_eq]
     constructor
     · rintro ⟨⟨⟨hb, hr⟩, ho⟩, hs⟩
       exact ⟨⟨fun i => ⟨hb i, (hs i).1, (hs i).2⟩, hr⟩, ho⟩
@@ -156,7 +150,7 @@ theorem candidate_integrable_ordered_screened_euler_integral (Y : ℕ) {n : ℕ}
     Integrable (fun ω => ∫ t in candidateCovarianceHeightCell start N W H s ω ε z δ ∩
       candidateCovarianceOrderedPositiveHeights n,
       ∏ i, candidateEulerBandSquaredWeight Y ω (t i)) Problem520.μ := by
-  simpa only [integral_screenedProduct_eq] using
+  simpa only [integral_screenedProduct_eq] using!
     (candidate_integrable_screenedEulerProduct Y start N W s
       (candidateCovarianceOrderedResonanceRegion H ε z δ)).integral_prod_right
 
@@ -184,7 +178,7 @@ theorem candidate_integrableOn_ordered_height_expectation (Y : ℕ) {n : ℕ}
         ∏ i, Problem520.harperEulerDensity Y ω (t i) ∂Problem520.μ) /
         ∏ i, ((1 / 2 : ℝ) ^ 2 + (t i) ^ 2))
       (candidateCovarianceOrderedResonanceRegion H ε z δ) := by
-  simpa only [integral_omega_screenedProduct_eq] using
+  simpa only [integral_omega_screenedProduct_eq] using!
     (candidate_integrable_screenedEulerProduct Y start N W s
       (candidateCovarianceOrderedResonanceRegion H ε z δ)).integral_prod_left
 
@@ -246,7 +240,7 @@ theorem candidate_exists_allScreened_gap_product_moment_bound :
     exact ae_of_all _ fun ω => by
       rw [Real.norm_eq_abs, abs_of_nonneg (Finset.prod_nonneg fun i _ =>
         Problem520.harperEulerDensity_nonneg y ω (t i))]
-      simpa using Finset.prod_le_prod (s := univ)
+      simpa using! Finset.prod_le_prod₀ (s := univ)
         (g := fun _ : Fin (n + 1) => Problem520.harperEulerDensityUniformBound y)
         (fun i _ => Problem520.harperEulerDensity_nonneg y ω (t i))
         (fun i _ => Problem520.harperEulerDensity_le_uniformBound y ω (t i))

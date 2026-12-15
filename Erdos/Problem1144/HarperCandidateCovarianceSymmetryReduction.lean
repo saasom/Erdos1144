@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceSymmetry
-import Mathlib.Data.Fin.Tuple.Sort
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceSymmetry
+public import Mathlib.Data.Fin.Tuple.Sort
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Finset Set
 open scoped BigOperators
@@ -41,9 +46,9 @@ private theorem finite_cover_integral_le {X I : Type*} [MeasurableSpace X] [Fint
   have hiE (i : I) : Integrable ((A ∩ E i).indicator f) μ :=
     (hi.mono_set inter_subset_left).integrable_indicator (hA.inter (hE i))
   have h := integral_mono_ae (hi.integrable_indicator hA)
-    (integrable_finset_sum Finset.univ fun i _ => hiE i) (ae_of_all _ fun x => ?_)
-  · rw [integral_indicator hA, integral_finset_sum Finset.univ fun i _ => hiE i] at h
-    simpa only [integral_indicator (hA.inter (hE _))] using h
+    (integrable_finsetSum Finset.univ fun i _ => hiE i) (ae_of_all _ fun x => ?_)
+  · rw [integral_indicator hA, integral_finsetSum Finset.univ fun i _ => hiE i] at h
+    simpa only [integral_indicator (hA.inter (hE _))] using! h
   · by_cases hx : x ∈ A
     · obtain ⟨i, hix⟩ := hc x hx
       rw [indicator_of_mem hx]
@@ -64,14 +69,14 @@ def candidateCovarianceOrderedPositiveHeights (n : ℕ) : Set (Fin n → ℝ) :=
 
 private theorem measurable_positive (n : ℕ) : MeasurableSet (candidateCovariancePositiveHeights n) := by
   unfold candidateCovariancePositiveHeights
-  rw [setOf_forall]
+  rw [ofPred_forall]
   exact MeasurableSet.iInter fun i => measurableSet_le measurable_const (measurable_pi_apply i)
 
 private theorem measurable_ordered (n : ℕ) : MeasurableSet (candidateCovarianceOrderedPositiveHeights n) := by
   change MeasurableSet ({x : Fin n → ℝ | ∀ i, 0 ≤ x i} ∩ {x : Fin n → ℝ | Monotone x})
   refine (measurable_positive n).inter ?_
   change MeasurableSet {x : Fin n → ℝ | ∀ i j, i ≤ j → x i ≤ x j}
-  simp_rw [setOf_forall]
+  simp_rw [ofPred_forall]
   exact MeasurableSet.iInter fun i => MeasurableSet.iInter fun j =>
     MeasurableSet.iInter fun hij => measurableSet_le (measurable_pi_apply i) (measurable_pi_apply j)
 
@@ -93,8 +98,8 @@ theorem candidate_integral_screened_euler_le_reflected_positive (Y : ℕ) (ω : 
     refine ⟨fun i => decide (x i < 0), ?_⟩
     intro i
     by_cases hi : x i < 0
-    · simpa [candidateCovarianceReflect, hi] using (neg_nonneg.mpr hi.le)
-    · simpa [candidateCovarianceReflect, hi] using (le_of_not_gt hi)
+    · simpa [candidateCovarianceReflect, hi] using! (neg_nonneg.mpr hi.le)
+    · simpa [candidateCovarianceReflect, hi] using! (le_of_not_gt hi)
   have h := finite_cover_integral_le
     (candidate_measurableSet_covarianceHeightCell start N W H s ω ε z δ)
     (candidate_integrableOn_screened_euler_product Y ω start N W H s ε z δ)
@@ -102,7 +107,7 @@ theorem candidate_integral_screened_euler_le_reflected_positive (Y : ℕ) (ω : 
     (fun b : Fin n → Bool => candidateCovarianceReflect n b ⁻¹' candidateCovariancePositiveHeights n)
     (fun b => (measurable_positive n).preimage (candidateCovarianceReflect n b).measurable)
     (fun x hx => hc x)
-  convert h using 1
+  convert! h using 1
   apply Finset.sum_congr rfl
   intro b hb
   exact (candidate_integral_screened_euler_reflect Y ω start N W H s ε z δ b (measurable_positive n)).symm
@@ -164,7 +169,7 @@ theorem candidate_integral_positive_euler_le_ordered (Y : ℕ) (ω : Omega) {n :
       rw [permute_apply]
       exact hx.1 _
   rw [hpre] at he
-  simpa only [Set.inter_assoc, Equiv.symm_symm] using he
+  simpa only [Set.inter_assoc, Equiv.symm_symm] using! he
 
 /-- Full deterministic reflection and permutation reduction of the
 remaining actual screened squared-Euler-density integral. -/

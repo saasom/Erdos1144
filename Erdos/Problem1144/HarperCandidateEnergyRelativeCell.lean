@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateEnergyMatchedRectangle
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyMatchedRectangle
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal Topology
@@ -86,7 +91,7 @@ theorem candidate_exists_gap_rankinRelativeRectangleProbability_le
     dsimp only [delta]
     exact Problem520.harperScheduledRelativeIntervalWidth_le_one j
   have hpow : (16 : Nat) ≤ 2 ^ j := by
-    simpa only [show (16 : Nat) = 2 ^ 4 by norm_num] using
+    simpa only [show (16 : Nat) = 2 ^ 4 by norm_num] using!
       Nat.pow_le_pow_right (by norm_num : 0 < 2) hjFour
   have hFlarge : (65536 : Real) ≤ F := by
     dsimp only [F]
@@ -104,7 +109,7 @@ theorem candidate_exists_gap_rankinRelativeRectangleProbability_le
   have hfrequency :
       4 * T ≤ Real.sqrt (Problem520.harperBlockEndpoint j : Real) := by
     dsimp only [T, F]
-    convert Problem520.harperScheduledStrongComparisonFrequency_condition j using 1 <;>
+    convert! Problem520.harperScheduledStrongComparisonFrequency_condition j using 1;
       ring
   have hlambda : |lambda| ≤ (3 / 8 : Real) := hp.2.2.2.2.2
   have htailBudget := htail j hjTail lambda a b hlambda hmoderate
@@ -123,7 +128,7 @@ theorem candidate_exists_gap_rankinRelativeRectangleProbability_le
             Real.exp (-2 *
               ((|a| + 1) ^ (2 : Nat) +
                 (|b - lambda * a + delta / 4| + 1) ^ (2 : Nat)))) := by
-        simpa only [r, F, delta] using htailBudget
+        simpa only [r, F, delta] using! htailBudget
       _ ≤ delta * nu.real
           (Ioc a (a + delta) ×ˢ Ioc b (b + delta)) := by
         exact mul_le_mul_of_nonneg_left hgaussLower hdeltaPos.le
@@ -156,7 +161,7 @@ theorem candidate_exists_gap_rankinRelativeRectangleProbability_le
           2 * (Real.sqrt
             (Problem520.harperScheduledStrongComparisonFrequency j) /
               (Problem520.harperScheduledStrongComparisonFrequency j / 2)) by ring,
-      pow_two, mul_assoc] using hf
+      pow_two, mul_assoc] using! hf
   have hraw := candidate_rankinScheduledRectangleMass_le_matched_explicit
     y j (4 * V / Real.log (y : ℝ)) hσ t s T r
       (a := a) (b := a + delta) (c := b) (d := b + delta)
@@ -168,7 +173,7 @@ theorem candidate_exists_gap_rankinRelativeRectangleProbability_le
       Ioc a (a + delta) ×ˢ Ioc b (b + delta) ⊆ expanded := by
     intro z hz
     have hexpand : 0 ≤ 2 * (r / T) := by positivity
-    constructor <;> constructor <;> dsimp only [expanded] <;>
+    constructor <;> constructor <;>
       linarith [hz.1.1, hz.1.2, hz.2.1, hz.2.2]
   have hmono :
       nu.real (Ioc a (a + delta) ×ˢ Ioc b (b + delta)) ≤
@@ -193,7 +198,7 @@ theorem candidate_exists_gap_rankinRelativeRectangleProbability_le
           |((b + delta) + r / T) - (b - r / T)| *
           (Real.sqrt (Problem520.harperBlockEndpoint j : Real))⁻¹ *
             (512 * T ^ (5 : Nat) + 128 * T ^ (6 : Nat)) := by
-      simpa only [nu, expanded, mul_assoc] using hraw
+      simpa only [nu, expanded, mul_assoc] using! hraw
     _ ≤ nu.real expanded +
           delta * nu.real (Ioc a (a + delta) ×ˢ Ioc b (b + delta)) +
           delta * nu.real (Ioc a (a + delta) ×ˢ Ioc b (b + delta)) := by

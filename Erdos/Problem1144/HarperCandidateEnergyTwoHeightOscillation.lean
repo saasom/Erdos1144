@@ -1,4 +1,11 @@
-import Erdos.Problem520.HarperOscillatoryPrime
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem520.HarperOscillatoryPrime
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset Filter
 open scoped BigOperators Topology
@@ -64,14 +71,14 @@ theorem candidate_rankinPrimeOscillation_le_of_critical_partials
   let f : ℕ → ℝ := fun p => if p.Prime then Real.cos (τ * Real.log (p : ℝ)) / p else 0
   let w : ℕ → ℝ := fun p => (p : ℝ) ^ (-a)
   have hbound := candidate_abs_weighted_sum_le_partial_bound f w hAB hK
-    (fun N hN => by simpa only [f, ← Finset.sum_filter] using hpartial N hN)
+    (fun N hN => by simpa only [f, ← Finset.sum_filter] using! hpartial N hN)
     (Real.rpow_nonneg (Nat.cast_nonneg _) _)
     (Real.rpow_le_one_of_one_le_of_nonpos (by exact_mod_cast (show 1 ≤ A + 1 by omega))
       (neg_nonpos.mpr ha))
     (fun k hk => Real.rpow_le_rpow_of_nonpos
       (by exact_mod_cast (show 0 < k by have := (mem_Ioc.mp hk).1; omega))
       (by exact_mod_cast Nat.le_succ k) (neg_nonpos.mpr ha))
-  convert hbound using 1
+  convert! hbound using 1
   rw [Finset.sum_filter]
   congr 1
   apply Finset.sum_congr rfl
@@ -90,7 +97,7 @@ theorem candidate_rankinPrimeOscillation_le_of_thetaError
       (2 / |τ| + 2 * δ + δ * (1 + |τ|) * Real.log ((B : ℝ) / A)) *
         Problem520.invLog A := by
   have hAp : (0 : ℝ) < A := by exact_mod_cast (show 0 < A by omega)
-  have hratio : 1 ≤ (B : ℝ) / A := (le_div_iff₀ hAp).mpr (by simpa using (show (A : ℝ) ≤ B by exact_mod_cast hAB))
+  have hratio : 1 ≤ (B : ℝ) / A := (le_div_iff₀ hAp).mpr (by simpa using! (show (A : ℝ) ≤ B by exact_mod_cast hAB))
   apply candidate_rankinPrimeOscillation_le_of_critical_partials (by omega) hAB ha
   · have hlog := Real.log_nonneg hratio
     have hinv := (Problem520.invLog_pos (x := (A : ℝ)) (by exact_mod_cast (show 1 < A by omega))).le

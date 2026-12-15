@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceParameterBounds
-import Erdos.Problem1144.HarperCandidateCovarianceFarMoment
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceParameterBounds
+public import Erdos.Problem1144.HarperCandidateCovarianceFarMoment
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter MeasureTheory
 open scoped Topology
@@ -82,7 +87,7 @@ theorem candidate_exists_scheduledFarBudget_le_log_pow (C : ℝ) (hC : 0 ≤ C)
       apply max_le
       · exact hA.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (sq_nonneg q))
       · exact hh.trans (mul_le_mul_of_nonneg_right (le_max_right _ _) (sq_nonneg q))
-    simpa only [Real.sqrt_mul hH, Real.sqrt_sq hq0] using Real.sqrt_le_sqrt hm
+    simpa only [Real.sqrt_mul hH, Real.sqrt_sq hq0] using! Real.sqrt_le_sqrt hm
   have hd : 2 / candidateCovarianceScheduleWidth T = 2 * T ^ ((3 : ℝ) / 4) := by
     unfold candidateCovarianceScheduleWidth
     rw [show -(3 : ℝ) / 4 = -((3 : ℝ) / 4) by ring, Real.rpow_neg hT.le, div_inv_eq_mul]
@@ -94,23 +99,23 @@ theorem candidate_exists_scheduledFarBudget_le_log_pow (C : ℝ) (hC : 0 ≤ C)
       rw [hd]
       dsimp only [Q]
       nlinarith
-    simpa only [Real.sqrt_mul hQ] using Real.sqrt_le_sqrt hb
+    simpa only [Real.sqrt_mul hQ] using! Real.sqrt_le_sqrt hb
   have hrM : Real.sqrt (2 * M) ≤ 2 * q := by
     have hb : 2 * M ≤ (2 * q) ^ 2 := by nlinarith
-    simpa only [Real.sqrt_sq (show 0 ≤ 2 * q by positivity)] using Real.sqrt_le_sqrt hb
+    simpa only [Real.sqrt_sq (show 0 ≤ 2 * q by positivity)] using! Real.sqrt_le_sqrt hb
   have hrU : Real.sqrt (A * (2 * M) + 3 * Real.log (1 + L * (2 * M))) ≤
       Real.sqrt V * q ^ 2 := by
     have he : q ^ 4 = (q ^ 2) ^ 2 := by ring
     change A * (2 * M) + 3 * Real.log (1 + L * (2 * M)) ≤ V * q ^ 4 at hU
     rw [he] at hU
-    simpa only [Real.sqrt_mul hV, Real.sqrt_sq (sq_nonneg q)] using Real.sqrt_le_sqrt hU
+    simpa only [Real.sqrt_mul hV, Real.sqrt_sq (sq_nonneg q)] using! Real.sqrt_le_sqrt hU
   have hkernel :
       2 * (Real.log ((β * T) / T) + 2) * Real.log (1 + T * (2 * M)) / T ≤
         6 * (Real.log β + 2) * q / T := by
     rw [mul_div_cancel_right₀ β hT.ne']
     have hh := mul_le_mul_of_nonneg_left hlogT (show 0 ≤ 2 * (Real.log β + 2) by positivity)
     apply (div_le_div_iff_of_pos_right hT).mpr
-    convert hh using 1 <;> dsimp only [M, q] <;> ring
+    convert! hh using 1 <;> dsimp only [M, q] <;> ring
   have hkn : 0 ≤ 6 * (Real.log β + 2) * q / T := by positivity
   have hkernel0 : 0 ≤ 2 * (Real.log ((β * T) / T) + 2) *
       Real.log (1 + T * (2 * M)) / T := by

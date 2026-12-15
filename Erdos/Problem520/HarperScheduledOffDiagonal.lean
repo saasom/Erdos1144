@@ -1,4 +1,11 @@
-import Erdos.Problem520.HarperPrimeBlockMeanAsymptotic
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem520.HarperPrimeBlockMeanAsymptotic
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Set Function Filter Finset MeasureTheory Topology
 open scoped BigOperators
@@ -65,7 +72,7 @@ theorem abs_harperLinearPrimeCenteredVariance_sub_diagonal_le
         (2 * |u - t| * Real.log (p : ℝ)) / (p : ℝ) := by
     rw [← sub_div, abs_div, abs_of_pos hpR]
     exact div_le_div_of_nonneg_right (by
-      simpa only [mul_assoc] using hcos) hpR.le
+      simpa only [mul_assoc] using! hcos) hpR.le
   calc
     |Real.cos (u * Real.log (p : ℝ)) ^ 2 / (p : ℝ) -
           Real.cos (t * Real.log (p : ℝ)) ^ 2 / (p : ℝ)| * q ≤
@@ -176,37 +183,6 @@ theorem abs_harperScheduledLinearBlockVariance_sub_diagonal_le_three_mul
     _ ≤ (2 * δ) * (3 / 2 : ℝ) :=
       mul_le_mul_of_nonneg_left hmass (by positivity)
     _ = 3 * δ := by ring
-
-/-- A scale-local mesh displacement preserves a uniformly nondegenerate
-variance window. -/
-theorem exists_eventually_harperScheduledOffDiagonalVariance_quarter_half
-    (M : ℕ) :
-    ∃ J : ℕ, ∀ j : ℕ, J ≤ j → ∀ y : ℕ,
-      harperBlockEndpoint (j + 1) ≤ y →
-        ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M → ∀ u : ℝ,
-          |u - t| * Real.log (harperBlockEndpoint (j + 1) : ℝ) ≤
-              (1 / 64 : ℝ) →
-            (1 / 4 : ℝ) <
-                harperLinearBlockVariance y
-                  (harperScheduledPrimeBlock y j) t u ∧
-              harperLinearBlockVariance y
-                (harperScheduledPrimeBlock y j) t u < 1 / 2 := by
-  obtain ⟨Jmass, hJmass⟩ :=
-    exists_eventually_harperScheduledPrimeBlock_inv_bounds
-  obtain ⟨Jdiag, hJdiag⟩ :=
-    exists_eventually_harperScheduledDiagonalVariance_third_threeEighths M
-  refine ⟨max Jmass Jdiag, ?_⟩
-  intro j hj y hy t htLower htUpper u hscale
-  have hjmass : Jmass ≤ j := (le_max_left Jmass Jdiag).trans hj
-  have hjdiag : Jdiag ≤ j := (le_max_right Jmass Jdiag).trans hj
-  have hdiag := hJdiag j hjdiag y hy t htLower htUpper
-  have hclose :=
-    abs_harperScheduledLinearBlockVariance_sub_diagonal_le_three_mul
-      y j t u (1 / 64 : ℝ) (by norm_num)
-        (hJmass j hjmass y hy).2 hscale
-  have hlower := neg_le_of_abs_le hclose
-  have hupper := le_of_abs_le hclose
-  constructor <;> nlinarith
 
 /-! ## Quadratic logarithmic drift -/
 
@@ -412,66 +388,6 @@ theorem abs_harperScheduledLogMainBlockMean_sub_diagonal_le_nine_halves_mul
     _ ≤ (3 * δ) * (3 / 2 : ℝ) :=
       mul_le_mul_of_nonneg_left hmass (by positivity)
     _ = (9 / 2 : ℝ) * δ := by ring
-
-/-- The same local mesh condition preserves a positive, bounded
-off-diagonal quadratic drift. -/
-theorem exists_eventually_harperScheduledOffDiagonalMainMean_threeEighths_nineEighths
-    (M : ℕ) :
-    ∃ J : ℕ, ∀ j : ℕ, J ≤ j → ∀ y : ℕ,
-      harperBlockEndpoint (j + 1) ≤ y →
-        ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M → ∀ u : ℝ,
-          |u - t| * Real.log (harperBlockEndpoint (j + 1) : ℝ) ≤
-              (1 / 64 : ℝ) →
-            (3 / 8 : ℝ) <
-                harperLogMainBlockMean y
-                  (harperScheduledPrimeBlock y j) t u ∧
-              harperLogMainBlockMean y
-                (harperScheduledPrimeBlock y j) t u < 9 / 8 := by
-  obtain ⟨Jmass, hJmass⟩ :=
-    exists_eventually_harperScheduledPrimeBlock_inv_bounds
-  obtain ⟨Jdiag, hJdiag⟩ :=
-    exists_eventually_harperScheduledDiagonalMainMean_half_one M
-  refine ⟨max Jmass Jdiag, ?_⟩
-  intro j hj y hy t htLower htUpper u hscale
-  have hjmass : Jmass ≤ j := (le_max_left Jmass Jdiag).trans hj
-  have hjdiag : Jdiag ≤ j := (le_max_right Jmass Jdiag).trans hj
-  have hdiag := hJdiag j hjdiag y hy t htLower htUpper
-  have hclose :=
-    abs_harperScheduledLogMainBlockMean_sub_diagonal_le_nine_halves_mul
-      y j t u (1 / 64 : ℝ) (by norm_num)
-        (hJmass j hjmass y hy).2 hscale
-  have hlower := neg_le_of_abs_le hclose
-  have hupper := le_of_abs_le hclose
-  constructor <;> nlinarith
-
-/-- Combined off-diagonal variance and drift window under one scale-local
-closeness hypothesis. -/
-theorem exists_eventually_harperScheduledOffDiagonalMoment_bounds
-    (M : ℕ) :
-    ∃ J : ℕ, ∀ j : ℕ, J ≤ j → ∀ y : ℕ,
-      harperBlockEndpoint (j + 1) ≤ y →
-        ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M → ∀ u : ℝ,
-          |u - t| * Real.log (harperBlockEndpoint (j + 1) : ℝ) ≤
-              (1 / 64 : ℝ) →
-            ((1 / 4 : ℝ) <
-                harperLinearBlockVariance y
-                  (harperScheduledPrimeBlock y j) t u ∧
-              harperLinearBlockVariance y
-                (harperScheduledPrimeBlock y j) t u < 1 / 2) ∧
-            ((3 / 8 : ℝ) <
-                harperLogMainBlockMean y
-                  (harperScheduledPrimeBlock y j) t u ∧
-              harperLogMainBlockMean y
-                (harperScheduledPrimeBlock y j) t u < 9 / 8) := by
-  obtain ⟨Jvar, hJvar⟩ :=
-    exists_eventually_harperScheduledOffDiagonalVariance_quarter_half M
-  obtain ⟨Jmean, hJmean⟩ :=
-    exists_eventually_harperScheduledOffDiagonalMainMean_threeEighths_nineEighths M
-  refine ⟨max Jvar Jmean, ?_⟩
-  intro j hj y hy t htLower htUpper u hscale
-  exact ⟨
-    hJvar j ((le_max_left Jvar Jmean).trans hj) y hy t htLower htUpper u hscale,
-    hJmean j ((le_max_right Jvar Jmean).trans hj) y hy t htLower htUpper u hscale⟩
 
 end Problem520
 end Erdos

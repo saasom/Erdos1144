@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateTranslation
+module
+
+public import Erdos.Problem1144.HarperCandidateTranslation
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped BigOperators
@@ -114,7 +119,7 @@ theorem candidate_sum_logWindowSecondMoment_le
       candidateLogWindowSecondMoment (a + (j : ℝ) * h) (a + ((j + k : ℕ) : ℝ) * h)) ≤
         ((k : ℝ) + (Real.exp ((k : ℝ) * h) - 1) * (n : ℝ)) * (1 + L) := by
     nlinarith
-  simpa only [mul_assoc] using mul_le_mul_of_nonneg_left htotal hh
+  simpa only [mul_assoc] using! mul_le_mul_of_nonneg_left htotal hh
 
 /-- A version making the linear mesh-size factor explicit. For fixed overlap
 count and bounded window width, the remaining loss is polynomial in the

@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceScheduledDegree
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceScheduledDegree
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter MeasureTheory
 open scoped Topology
@@ -45,11 +50,11 @@ private theorem grid_degree_selection_rate :
     (candidateCovarianceScheduleWidth T) ω ∂Problem520.μ
   let raw (T : ℝ) := c * Real.log T ^ (-(3 : ℝ) / 5)
   let budget (T : ℝ) := T ^ ((4 : ℝ) / 5) / 2
-  have hn := hnear J ((le_max_left _ _).trans hJ) β c 1 hβ hc (by norm_num) N (by simpa using hN)
+  have hn := hnear J ((le_max_left _ _).trans hJ) β c 1 hβ hc (by norm_num) N (by simpa using! hN)
   have hf := hfar J ((le_max_right _ _).trans hJ) β hβ
   have hn' : Tendsto (fun T : ℝ => near T /
       (budget T * (raw T / 2) ^ (2 * candidateCovarianceScheduleOrder T))) atTop (𝓝 0) := by
-    convert hn.const_mul (2 : ℝ) using 1
+    convert! hn.const_mul (2 : ℝ) using 1
     · ext T
       dsimp only [near, budget, raw]
       ring
@@ -77,7 +82,7 @@ private theorem grid_degree_selection_rate :
     have hTB : T ≤ β * T := by nlinarith only [mul_le_mul_of_nonneg_right hβ hTp.le]
     exact candidate_degreeControl_cylinder_failure_le s η
       (candidateCovarianceScheduleStart J T) (candidateEulerTopIndex T)
-      (candidateCovarianceScheduleStrong J T) (by simpa using horder) (Real.log T)
+      (candidateCovarianceScheduleStrong J T) (by simpa using! horder) (Real.log T)
       (candidateCovarianceScheduleLowerHeight T) (candidateCovarianceScheduleHeight T)
       (candidateCovarianceScheduleWidth T) hTp hTB (by positivity)
       (by positivity) (candidateCovarianceScheduleOrder T) (N T)
@@ -104,7 +109,7 @@ theorem candidate_exists_scheduledGridDegreeControl_uniform_failure :
     dsimp only [N]
     split_ifs with h
     · exact h.choose_spec.1
-    · simpa using hT
+    · simpa using! hT
   have hh := (hrate J hJ β hβ N hN s η).eventually (gt_mem_nhds hε)
   filter_upwards [hh] with T hT
   intro n hn
@@ -112,7 +117,7 @@ theorem candidate_exists_scheduledGridDegreeControl_uniform_failure :
   have hex : ∃ n, bad T n := ⟨n, hn, hbad⟩
   have hchosen : ¬(candidateCylinderLaw s η).real
       (candidateCovarianceScheduledGridDegreeControl J β T (N T))ᶜ ≤ ε := by
-    simpa only [N, dif_pos hex] using hex.choose_spec.2
+    simpa only [N, dite_eq_left hex] using! hex.choose_spec.2
   exact hchosen hT.le
 
 end

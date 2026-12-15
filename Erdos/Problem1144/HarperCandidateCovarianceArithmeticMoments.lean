@@ -1,8 +1,14 @@
-import Erdos.Problem520.HarperFairEulerProduct
-import Erdos.Problem520.HarperTiltedOmega
-import Erdos.Problem520.HarperLogTaylor
-import Erdos.Problem520.HarperParsevalTail
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem520.HarperFairEulerProduct
+public import Erdos.Problem520.HarperTiltedOmega
+public import Erdos.Problem520.HarperParsevalTail
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators
@@ -89,7 +95,7 @@ theorem candidate_eulerFactor_le_exp_quadratic
         (4 / 3 : ℝ) * (Real.sqrt (p : ℝ))⁻¹ ^ 3 := by
     ring_nf at h ⊢
     linarith
-  simpa only [Real.exp_log (Problem520.harperEulerFactor_pos ω hp t)] using
+  simpa only [Real.exp_log (Problem520.harperEulerFactor_pos ω hp t)] using!
     Real.exp_le_exp.mpr hlog
 
 /-- A mixed moment at one prime, retaining all correlations between the
@@ -112,7 +118,7 @@ theorem candidate_integral_coin_mixedEuler_le {ι : Type*}
                 Real.cos (t i * Real.log (p : ℝ)) / Real.sqrt (p : ℝ) -
               Real.cos (2 * (t i * Real.log (p : ℝ))) / p +
               (4 / 3 : ℝ) * (Real.sqrt (p : ℝ))⁻¹ ^ 3) := by
-        exact Finset.prod_le_prod
+        exact Finset.prod_le_prod₀
           (fun i _ => Problem520.harperCoordinateFactor_nonneg p (t i) b)
           (fun i _ => candidate_eulerFactor_le_exp_quadratic (fun _ => b) hp hp4 (t i))
       _ = Real.exp (Problem520.ε (fun _ => b) p * L + B) := by
@@ -127,7 +133,7 @@ theorem candidate_integral_coin_mixedEuler_le {ι : Type*}
     rw [Problem520.integral_coin_bool]
     have hf := hprod false
     have ht := hprod true
-    simp only [Problem520.ε, Bool.false_eq_true, if_false, if_true,
+    simp only [Problem520.ε, Bool.false_eq_true, ite_false, ite_true,
       neg_one_mul, one_mul] at hf ht
     calc
       _ ≤ (Real.exp (-L + B) + Real.exp (L + B)) / 2 := by linarith
@@ -145,50 +151,11 @@ theorem candidate_integral_coin_mixedEuler_le {ι : Type*}
     _ = Real.exp (candidateEulerMixedExponent p s t) := by
       rw [← Real.exp_add, hmain]
 
-/-- Independence gives the literal mixed Euler-product bound on the finite
-prime cube, with an arbitrary collection of retained heights at each prime. -/
-theorem candidate_integral_mixedEuler_cube_le {ι : Type*}
-    (y : ℕ) (I : Problem520.HarperPrimeIndex y → Finset ι) (t : ι → ℝ)
-    (hsmall : ∀ p, p.1 < 4 → I p = ∅) :
-    (∫ η, ∏ p : Problem520.HarperPrimeIndex y,
-      ∏ i ∈ I p, Problem520.harperCoordinateFactor p.1 (t i) (η p)
-      ∂Problem520.harperFairCubeLaw y) ≤
-      Real.exp (∑ p : Problem520.HarperPrimeIndex y,
-        candidateEulerMixedExponent p.1 (I p) t) := by
-  rw [Problem520.integral_prod_harperFairCubeLaw y
-    (fun p b => ∏ i ∈ I p, Problem520.harperCoordinateFactor p.1 (t i) b),
-    Real.exp_sum]
-  apply Finset.prod_le_prod
-  · intro p _
-    exact integral_nonneg fun b => Finset.prod_nonneg fun i _ =>
-      Problem520.harperCoordinateFactor_nonneg p.1 (t i) b
-  · intro p _
-    by_cases hp4 : 4 ≤ p.1
-    · exact candidate_integral_coin_mixedEuler_le
-        (Nat.prime_of_mem_primesBelow p.2) hp4 (I p) t
-    · rw [hsmall p (by omega)]
-      rw [Problem520.integral_coin_bool]
-      simp [candidateEulerMixedExponent]
-
-/-- The same bound for the literal Euler factors on the original infinite
-Rademacher probability space; there is no distributional input left to supply. -/
-theorem candidate_integral_mixedEuler_le {ι : Type*}
-    (y : ℕ) (I : Problem520.HarperPrimeIndex y → Finset ι) (t : ι → ℝ)
-    (hsmall : ∀ p, p.1 < 4 → I p = ∅) :
-    (∫ ω, ∏ p : Problem520.HarperPrimeIndex y,
-      ∏ i ∈ I p, Problem520.harperEulerFactor ω p.1 (t i) ∂Problem520.μ) ≤
-      Real.exp (∑ p : Problem520.HarperPrimeIndex y,
-        candidateEulerMixedExponent p.1 (I p) t) := by
-  have h := candidate_integral_mixedEuler_cube_le y I t hsmall
-  rw [Problem520.harperFairCubeLaw,
-    ← Problem520.integral_comp_harperPrimeRestriction_mu] at h
-  convert h using 1
-
 private theorem coordinateFactor_le_four {p : ℕ} (hp : p.Prime)
     (t : ℝ) (b : Bool) : Problem520.harperCoordinateFactor p t b ≤ 4 := by
   have hp1 : (1 : ℝ) ≤ p := by exact_mod_cast hp.one_le
   have hs1 : (1 : ℝ) ≤ Real.sqrt p := by
-    exact Real.le_sqrt_of_sq_le (by simpa using hp1)
+    exact Real.le_sqrt_of_sq_le (by simpa using! hp1)
   have hinv : (p : ℝ)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hp1
   have hdiv : (2 : ℝ) / Real.sqrt p ≤ 2 := by
     exact (div_le_iff₀ (Real.sqrt_pos.2 (by exact_mod_cast hp.pos))).2 (by linarith)
@@ -209,7 +176,7 @@ theorem candidate_integral_mixedEuler_cube_le_all_primes {ι : Type*}
   rw [Problem520.integral_prod_harperFairCubeLaw y
     (fun p b => ∏ i ∈ I p, Problem520.harperCoordinateFactor p.1 (t i) b),
     Real.exp_sum]
-  apply Finset.prod_le_prod
+  apply Finset.prod_le_prod₀
   · intro p _
     exact integral_nonneg fun b => Finset.prod_nonneg fun i _ =>
       Problem520.harperCoordinateFactor_nonneg p.1 (t i) b
@@ -220,7 +187,7 @@ theorem candidate_integral_mixedEuler_cube_le_all_primes {ι : Type*}
     · have hprod (b : Bool) :
           (∏ i ∈ I p, Problem520.harperCoordinateFactor p.1 (t i) b) ≤
             (4 : ℝ) ^ (I p).card := by
-        simpa using Finset.prod_le_prod
+        simpa using! Finset.prod_le_prod₀
           (s := I p) (g := fun _ => (4 : ℝ))
           (fun i _ => Problem520.harperCoordinateFactor_nonneg p.1 (t i) b)
           (fun i _ => coordinateFactor_le_four
@@ -228,19 +195,6 @@ theorem candidate_integral_mixedEuler_cube_le_all_primes {ι : Type*}
       rw [Problem520.integral_coin_bool, Real.exp_nat_mul,
         Real.exp_log (by norm_num : (0 : ℝ) < 4)]
       linarith [hprod false, hprod true]
-
-/-- The all-prime version on the original infinite sign space. -/
-theorem candidate_integral_mixedEuler_le_all_primes {ι : Type*}
-    (y : ℕ) (I : Problem520.HarperPrimeIndex y → Finset ι) (t : ι → ℝ) :
-    (∫ ω, ∏ p : Problem520.HarperPrimeIndex y,
-      ∏ i ∈ I p, Problem520.harperEulerFactor ω p.1 (t i) ∂Problem520.μ) ≤
-      Real.exp (∑ p : Problem520.HarperPrimeIndex y,
-        if 4 ≤ p.1 then candidateEulerMixedExponent p.1 (I p) t
-        else (I p).card * Real.log 4) := by
-  have h := candidate_integral_mixedEuler_cube_le_all_primes y I t
-  rw [Problem520.harperFairCubeLaw,
-    ← Problem520.integral_comp_harperPrimeRestriction_mu] at h
-  convert h using 1
 
 end
 

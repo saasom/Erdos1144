@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceRawDegree
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceRawDegree
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Finset Set
 open scoped BigOperators
@@ -69,47 +74,6 @@ theorem candidate_degreeControl_cylinder_failure_le (s : Finset ℕ) (η : s →
   apply (measureReal_mono hsub).trans ((measureReal_union_le nearBad farBad).trans
     ((add_le_add hN' hF').trans_eq ?_))
   ring
-
-/-- Numerical cylinder failure bound after inserting the proved near and far
-expectation estimates. No analytic moment hypothesis remains. -/
-theorem candidate_exists_degreeControl_cylinder_failure_bound :
-    ∃ C D F : ℝ, 0 < C ∧ 0 < D ∧ 0 < F ∧ ∃ J : ℕ,
-    ∀ k : ℕ, 1 ≤ k → ∀ start stop a : ℕ, J ≤ start → start < a → a ≤ stop →
-    ∀ W : ℝ, 1 ≤ W → ∀ h M : ℝ, 0 < h → 0 ≤ M →
-      M ≤ candidateCovarianceHeightWindow start / 2 →
-    ∀ T B d : ℝ, 0 < T → T ≤ B → 0 < d → ∀ N : ℕ,
-    ∀ τ b : ℝ, 0 < τ → 0 < b → ∀ s : Finset ℕ, ∀ η : s → Bool,
-    let A := Real.log (Problem520.harperBlockEndpoint start : ℝ)
-    let L := Real.log (Problem520.harperBlockEndpoint stop : ℝ)
-    let U := A * (2 * M) + 3 * Real.log (1 + L * (2 * M))
-    let nearBudget := (4 * k * M + 2) *
-      (2 * (Real.log (B / T) + 2) * Real.log (1 + T * d) / T) ^ (2 * k) *
-      (((N : ℝ) + 1) * candidateCovarianceReflectedCellBound C D start stop a k W M (2 * k * d) +
-        ((1 + (harmonic N : ℝ)) / 2) *
-          (candidateCovarianceReflectedCellBound C D start stop a k W M 1 -
-            candidateCovarianceReflectedCellBound C D start stop a k W M 0))
-    let farBudget := F * Real.sqrt L * Real.sqrt (max A (1 / h)) * Real.sqrt (A + 2 / d) *
-      (2 * (Real.log (B / T) + 2) * Real.log (1 + T * (2 * M)) / T) *
-      (Real.sqrt (2 * M) * Real.sqrt U)
-    (candidateCylinderLaw s η).real
-      (candidateCovarianceDegreeControlEvent start stop a W h M T B d k N τ b)ᶜ ≤
-      (nearBudget / (b * (τ / 2) ^ (2 * k)) + farBudget / (τ / 2)) /
-        Problem520.μ.real (candidateCylinder s η) := by
-  obtain ⟨C, D, hC, hD, JN, hnear⟩ := candidate_exists_nearRowEnvelope_moment_bound
-  obtain ⟨F, hF, JF, hfar⟩ := candidate_exists_farMass_expectation_bound
-  refine ⟨C, D, F, hC, hD, hF, max JN JF, ?_⟩
-  intro k hk start stop a hJ hsa has W hW h M hh hM hwindow T B d hT hTB hd N τ b hτ hb s η
-  have hN := hnear k hk start stop a ((le_max_left _ _).trans hJ) hsa has W hW M hM
-    hwindow T B d hT hTB hd.le N
-  have hF' := hfar start stop ((le_max_right _ _).trans hJ) (by omega) h M d T B
-    hh hM hd hT hTB (by linarith)
-  apply (candidate_degreeControl_cylinder_failure_le s η start stop a (by omega)
-    W h M d hT hTB hτ hb k N).trans
-  dsimp only at hN hF' ⊢
-  apply div_le_div_of_nonneg_right _ measureReal_nonneg
-  apply add_le_add
-  · exact div_le_div_of_nonneg_right hN (by positivity)
-  · exact div_le_div_of_nonneg_right hF' (by positivity)
 
 end
 end Erdos.Problem1144

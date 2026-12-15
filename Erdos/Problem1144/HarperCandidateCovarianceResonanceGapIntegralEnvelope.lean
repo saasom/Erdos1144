@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceResonanceGapIntegral
-import Erdos.Problem1144.HarperCandidateCovarianceGapExpectedIntegral
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceResonanceGapIntegral
+public import Erdos.Problem1144.HarperCandidateCovarianceGapExpectedIntegral
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set
 open scoped BigOperators

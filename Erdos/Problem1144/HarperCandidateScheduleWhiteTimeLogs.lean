@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateScheduleWhiteTime
+module
+
+public import Erdos.Problem1144.HarperCandidateScheduleWhiteTime
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Set Filter
 open scoped Topology
@@ -19,7 +24,7 @@ theorem candidateScheduleWhiteTime_eventually_sqrt_bounds
       (gt_mem_nhds (by norm_num : (0 : ℝ) < 1))] with T hT hW hsmall
   have hW0 : 0 < candidateScheduleW κ T := by linarith
   have hWsq : candidateScheduleW κ T ^ 2 ≤ T :=
-    le_of_lt (by simpa using (div_lt_iff₀ hT).mp hsmall)
+    le_of_lt (by simpa using! (div_lt_iff₀ hT).mp hsmall)
   have hsW := Real.le_sqrt_of_sq_le hWsq
   refine ⟨hT, ?_, div_le_self hT.le hW⟩
   apply (le_div_iff₀ hW0).mpr
@@ -38,7 +43,7 @@ theorem candidateScheduleWhiteTime_eventually_log_bounds
   have hs := Real.sqrt_pos.2 h.1
   have hV := hs.trans_le h.2.1
   refine ⟨?_, Real.log_le_log hV h.2.2⟩
-  simpa only [Real.log_sqrt h.1.le] using Real.log_le_log hs h.2.1
+  simpa only [Real.log_sqrt h.1.le] using! Real.log_le_log hs h.2.1
 
 /-- The logarithmic thresholds appearing on the outer and smaller white
 scales are comparable, with explicit absolute constants. -/
@@ -63,7 +68,7 @@ theorem candidateScheduleWhiteTime_eventually_log_scale_comparison
   have hp2 : 1 + q ≤ (1 + x) ^ 2 := by nlinarith [sq_nonneg x]
   have hfirst : Real.log (1 + q) ≤ 2 * Real.log (1 + x) := by
     have hh := Real.log_le_log (by positivity : 0 < 1 + q) hp2
-    simpa only [Real.log_pow, Nat.cast_ofNat] using hh
+    simpa only [Real.log_pow, Nat.cast_ofNat] using! hh
   have hq2 : q ^ 2 ≤ 4 * x ^ 2 := by
     have hh : q ^ 2 ≤ (2 * x) ^ 2 := pow_le_pow_left₀ hq0.le hqx 2
     nlinarith
@@ -71,25 +76,9 @@ theorem candidateScheduleWhiteTime_eventually_log_scale_comparison
     nlinarith [mul_nonneg (show 0 ≤ x - 16 by linarith) (sq_nonneg x)]
   have hlast : Real.log (2 * q ^ 2 + 4) ≤ 3 * Real.log (1 + x) := by
     have hh := Real.log_le_log (by positivity : 0 < 2 * q ^ 2 + 4) hp3
-    simpa only [Real.log_pow, Nat.cast_ofNat] using hh
+    simpa only [Real.log_pow, Nat.cast_ofNat] using! hh
   exact ⟨hfirst, (Real.log_le_log hq0 (by linarith : q ≤ 1 + q)).trans hfirst,
     hlast⟩
-
-/-- The damping exponent across the outer block is exactly the reciprocal
-of its slowly growing weight, so its exponential cost is bounded. -/
-theorem candidateScheduleWhiteTime_eventually_damping_bound
-    {κ : ℝ} (hκ : 0 < κ) :
-    ∀ᶠ T : ℝ in atTop,
-      Real.exp (2 * candidateScheduleD κ T / candidateScheduleWhiteTime κ T) ≤
-        Real.exp 2 := by
-  filter_upwards [eventually_gt_atTop (0 : ℝ),
-    (candidateScheduleW_tendsto hκ).eventually_ge_atTop 1] with T hT hW
-  have hW0 : 0 < candidateScheduleW κ T := by linarith
-  apply Real.exp_le_exp.mpr
-  rw [mul_div_assoc, candidateScheduleD_div_whiteTime hT.ne' hW0.ne']
-  have hh : 1 / candidateScheduleW κ T ≤ 1 :=
-    (div_le_iff₀ hW0).mpr (by simpa using hW)
-  linarith
 
 end
 end Erdos.Problem1144

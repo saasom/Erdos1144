@@ -1,5 +1,10 @@
-import Erdos.Problem520.ExactEnergyMartingale
-import Erdos.Problem520.OrthogonalMaximal
+module
+
+public import Erdos.Problem520.ExactEnergyMartingale
+public import Erdos.Problem520.OrthogonalMaximal
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory
 open scoped BigOperators
@@ -70,31 +75,16 @@ theorem stronglyMeasurable_harperEulerFactor (p : ℕ) (t : ℝ) :
   have hreal : StronglyMeasurable (fun omega : Omega ↦
       ε omega p * Real.cos (t * Real.log (p : ℝ)) /
         Real.sqrt (p : ℝ)) := by
-    simpa only [div_eq_mul_inv, mul_assoc] using
+    simpa only [div_eq_mul_inv, mul_assoc] using!
       heps.mul_const
         (Real.cos (t * Real.log (p : ℝ)) * (Real.sqrt (p : ℝ))⁻¹)
   have himag : StronglyMeasurable (fun omega : Omega ↦
       ε omega p * Real.sin (t * Real.log (p : ℝ)) /
         Real.sqrt (p : ℝ)) := by
-    simpa only [div_eq_mul_inv, mul_assoc] using
+    simpa only [div_eq_mul_inv, mul_assoc] using!
       heps.mul_const
         (Real.sin (t * Real.log (p : ℝ)) * (Real.sqrt (p : ℝ))⁻¹)
   exact ((stronglyMeasurable_const.add hreal).pow 2).add (himag.pow 2)
-
-theorem integrable_harperEulerFactor {p : ℕ} (hp : 0 < p) (t : ℝ) :
-    Integrable (fun omega : Omega ↦ harperEulerFactor omega p t) μ := by
-  have heq : (fun omega : Omega ↦ harperEulerFactor omega p t) =
-      fun omega ↦
-        (1 + (p : ℝ)⁻¹) +
-          (2 * Real.cos (t * Real.log (p : ℝ)) /
-            Real.sqrt (p : ℝ)) * ε omega p := by
-    funext omega
-    rw [harperEulerFactor_eq omega hp]
-    ring
-  rw [heq]
-  have hc : Integrable (fun _ : Omega ↦ 1 + (p : ℝ)⁻¹) μ :=
-    integrable_const _
-  exact hc.add ((integrable_ε p).const_mul _)
 
 /-- The expectation of one squared Euler factor is exactly its deterministic
 normalizer. -/
@@ -198,7 +188,7 @@ theorem integral_harperEulerDensity (y : ℕ) (t : ℝ) :
           (x * Real.sin (t * Real.log (p.1 : ℝ)) /
             Real.sqrt (p.1 : ℝ)) ^ 2)
       (fun _ ↦ by fun_prop)
-    simpa only [X, harperEulerFactor, Function.comp_apply] using hcomp
+    simpa only [X, harperEulerFactor, Function.comp_apply] using! hcomp
   have hprod := hX.integral_fun_prod_eq_prod_integral
     (fun p ↦ (stronglyMeasurable_harperEulerFactor p.1 t).aestronglyMeasurable)
   unfold harperEulerDensity primeEnergyNormalizer
@@ -228,25 +218,11 @@ theorem normalizedHarperEulerDensity_nonneg
   exact div_nonneg (harperEulerDensity_nonneg y omega t)
     (primeEnergyNormalizer_pos y).le
 
-theorem stronglyMeasurable_normalizedHarperEulerDensity (y : ℕ) (t : ℝ) :
-    StronglyMeasurable
-      (fun omega : Omega ↦ normalizedHarperEulerDensity y omega t) := by
-  unfold normalizedHarperEulerDensity
-  exact (stronglyMeasurable_harperEulerDensity y t).div
-    stronglyMeasurable_const
-
 theorem integrable_normalizedHarperEulerDensity (y : ℕ) (t : ℝ) :
     Integrable
       (fun omega : Omega ↦ normalizedHarperEulerDensity y omega t) μ := by
   unfold normalizedHarperEulerDensity
   exact (integrable_harperEulerDensity y t).div_const _
-
-/-- The critical density has mean one at every point on the vertical line. -/
-theorem integral_normalizedHarperEulerDensity (y : ℕ) (t : ℝ) :
-    (∫ omega, normalizedHarperEulerDensity y omega t ∂μ) = 1 := by
-  unfold normalizedHarperEulerDensity
-  rw [integral_div, integral_harperEulerDensity, div_self]
-  exact (primeEnergyNormalizer_pos y).ne'
 
 end Problem520
 end Erdos

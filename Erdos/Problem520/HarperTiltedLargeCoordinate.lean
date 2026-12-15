@@ -1,5 +1,12 @@
-import Erdos.Problem520.HarperScheduledOffDiagonalCDF
-import Mathlib.Probability.Moments.SubGaussian
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem520.HarperScheduledOffDiagonalCDF
+public import Mathlib.Probability.Moments.SubGaussian
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators Topology NNReal
@@ -85,14 +92,6 @@ noncomputable def harperLinearBlockHoeffdingProxy
     (y : ℕ) (S : Finset (HarperPrimeIndex y)) (u : ℝ) : ℝ≥0 :=
   ∑ p ∈ S, harperLinearPrimeHoeffdingProxy p.1 u
 
-@[simp] theorem coe_harperLinearBlockHoeffdingProxy
-    (y : ℕ) (S : Finset (HarperPrimeIndex y)) (u : ℝ) :
-    (harperLinearBlockHoeffdingProxy y S u : ℝ) =
-      ∑ p ∈ S,
-        (Real.cos (u * Real.log (p.1 : ℝ)) /
-          Real.sqrt (p.1 : ℝ)) ^ 2 := by
-  simp [harperLinearBlockHoeffdingProxy]
-
 /-- The exact centered sum over a finite prime block is sub-Gaussian with
 the sum of its fair-sign coordinate proxies. -/
 theorem hasSubgaussianMGF_harperCenteredLinearPrimeBlockSum
@@ -107,7 +106,7 @@ theorem hasSubgaussianMGF_harperCenteredLinearPrimeBlockSum
     have h := (iIndepFun_harperTiltedCube_coordinates y t).comp
       (fun p b ↦ harperCenteredLinearPrimeIncrement p.1 t u b)
       (fun _p ↦ measurable_of_finite _)
-    simpa only [X, Function.comp_apply] using h
+    simpa only [X, Function.comp_apply] using! h
   have hcoordinate : ∀ p ∈ S,
       HasSubgaussianMGF (X p)
         (harperLinearPrimeHoeffdingProxy p.1 u)
@@ -122,14 +121,14 @@ theorem hasSubgaussianMGF_harperCenteredLinearPrimeBlockSum
           (harperLinearPrimeHoeffdingProxy p.1 u)
           ((harperTiltedCubeLaw y t).map
             (fun eta : HarperPrimeCube y ↦ eta p)) := by
-      simpa only [hmp.map_eq] using hcoin
+      simpa only [hmp.map_eq] using! hcoin
     have hpull := HasSubgaussianMGF.of_map
       hmp.measurable.aemeasurable hcoinMap
-    simpa only [X, Function.comp_apply] using hpull
+    simpa only [X, Function.comp_apply] using! hpull
   have hsum := HasSubgaussianMGF.sum_of_iIndepFun
     hindep (s := S) hcoordinate
   simpa only [X, harperCenteredLinearPrimeBlockSum,
-    harperLinearBlockHoeffdingProxy] using hsum
+    harperLinearBlockHoeffdingProxy] using! hsum
 
 /-- The exact tilted variance never exceeds the fair-sign Hoeffding proxy. -/
 theorem harperLinearBlockVariance_le_hoeffdingProxy
@@ -160,7 +159,7 @@ theorem three_fourths_mul_harperLinearBlockHoeffdingProxy_le_variance
   apply Finset.sum_le_sum
   intro p hp
   unfold harperLinearPrimeCenteredVariance
-  simpa only [mul_comm] using
+  simpa only [mul_comm] using!
     mul_le_mul_of_nonneg_left
       (three_fourths_le_one_sub_harperTiltBias_sq (h16 p hp) t)
       (sq_nonneg
@@ -197,7 +196,7 @@ theorem harperCenteredLinearBlockLaw_real_abs_ge_le_exp
     harperCenteredLinearPrimeBlockSum y S t u
   let P : ℝ≥0 := harperLinearBlockHoeffdingProxy y S u
   have hsub : HasSubgaussianMGF X P (harperTiltedCubeLaw y t) := by
-    simpa only [X, P] using
+    simpa only [X, P] using!
       hasSubgaussianMGF_harperCenteredLinearPrimeBlockSum y S t u
   have hpos :
       (harperTiltedCubeLaw y t).real {eta | R ≤ X eta} ≤
@@ -206,7 +205,7 @@ theorem harperCenteredLinearBlockLaw_real_abs_ge_le_exp
   have hneg :
       (harperTiltedCubeLaw y t).real {eta | R ≤ -X eta} ≤
         Real.exp (-R ^ 2 / (2 * (P : ℝ))) := by
-    simpa only [Pi.neg_apply] using hsub.neg.measure_ge_le hR
+    simpa only [Pi.neg_apply] using! hsub.neg.measure_ge_le hR
   have hsplit : {eta | R ≤ |X eta|} ⊆
       {eta | R ≤ X eta} ∪ {eta | R ≤ -X eta} := by
     intro eta heta
@@ -242,7 +241,7 @@ theorem harperCenteredLinearBlockLaw_real_abs_ge_le_exp
       Measure.map X (harperTiltedCubeLaw y t) by
         rfl,
     hmap]
-  simpa only [Set.preimage_setOf_eq, X, P] using hcube
+  simpa only [Set.preimage_ofPred_eq, X, P] using! hcube
 
 /-- With proxy at most `2/3`, the exact tilted block has the explicit
 two-sided tail `2 exp (-3 R^2/4)`. -/
@@ -297,7 +296,7 @@ theorem gaussianPDFReal_zero_one_ge
     nlinarith [hinside]
   have hcoef : (1 / 3 : ℝ) ≤
       (Real.sqrt (2 * Real.pi * (1 : ℝ)))⁻¹ := by
-    simpa only [one_div] using
+    simpa only [one_div] using!
       one_div_le_one_div_of_le hdenPos hsqrt
   have hxsub0 : 0 ≤ x - a := by linarith [hx.1]
   have hxsub : x - a ≤ delta := by linarith [hx.2]
@@ -319,9 +318,9 @@ theorem gaussianPDFReal_zero_one_ge
   unfold gaussianPDFReal
   simp only [sub_zero, NNReal.coe_one, mul_one]
   have hcoef' : (1 / 3 : ℝ) ≤
-      (Real.sqrt (2 * Real.pi))⁻¹ := by simpa using hcoef
+      (Real.sqrt (2 * Real.pi))⁻¹ := by simpa using! hcoef
   have hexp' : Real.exp (-((|a| + 1) ^ 2) / 2) ≤
-      Real.exp (-x ^ 2 / 2) := by simpa using hexp
+      Real.exp (-x ^ 2 / 2) := by simpa using! hexp
   exact mul_le_mul hcoef' hexp' (by positivity) (by positivity)
 
 /-- Every interval of positive length at most one has the corresponding
@@ -444,7 +443,7 @@ theorem eventually_scheduledOutsideCell_exponential_budget :
     nlinarith
   have hnA : n / 1024 ≤ A ^ 2 / 16 := by nlinarith
   have hpoly' : 6 * D ^ 2 ≤ Real.exp (n / 1024) := by
-    simpa only [D, n] using hpoly
+    simpa only [D, n] using! hpoly
   have hcoef : 6 * D ^ 2 ≤ Real.exp
       ((3 / 4 : ℝ) * (A - 1) ^ 2 - (A + 1) ^ 2 / 2) := by
     calc
@@ -467,194 +466,6 @@ theorem eventually_scheduledOutsideCell_exponential_budget :
       congr 1
       ring
     _ = Real.exp (-((|a| + 1) ^ 2) / 2) := rfl
-
-/-- Every sufficiently late off-diagonal tilted block cell outside the
-moderate range is dominated by one summable cell-width times a
-variance-one Gaussian cell. -/
-theorem
-    exists_eventually_harperScheduledOffDiagonalOutsideCellProbability_le_width_mul_gaussianOne
-    (M : ℕ) :
-    ∃ J : ℕ, ∀ j : ℕ, J ≤ j → ∀ y : ℕ,
-      harperBlockEndpoint (j + 1) ≤ y →
-        ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M → ∀ u : ℝ,
-          |u - t| * Real.log (harperBlockEndpoint (j + 1) : ℝ) ≤
-              (1 / 64 : ℝ) →
-            ∀ a : ℝ,
-              (1 / 4 : ℝ) *
-                  Real.sqrt (((2 ^ j : ℕ) : ℝ)) < |a| + 1 →
-              (harperCenteredLinearBlockLaw y
-                  (harperScheduledPrimeBlock y j) t u).real
-                    (Ioc a
-                      (a + harperScheduledRelativeIntervalWidth j)) ≤
-                harperScheduledRelativeIntervalWidth j *
-                  (gaussianReal 0 (1 : ℝ≥0)).real
-                    (Ioc a
-                      (a + harperScheduledRelativeIntervalWidth j)) := by
-  obtain ⟨Jvar, hJvar⟩ :=
-    exists_eventually_harperScheduledOffDiagonalVariance_quarter_half M
-  obtain ⟨Jbudget, hJbudget⟩ := Filter.eventually_atTop.1
-    eventually_scheduledOutsideCell_exponential_budget
-  refine ⟨max (max Jvar Jbudget) 16, ?_⟩
-  intro j hj y hy t htLower htUpper u hscale a ha
-  have hjvar : Jvar ≤ j :=
-    (le_max_left Jvar Jbudget).trans (le_max_left _ 16) |>.trans hj
-  have hjbudget : Jbudget ≤ j :=
-    (le_max_right Jvar Jbudget).trans (le_max_left _ 16) |>.trans hj
-  have hj16 : 16 ≤ j := (le_max_right _ 16).trans hj
-  let delta : ℝ := harperScheduledRelativeIntervalWidth j
-  let D : ℝ := (((j + 1 : ℕ) : ℝ) ^ 2)
-  let R : ℝ := |a| - 1
-  have hdeltaPos : 0 < delta := by
-    simpa only [delta] using harperScheduledRelativeIntervalWidth_pos j
-  have hdeltaOne : delta ≤ 1 := by
-    simpa only [delta] using harperScheduledRelativeIntervalWidth_le_one j
-  have hpowNat : 2 ^ 16 ≤ 2 ^ j :=
-    Nat.pow_le_pow_right (by norm_num : 0 < 2) hj16
-  have hpowReal : (65536 : ℝ) ≤ (((2 ^ j : ℕ) : ℝ)) := by
-    exact_mod_cast hpowNat
-  have hsqrt : (256 : ℝ) ≤
-      Real.sqrt (((2 ^ j : ℕ) : ℝ)) := by
-    have h := Real.sqrt_le_sqrt hpowReal
-    norm_num at h ⊢
-    exact h
-  have hR : 0 ≤ R := by
-    dsimp [R]
-    nlinarith
-  have hvar := hJvar j hjvar y hy t htLower htUpper u hscale
-  have hproxyUpper :
-      (harperLinearBlockHoeffdingProxy y
-          (harperScheduledPrimeBlock y j) u : ℝ) ≤ 2 / 3 :=
-    harperScheduledLinearBlockHoeffdingProxy_le_two_thirds hvar.2.le
-  have hproxyLower :
-      harperLinearBlockVariance y
-          (harperScheduledPrimeBlock y j) t u ≤
-        (harperLinearBlockHoeffdingProxy y
-          (harperScheduledPrimeBlock y j) u : ℝ) :=
-    harperLinearBlockVariance_le_hoeffdingProxy y
-      (harperScheduledPrimeBlock y j) t u
-  have hproxyPos : 0 <
-      (harperLinearBlockHoeffdingProxy y
-        (harperScheduledPrimeBlock y j) u : ℝ) :=
-    ((by norm_num : (0 : ℝ) < 1 / 4).trans hvar.1).trans_le hproxyLower
-  have htail :=
-    harperCenteredLinearBlockLaw_real_abs_ge_le_exp_three_fourths
-      y (harperScheduledPrimeBlock y j) t u R hR
-      hproxyPos hproxyUpper
-  have hcellSubset : Ioc a (a + delta) ⊆ {z : ℝ | R ≤ |z|} := by
-    intro z hz
-    change R ≤ |z|
-    have hzsub0 : 0 ≤ z - a := by linarith [hz.1]
-    have hzsub : z - a ≤ delta := by linarith [hz.2]
-    have haAbs : |a| ≤ |z| + 1 := by
-      calc
-        |a| = |z - (z - a)| := by ring_nf
-        _ ≤ |z| + |z - a| := abs_sub _ _
-        _ = |z| + (z - a) := by rw [abs_of_nonneg hzsub0]
-        _ ≤ |z| + delta := by linarith
-        _ ≤ |z| + 1 := by linarith
-    dsimp [R]
-    linarith
-  have hcellTail :
-      (harperCenteredLinearBlockLaw y
-          (harperScheduledPrimeBlock y j) t u).real
-            (Ioc a (a + delta)) ≤
-        2 * Real.exp (-(3 / 4 : ℝ) * R ^ 2) :=
-    (measureReal_mono hcellSubset).trans htail
-  have hbudget := hJbudget j hjbudget a ha
-  have hDPos : 0 < D := by dsimp [D]; positivity
-  have hdeltaD : delta = D⁻¹ := by
-    rfl
-  have hscaled := mul_le_mul_of_nonneg_left hbudget
-    (show 0 ≤ delta ^ 2 / 3 by positivity)
-  have htailVsDensity :
-      2 * Real.exp (-(3 / 4 : ℝ) * R ^ 2) ≤
-        delta * ((delta / 3) *
-          Real.exp (-((|a| + 1) ^ 2) / 2)) := by
-    calc
-      2 * Real.exp (-(3 / 4 : ℝ) * R ^ 2) =
-          (delta ^ 2 / 3) *
-            (6 * D ^ 2 *
-              Real.exp (-(3 / 4 : ℝ) * (|a| - 1) ^ 2)) := by
-        rw [hdeltaD]
-        dsimp [R]
-        field_simp [ne_of_gt hDPos]
-        ring
-      _ ≤ (delta ^ 2 / 3) *
-          Real.exp (-((|a| + 1) ^ 2) / 2) := hscaled
-      _ = delta * ((delta / 3) *
-          Real.exp (-((|a| + 1) ^ 2) / 2)) := by ring
-  have hgaussian := gaussianReal_zero_one_real_Ioc_ge
-    (a := a) hdeltaPos hdeltaOne
-  calc
-    (harperCenteredLinearBlockLaw y
-        (harperScheduledPrimeBlock y j) t u).real
-          (Ioc a (a + harperScheduledRelativeIntervalWidth j)) =
-        (harperCenteredLinearBlockLaw y
-          (harperScheduledPrimeBlock y j) t u).real
-            (Ioc a (a + delta)) := rfl
-    _ ≤ 2 * Real.exp (-(3 / 4 : ℝ) * R ^ 2) := hcellTail
-    _ ≤ delta * ((delta / 3) *
-        Real.exp (-((|a| + 1) ^ 2) / 2)) := htailVsDensity
-    _ ≤ delta * (gaussianReal 0 (1 : ℝ≥0)).real
-        (Ioc a (a + delta)) :=
-      mul_le_mul_of_nonneg_left hgaussian hdeltaPos.le
-    _ = harperScheduledRelativeIntervalWidth j *
-        (gaussianReal 0 (1 : ℝ≥0)).real
-          (Ioc a
-            (a + harperScheduledRelativeIntervalWidth j)) := rfl
-
-/-- Global scheduled cell envelope: the variance-matched Gaussian controls
-the moderate part, while a summably weighted variance-one Gaussian controls
-the large-coordinate part. -/
-theorem
-    exists_eventually_harperScheduledOffDiagonalGlobalCellProbability_le_gaussianMixture
-    (M : ℕ) :
-    ∃ J : ℕ, ∀ j : ℕ, J ≤ j → ∀ y : ℕ,
-      harperBlockEndpoint (j + 1) ≤ y →
-        ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M → ∀ u : ℝ,
-          |u - t| * Real.log (harperBlockEndpoint (j + 1) : ℝ) ≤
-              (1 / 64 : ℝ) →
-            ∀ a : ℝ,
-              (harperCenteredLinearBlockLaw y
-                  (harperScheduledPrimeBlock y j) t u).real
-                    (Ioc a
-                      (a + harperScheduledRelativeIntervalWidth j)) ≤
-                (1 + harperScheduledRelativeIntervalWidth j) *
-                    (harperGaussianBlockLaw y
-                      (harperScheduledPrimeBlock y j) t u).real
-                        (Ioc a
-                          (a + harperScheduledRelativeIntervalWidth j)) +
-                  harperScheduledRelativeIntervalWidth j *
-                    (gaussianReal 0 (1 : ℝ≥0)).real
-                      (Ioc a
-                        (a + harperScheduledRelativeIntervalWidth j)) := by
-  obtain ⟨Jmoderate, hJmoderate⟩ :=
-    exists_eventually_harperScheduledOffDiagonalRelativeIntervalProbability_le_one_add_width_mul_gaussian M
-  obtain ⟨Joutside, hJoutside⟩ :=
-    exists_eventually_harperScheduledOffDiagonalOutsideCellProbability_le_width_mul_gaussianOne M
-  refine ⟨max Jmoderate Joutside, ?_⟩
-  intro j hj y hy t htLower htUpper u hscale a
-  have hjmoderate : Jmoderate ≤ j :=
-    (le_max_left Jmoderate Joutside).trans hj
-  have hjoutside : Joutside ≤ j :=
-    (le_max_right Jmoderate Joutside).trans hj
-  by_cases ha : |a| + 1 ≤ (1 / 4 : ℝ) *
-      Real.sqrt (((2 ^ j : ℕ) : ℝ))
-  · have hmain := hJmoderate j hjmoderate y hy t htLower htUpper
-      u hscale a ha
-    exact hmain.trans (le_add_of_nonneg_right
-      (mul_nonneg (harperScheduledRelativeIntervalWidth_pos j).le
-        (measureReal_nonneg)))
-  · have ha' : (1 / 4 : ℝ) *
-        Real.sqrt (((2 ^ j : ℕ) : ℝ)) < |a| + 1 :=
-      lt_of_not_ge ha
-    have hmain := hJoutside j hjoutside y hy t htLower htUpper
-      u hscale a ha'
-    exact hmain.trans (le_add_of_nonneg_left
-      (mul_nonneg
-        (by linarith [harperScheduledRelativeIntervalWidth_pos j] :
-          0 ≤ 1 + harperScheduledRelativeIntervalWidth j)
-        measureReal_nonneg))
 
 /-! ## Variance-only form for shrinking central bands -/
 
@@ -686,9 +497,9 @@ theorem
   let D : ℝ := (((j + 1 : ℕ) : ℝ) ^ 2)
   let R : ℝ := |a| - 1
   have hdeltaPos : 0 < delta := by
-    simpa only [delta] using harperScheduledRelativeIntervalWidth_pos j
+    simpa only [delta] using! harperScheduledRelativeIntervalWidth_pos j
   have hdeltaOne : delta ≤ 1 := by
-    simpa only [delta] using harperScheduledRelativeIntervalWidth_le_one j
+    simpa only [delta] using! harperScheduledRelativeIntervalWidth_le_one j
   have hpowNat : 2 ^ 16 ≤ 2 ^ j :=
     Nat.pow_le_pow_right (by norm_num : 0 < 2) hj16
   have hpowReal : (65536 : ℝ) ≤ (((2 ^ j : ℕ) : ℝ)) := by

@@ -1,9 +1,12 @@
-import Erdos.Problem1144.HarperCandidateCovarianceBarrierTailTilted
-import Erdos.Problem1144.HarperCandidateCovarianceBarrierMoments
-import Erdos.Problem1144.HarperCandidateCovarianceBarrierDeletionGaussian
-import Erdos.Problem1144.HarperTwoHeightDeterministic
-import Erdos.Problem1144.HarperLogBarrierBallot
-import Erdos.Problem520.HarperMovingHeightUniformConstants
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateCovarianceBarrierMoments
+public import Erdos.Problem1144.HarperCandidateCovarianceBarrierDeletionGaussian
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal NNReal
@@ -116,7 +119,6 @@ theorem candidate_exists_eulerPrefixLog_centered_close :
     rw [abs_le] at hd hc ⊢
     constructor <;> linarith [hd.1, hd.2, hc.1, hc.2]
 
-
 /-- The prime-range product is exactly the ratio of the two full cutoff
 Euler densities on the original sign space. -/
 theorem candidateEulerPrefixLog_eq_full_density_ratio
@@ -144,14 +146,13 @@ theorem candidateEulerPrefixLog_eq_full_density_ratio
   have hfactor (p : Problem520.HarperPrimeIndex y) :
       Problem520.harperCoordinateFactor p.1 t (Problem520.harperPrimeRestriction y ω p) =
         Problem520.harperEulerFactor ω p.1 t := by
-    simp [Problem520.harperCoordinateFactor, Problem520.harperEulerFactor,
-      Problem520.harperPrimeRestriction, Problem520.ε]
+    rfl
   have hprod : (∏ p ∈ Problem520.harperScheduledPrimeRangeFrom y start n,
       Problem520.harperCoordinateFactor p.1 t (Problem520.harperPrimeRestriction y ω p)) *
       Problem520.harperEulerDensity b ω t = Problem520.harperEulerDensity c ω t := by
     rw [candidate_eulerDensity_eq_primeCube_prefix y b (hbc.trans hy),
       candidate_eulerDensity_eq_primeCube_prefix y c hy, hrange]
-    simpa only [hfactor] using
+    simpa only [hfactor] using!
       (Finset.prod_sdiff (f := fun p : Problem520.HarperPrimeIndex y =>
         Problem520.harperEulerFactor ω p.1 t) hST)
   have hlog := congrArg Real.log hprod

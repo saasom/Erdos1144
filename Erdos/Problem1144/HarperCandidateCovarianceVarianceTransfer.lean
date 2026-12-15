@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovariance
-import Mathlib.MeasureTheory.Function.L2Space
+module
+
+public import Erdos.Problem1144.HarperCandidateCovariance
+public import Mathlib.MeasureTheory.Function.L2Space
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory
 
@@ -18,7 +23,7 @@ theorem candidate_integral_square_le_two_add_two_distance
       change g x ^ 2 ≤ 2 * f x ^ 2 + 2 * (f x - g x) ^ 2
       nlinarith [sq_nonneg (2 * f x - g x)])
   simpa only [Pi.add_apply, integral_add (hf.integrable_sq.const_mul 2)
-    ((hf.sub hg).integrable_sq.const_mul 2), integral_const_mul] using hi
+    ((hf.sub hg).integrable_sq.const_mul 2), integral_const_mul] using! hi
 
 /-- The same bound stated on the literal real Gram diagonal. -/
 theorem candidate_gram_diagonal_le_two_add_two_distance
@@ -27,7 +32,7 @@ theorem candidate_gram_diagonal_le_two_add_two_distance
     candidateWeightedGram μ g (fun _ => 1) i i ≤
       2 * candidateWeightedGram μ f (fun _ => 1) i i +
         2 * ∫ x, (f i x - g i x) ^ 2 ∂μ := by
-  simpa only [candidateWeightedGram, one_mul, ← pow_two] using
+  simpa only [candidateWeightedGram, one_mul, ← pow_two] using!
     candidate_integral_square_le_two_add_two_distance μ hf hg
 
 /-- A full-kernel variance floor `v` and common squared-distance error at

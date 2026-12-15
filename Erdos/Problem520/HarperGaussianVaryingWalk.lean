@@ -1,4 +1,9 @@
-import Erdos.Problem520.HarperGaussianWalk
+module
+
+public import Erdos.Problem520.HarperGaussianWalk
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal
@@ -63,13 +68,13 @@ theorem integral_Iic_gaussianReal_barrierPotential_le_of_sqrt_le
   let s : ℝ := Real.sqrt (v : ℝ)
   have hs : 0 ≤ s := Real.sqrt_nonneg _
   have hdiff : 0 ≤ 2 * (L - s) := by
-    exact mul_nonneg (by norm_num) (sub_nonneg.mpr (by simpa only [s] using hvL))
+    exact mul_nonneg (by norm_num) (sub_nonneg.mpr (by simpa only [s] using! hvL))
   have hbase := integral_Iic_gaussianReal_scaled_barrierPotential_le hv hx
   have hint : IntegrableOn (fun z : ℝ ↦ x - z + 2 * s) (Iic x)
       (gaussianReal 0 v) := by
     have hid : Integrable (fun z : ℝ ↦ z) (gaussianReal 0 v) :=
       memLp_one_iff_integrable.mp
-        (by simpa only [id_eq] using
+        (by simpa only [id_eq] using!
           (memLp_id_gaussianReal' (μ := 0) (v := v) 1 (by norm_num)))
     exact (((integrable_const (x : ℝ)).sub hid).add
       (integrable_const (2 * s))).integrableOn
@@ -91,7 +96,7 @@ theorem integral_Iic_gaussianReal_barrierPotential_le_of_sqrt_le
       simp only [smul_eq_mul]
     _ ≤ (x + 2 * s) + 1 * (2 * (L - s)) := by
       apply add_le_add
-      · simpa only [s] using hbase
+      · simpa only [s] using! hbase
       · exact mul_le_mul_of_nonneg_right measureReal_le_one hdiff
     _ = x + 2 * L := by ring
 
@@ -100,9 +105,6 @@ noncomputable def gaussianVarianceKilledExpectation :
   | [], f, x => f x
   | v :: vs, f, x =>
       ∫ z in Iic x, gaussianVarianceKilledExpectation vs f (x - z) ∂gaussianReal 0 v
-
-@[simp] theorem gaussianVarianceKilledExpectation_nil (f : ℝ → ℝ) (x : ℝ) :
-    gaussianVarianceKilledExpectation [] f x = f x := rfl
 
 @[simp] theorem gaussianVarianceKilledExpectation_cons (v : ℝ≥0) (vs : List ℝ≥0)
     (f : ℝ → ℝ) (x : ℝ) :
@@ -113,7 +115,7 @@ theorem gaussianVarianceKilledExpectation_append (us vs : List ℝ≥0) (f : ℝ
     gaussianVarianceKilledExpectation (us ++ vs) f x =
       gaussianVarianceKilledExpectation us (gaussianVarianceKilledExpectation vs f) x := by
   induction us generalizing x with
-  | nil => simp
+  | nil => rfl
   | cons u us ih =>
       simp only [List.cons_append, gaussianVarianceKilledExpectation_cons]
       apply integral_congr_ae
@@ -161,7 +163,7 @@ theorem integral_gaussianWalkKilledTerminalPayoff_variances_eq
       have hmp : MeasurePreserving e.symm
           (gamma.prod Ptail) (gaussianVarianceWalkMeasure (v :: vs)) := by
         simpa only [gamma, Ptail, gaussianVarianceWalkMeasure, List.length_cons,
-          List.get_eq_getElem] using hmp0
+          List.get_eq_getElem] using! hmp0
       have he_symm (p : ℝ × (Fin vs.length → ℝ)) :
           e.symm p = Fin.cons p.1 p.2 := by
         ext i
@@ -175,7 +177,7 @@ theorem integral_gaussianWalkKilledTerminalPayoff_variances_eq
             gaussianWalkKilledTerminalPayoff f (vs.length + 1) x (e.symm p))
           (gamma.prod Ptail) := by
         exact hmp.integrable_comp_of_integrable
-          (by simpa only [List.length_cons] using
+          (by simpa only [List.length_cons] using!
             integrable_gaussianWalkKilledTerminalPayoff_variances hf hC (v :: vs) x)
       rw [← hmp.integral_comp']
       rw [integral_prod _ hint]
@@ -187,10 +189,10 @@ theorem integral_gaussianWalkKilledTerminalPayoff_variances_eq
       apply integral_congr_ae
       exact Filter.Eventually.of_forall fun z ↦ by
         by_cases hz : z ≤ x
-        · simp only [hz, if_true, mem_Iic, Set.indicator_of_mem]
-          simpa only [Ptail] using ih (x-z)
+        · simp only [hz, ite_true, mem_Iic, Set.indicator_of_mem]
+          simpa only [Ptail] using! ih (x-z)
         · have hnot : z ∉ Iic x := hz
-          simp only [hz, if_false, integral_zero,
+          simp only [hz, ite_false, integral_zero,
             Set.indicator_of_notMem hnot]
 
 private theorem sum_get_coe (vs : List ℝ≥0) :
@@ -201,7 +203,7 @@ private theorem sum_get_coe (vs : List ℝ≥0) :
       change (∑ i : Fin (vs.length + 1),
         (((v :: vs).get i : ℝ≥0) : ℝ)) = ((v :: vs).sum : ℝ)
       rw [Fin.sum_univ_succ]
-      simpa using congrArg (fun y : ℝ ↦ (v : ℝ) + y) ih
+      simpa using! congrArg (fun y : ℝ ↦ (v : ℝ) + y) ih
 
 private theorem coe_sum_eq_map (vs : List ℝ≥0) :
     ((vs.sum : ℝ≥0) : ℝ) = (vs.map NNReal.toReal).sum := by
@@ -251,14 +253,14 @@ theorem map_gaussianVarianceWalk_terminal_eq (vs : List ℝ≥0) (x : ℝ) :
     rfl
   rw [hfun, ← Measure.map_map (by fun_prop) (by fun_prop),
     show (gaussianVarianceWalkMeasure vs).map S = gaussianReal 0 vs.sum by
-      simpa only [S] using map_gaussianVarianceWalk_sum_eq vs,
+      simpa only [S] using! map_gaussianVarianceWalk_sum_eq vs,
     gaussianReal_map_const_sub]
   simp only [sub_zero]
 
 private theorem integrable_id_gaussianReal_variance (v : ℝ≥0) :
     Integrable (fun z : ℝ ↦ z) (gaussianReal 0 v) :=
   memLp_one_iff_integrable.mp
-    (by simpa only [id_eq] using
+    (by simpa only [id_eq] using!
       (memLp_id_gaussianReal' (μ := 0) (v := v) 1 (by norm_num)))
 
 theorem integrable_gaussianWalkKilledPayoff_variances (vs : List ℝ≥0) (x : ℝ) :
@@ -271,7 +273,7 @@ theorem integrable_gaussianWalkKilledPayoff_variances (vs : List ℝ≥0) (x : �
   have habs (i : Fin vs.length) :
       Integrable (fun omega : Fin vs.length → ℝ ↦ |omega i|)
         (gaussianVarianceWalkMeasure vs) := by
-    simpa only [Real.norm_eq_abs] using (heval i).norm
+    simpa only [Real.norm_eq_abs] using! (heval i).norm
   have hmajorant : Integrable
       (fun omega : Fin vs.length → ℝ ↦
         |x| + ∑ i, |omega i| + 2) (gaussianVarianceWalkMeasure vs) := by
@@ -289,7 +291,7 @@ theorem integral_gaussianWalkKilledPayoff_variances_eq (vs : List ℝ≥0) (x : 
       gaussianWalkKilledPayoff vs.length x omega ∂gaussianVarianceWalkMeasure vs) =
       gaussianVarianceKilledPotential vs x := by
   induction vs generalizing x with
-  | nil => simp [gaussianWalkKilledPayoff, gaussianVarianceKilledPotential,
+  | nil => simp [gaussianVarianceKilledPotential,
       gaussianVarianceKilledExpectation, gaussianVarianceWalkMeasure]
   | cons v vs ih =>
       change (∫ omega : Fin (vs.length + 1) → ℝ,
@@ -306,7 +308,7 @@ theorem integral_gaussianWalkKilledPayoff_variances_eq (vs : List ℝ≥0) (x : 
       have hmp : MeasurePreserving e.symm
           (gamma.prod Ptail) (gaussianVarianceWalkMeasure (v :: vs)) := by
         simpa only [gamma, Ptail, gaussianVarianceWalkMeasure, List.length_cons,
-          List.get_eq_getElem] using hmp0
+          List.get_eq_getElem] using! hmp0
       have he_symm (p : ℝ × (Fin vs.length → ℝ)) :
           e.symm p = Fin.cons p.1 p.2 := by
         ext i
@@ -320,7 +322,7 @@ theorem integral_gaussianWalkKilledPayoff_variances_eq (vs : List ℝ≥0) (x : 
             gaussianWalkKilledPayoff (vs.length + 1) x (e.symm p))
           (gamma.prod Ptail) := by
         exact hmp.integrable_comp_of_integrable
-          (by simpa only [List.length_cons] using
+          (by simpa only [List.length_cons] using!
             integrable_gaussianWalkKilledPayoff_variances (v :: vs) x)
       rw [← hmp.integral_comp']
       rw [integral_prod _ hint]
@@ -332,10 +334,10 @@ theorem integral_gaussianWalkKilledPayoff_variances_eq (vs : List ℝ≥0) (x : 
       apply integral_congr_ae
       exact Filter.Eventually.of_forall fun z ↦ by
         by_cases hz : z ≤ x
-        · simp only [hz, if_true, mem_Iic, Set.indicator_of_mem]
-          simpa only [Ptail, gaussianVarianceKilledPotential] using ih (x-z)
+        · simp only [hz, ite_true, mem_Iic, Set.indicator_of_mem]
+          simpa only [Ptail, gaussianVarianceKilledPotential] using! ih (x-z)
         · have hnot : z ∉ Iic x := hz
-          simp only [hz, if_false, integral_zero,
+          simp only [hz, ite_false, integral_zero,
             Set.indicator_of_notMem hnot]
 
 theorem gaussianVarianceKilledPotential_nonneg_le
@@ -374,7 +376,7 @@ theorem gaussianVarianceKilledPotential_nonneg_le
                 (integrable_id_gaussianReal_variance v)).add
                   (integrable_const 2)).integrableOn hle
           _ ≤ x + 2 := by
-            simpa only [mul_one] using
+            simpa only [mul_one] using!
               integral_Iic_gaussianReal_barrierPotential_le_of_sqrt_le hv hx hvone
 
 theorem integralOn_gaussianVarianceWalk_survival_affine_eq
@@ -411,8 +413,8 @@ theorem integrable_gaussianVarianceWalk_terminalDistance (vs : List ℝ≥0) (x 
     exact integrable_eval (integrable_id_gaussianReal_variance (vs.get i))
   have hsum : Integrable (fun omega : Fin vs.length → ℝ ↦
       ∑ i, omega i) (gaussianVarianceWalkMeasure vs) := by
-    simpa only [Finset.sum_apply] using
-      (integrable_finset_sum Finset.univ (fun i _hi ↦ heval i))
+    simpa only [Finset.sum_apply] using!
+      (integrable_finsetSum Finset.univ (fun i _hi ↦ heval i))
   exact (integrable_const x).sub hsum
 
 theorem integralOn_gaussianVarianceWalkSurvival_eq_killedExpectation
@@ -498,7 +500,7 @@ theorem measurable_gaussianVarianceWalkSurvivalProbability (vs : List ℝ≥0) :
           (fun _ : ℝ ↦ (1 : ℝ)) vs.length x omega
         ∂gaussianVarianceWalkMeasure vs) :=
     hjoint.stronglyMeasurable.integral_prod_right.measurable
-  convert hintMeas using 1
+  convert! hintMeas using 1
   funext x
   exact (integral_gaussianWalkKilledTerminalPayoff_variances_eq
     (f := fun _ : ℝ ↦ (1 : ℝ)) measurable_const
@@ -512,12 +514,12 @@ theorem gaussianVarianceWalkSurvivalProbability_eq_measureReal
     (f := fun _ : ℝ ↦ (1 : ℝ)) measurable_const
     (C := 1) (fun _ ↦ by norm_num) vs hx
   simpa only [gaussianVarianceWalkSurvivalProbability, setIntegral_const,
-    smul_eq_mul, one_mul, mul_one] using h.symm
+    smul_eq_mul, one_mul, mul_one] using! h.symm
 
 theorem gaussianVarianceWalkSurvivalProbability_append (us vs : List ℝ≥0) (x : ℝ) :
     gaussianVarianceWalkSurvivalProbability (us ++ vs) x =
       gaussianVarianceKilledExpectation us (gaussianVarianceWalkSurvivalProbability vs) x := by
-  simpa only [gaussianVarianceWalkSurvivalProbability] using
+  simpa only [gaussianVarianceWalkSurvivalProbability] using!
     gaussianVarianceKilledExpectation_append us vs (fun _ ↦ (1 : ℝ)) x
 
 theorem gaussianVarianceWalkSurvivalProbability_append_eq_integralOn
@@ -554,7 +556,7 @@ theorem gaussianVarianceWalkSurvivalProbability_le_fourthRoot
     unfold D gaussianWalkTerminalDistance
     fun_prop
   have hlaw : P.map D = gaussianReal x vs.sum := by
-    simpa only [P, D] using map_gaussianVarianceWalk_terminal_eq vs x
+    simpa only [P, D] using! map_gaussianVarianceWalk_terminal_eq vs x
   have hD0 : ∀ omega ∈ A, 0 ≤ D omega := by
     intro omega homega
     exact gaussianWalkTerminalDistance_nonneg_of_survives
@@ -563,12 +565,12 @@ theorem gaussianVarianceWalkSurvivalProbability_le_fourthRoot
     have hfull : Integrable (fun omega ↦ D omega + 2) P := by
       have hterm := integrable_gaussianVarianceWalk_terminalDistance vs x
       have hc := integrable_const (μ := gaussianVarianceWalkMeasure vs) (2 : ℝ)
-      simpa only [P, D] using hterm.add hc
+      simpa only [P, D] using! hterm.add hc
     exact hfull.integrableOn
   have hweighted : (∫ omega in A, (D omega + 2) ∂P) ≤ x + 2 := by
     have heq := integralOn_gaussianVarianceWalk_survival_affine_eq vs hx
     rw [show (∫ omega in A, (D omega + 2) ∂P) =
-        gaussianVarianceKilledPotential vs x by simpa only [P, A, D] using heq]
+        gaussianVarianceKilledPotential vs x by simpa only [P, A, D] using! heq]
     exact (gaussianVarianceKilledPotential_nonneg_le vs hx hupper).2
   rw [gaussianVarianceWalkSurvivalProbability_eq_measureReal vs hx]
   exact measureReal_gaussianWalk_barrier_le_optimized P hA hDmeas hx hsum
@@ -653,7 +655,7 @@ theorem gaussianVarianceWalkSurvivalProbability_append_le
     have hterm := integrable_gaussianVarianceWalk_terminalDistance us x
     have hc := integrable_const (μ := gaussianVarianceWalkMeasure us) (2 : ℝ)
     have hfull := hterm.add hc
-    simpa only [P, D, A] using hfull.integrableOn
+    simpa only [P, D, A] using! hfull.integrableOn
   have hsqrtInt : IntegrableOn (fun omega ↦ Real.sqrt (D omega + 2)) A P := by
     have hmeas : AEStronglyMeasurable
         (fun omega ↦ Real.sqrt (D omega + 2)) (P.restrict A) :=
@@ -682,12 +684,12 @@ theorem gaussianVarianceWalkSurvivalProbability_append_le
     rw [measureReal_restrict_apply MeasurableSet.univ, univ_inter] at hcs
     exact hcs
   have hmass : P.real A = gaussianVarianceWalkSurvivalProbability us x := by
-    simpa only [P, A] using
+    simpa only [P, A] using!
       (gaussianVarianceWalkSurvivalProbability_eq_measureReal us hx).symm
   have hmoment : (∫ omega in A, (D omega + 2) ∂P) ≤ x + 2 := by
     have heq := integralOn_gaussianVarianceWalk_survival_affine_eq us hx
     rw [show (∫ omega in A, (D omega + 2) ∂P) =
-        gaussianVarianceKilledPotential us x by simpa only [P, A, D] using heq]
+        gaussianVarianceKilledPotential us x by simpa only [P, A, D] using! heq]
     exact (gaussianVarianceKilledPotential_nonneg_le us hx husupper).2
   have hsqrtBound' :
       (∫ omega in A, Real.sqrt (D omega + 2) ∂P) ≤
@@ -698,7 +700,7 @@ theorem gaussianVarianceWalkSurvivalProbability_append_le
   calc
     gaussianVarianceWalkSurvivalProbability (us ++ vs) x =
         ∫ omega in A, gaussianVarianceWalkSurvivalProbability vs (D omega) ∂P := by
-      simpa only [P, A, D] using
+      simpa only [P, A, D] using!
         gaussianVarianceWalkSurvivalProbability_append_eq_integralOn us vs hx
     _ ≤ ∫ omega in A, c * Real.sqrt (D omega + 2) ∂P := by
       apply integral_mono_of_nonneg
@@ -709,7 +711,7 @@ theorem gaussianVarianceWalkSurvivalProbability_append_le
           have hsoft := gaussianVarianceWalkSurvivalProbability_le_fourthRoot_of_lower
             lo hlo vs hvsne (hD0 omega homega) hvslower hvsupper
           dsimp only [c]
-          simpa only [div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm] using hsoft
+          simpa only [div_eq_mul_inv, mul_assoc, mul_left_comm, mul_comm] using! hsoft
     _ = c * ∫ omega in A, Real.sqrt (D omega + 2) ∂P := by
       rw [integral_const_mul]
     _ ≤ c * (Real.sqrt (gaussianVarianceWalkSurvivalProbability us x) *
@@ -761,7 +763,7 @@ theorem gaussianVarianceWalkSurvivalProbability_double_of_le
         rw [hdSq, hrSq, hsSq]
         ring
       rw [heq]
-      simpa only [p, a, ell, u] using hprev
+      simpa only [p, a, ell, u] using! hprev
   have husupper' : ∀ v ∈ us, v ≠ 0 ∧ Real.sqrt (v : ℝ) ≤ 1 := by
     intro v hv
     refine ⟨ne_of_gt (lt_of_lt_of_le (show 0 < lo by positivity)
@@ -783,7 +785,7 @@ theorem gaussianVarianceWalkSurvivalProbability_double_of_le
       gaussianVarianceWalkSurvivalProbability (us ++ vs) x ≤
           (2 / (d * r)) * (Real.sqrt p * s) := by
         rw [← hden]
-        simpa only [p, a, s] using hboot
+        simpa only [p, a, s] using! hboot
       _ ≤ (2 / (d * r)) * ((4 * s / (d * r)) * s) := by
         exact mul_le_mul_of_nonneg_left
           (mul_le_mul_of_nonneg_right hsqrtP hs.le) (by positivity)
@@ -829,13 +831,13 @@ theorem gaussianVarianceWalkSurvivalProbability_pow_two_le
       have hv0 : 0 ≤ (v : ℝ) := by positivity
       have hvle : (v : ℝ) ≤ 1 := by
         have hs := hupper v hv
-        simpa using ((Real.sqrt_le_iff).1 hs).2
+        simpa using! ((Real.sqrt_le_iff).1 hs).2
       have hlov : (lo : ℝ) ≤ (v : ℝ) := by
         exact_mod_cast hlower v hv
       have hlole : (lo : ℝ) ≤ 1 := hlov.trans hvle
       have hell : 0 < Real.sqrt (lo : ℝ) := Real.sqrt_pos.2 (by positivity)
       have hellle : Real.sqrt (lo : ℝ) ≤ 1 := by
-        exact (Real.sqrt_le_iff).2 ⟨by norm_num, by simpa using hlole⟩
+        exact (Real.sqrt_le_iff).2 ⟨by norm_num, by simpa using! hlole⟩
       norm_num only [pow_zero, Nat.cast_one, Real.sqrt_one, div_one]
       have ha : 2 ≤ x + 2 := by linarith
       have hlarge : 1 ≤ (16 / Real.sqrt (lo : ℝ)) * (x + 2) := by
@@ -849,7 +851,7 @@ theorem gaussianVarianceWalkSurvivalProbability_pow_two_le
       let ws : List ℝ≥0 := vs.drop m
       have hm : 0 < m := by dsimp [m]; positivity
       have hlen' : vs.length = m + m := by
-        simpa only [pow_succ, mul_comm, two_mul, m] using hlen
+        simpa only [pow_succ, mul_comm, two_mul, m] using! hlen
       have hmle : m ≤ vs.length := by omega
       have huslen : us.length = m := by simp only [us, List.length_take, min_eq_left hmle]
       have hwslen : ws.length = m := by simp only [ws, List.length_drop]; omega
@@ -870,7 +872,7 @@ theorem gaussianVarianceWalkSurvivalProbability_pow_two_le
         lo hlo m hm us ws huslen hwslen hx huslower husupper
         hwslower hwsupper hprev
       rw [List.take_append_drop] at hdouble
-      simpa only [m, pow_succ, mul_comm, two_mul] using hdouble
+      simpa only [m, pow_succ, mul_comm, two_mul] using! hdouble
 
 theorem gaussianVarianceWalkSurvivalProbability_append_le_left
     (us vs : List ℝ≥0) {x : ℝ} (hx : 0 ≤ x) :
@@ -884,7 +886,7 @@ theorem gaussianVarianceWalkSurvivalProbability_append_le_left
         ∫ omega in A,
           gaussianVarianceWalkSurvivalProbability vs
             (gaussianWalkTerminalDistance us.length x omega) ∂P := by
-      simpa only [P, A] using hmarkov
+      simpa only [P, A] using! hmarkov
     _ ≤ ∫ _omega in A, (1 : ℝ) ∂P := by
       apply integral_mono_of_nonneg
       · exact Filter.Eventually.of_forall fun omega ↦
@@ -898,7 +900,7 @@ theorem gaussianVarianceWalkSurvivalProbability_append_le_left
       rw [setIntegral_const]
       simp only [smul_eq_mul, mul_one]
     _ = gaussianVarianceWalkSurvivalProbability us x := by
-      simpa only [P, A] using
+      simpa only [P, A] using!
         (gaussianVarianceWalkSurvivalProbability_eq_measureReal us hx).symm
 
 theorem gaussianVarianceWalkSurvivalProbability_le
@@ -920,9 +922,9 @@ theorem gaussianVarianceWalkSurvivalProbability_le
   have hp_le : p ≤ n := Nat.pow_log_le_self 2 hn.ne'
   have hn_lt : n < p + p := by
     have h := Nat.lt_pow_succ_log_self (by norm_num : 1 < (2 : ℕ)) n
-    simpa only [k, p, pow_succ, mul_comm, two_mul] using h
+    simpa only [k, p, pow_succ, mul_comm, two_mul] using! h
   have huslen : us.length = p := by
-    simp only [us, List.length_take, min_eq_left (by simpa only [n] using hp_le)]
+    simp only [us, List.length_take, min_eq_left (by simpa only [n] using! hp_le)]
   have huslower : ∀ v ∈ us, lo ≤ v := by
     intro v hv
     exact hlower v (List.mem_of_mem_take hv)
@@ -930,7 +932,7 @@ theorem gaussianVarianceWalkSurvivalProbability_le
     intro v hv
     exact hupper v (List.mem_of_mem_take hv)
   have hprefix := gaussianVarianceWalkSurvivalProbability_pow_two_le
-    lo hlo k us (by simpa only [p] using huslen) hx huslower husupper
+    lo hlo k us (by simpa only [p] using! huslen) hx huslower husupper
   have hanti : gaussianVarianceWalkSurvivalProbability vs x ≤
       gaussianVarianceWalkSurvivalProbability us x := by
     have h := gaussianVarianceWalkSurvivalProbability_append_le_left us (vs.drop p) hx
@@ -967,93 +969,6 @@ theorem gaussianVarianceWalkSurvivalProbability_le
     _ = (32 / Real.sqrt (lo : ℝ)) * (x + 2) /
         Real.sqrt (vs.length : ℝ) := rfl
 
-theorem gaussianVarianceWalk_third_threeEighths_probability_le
-    (vs : List ℝ≥0) (hne : vs ≠ []) {x : ℝ} (hx : 0 ≤ x)
-    (hlower : ∀ v ∈ vs, (1 / 3 : ℝ≥0) ≤ v)
-    (hupper : ∀ v ∈ vs, v ≤ (3 / 8 : ℝ≥0)) :
-    (gaussianVarianceWalkMeasure vs).real (gaussianWalkSurvivalSet vs.length x) ≤
-      64 * (x + 2) / Real.sqrt (vs.length : ℝ) := by
-  have hsqrtUpper : ∀ v ∈ vs, Real.sqrt (v : ℝ) ≤ 1 := by
-    intro v hv
-    apply (Real.sqrt_le_iff).2
-    constructor
-    · norm_num
-    · have hv' : (v : ℝ) ≤ (3 / 8 : ℝ) := by
-        exact_mod_cast hupper v hv
-      have : (v : ℝ) ≤ 1 := hv'.trans (by norm_num)
-      simpa using this
-  have hmain := gaussianVarianceWalkSurvivalProbability_le (1 / 3 : ℝ≥0)
-    (by norm_num) vs hne hx hlower hsqrtUpper
-  rw [gaussianVarianceWalkSurvivalProbability_eq_measureReal vs hx] at hmain
-  have hsqrtlo : (1 / 2 : ℝ) ≤ Real.sqrt ((1 / 3 : ℝ≥0) : ℝ) := by
-    rw [show (((1 / 3 : ℝ≥0) : ℝ)) = (1 / 3 : ℝ) by
-      norm_num [NNReal.coe_div]]
-    have hs0 := Real.sqrt_nonneg (1 / 3 : ℝ)
-    have hs2 := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 1 / 3)
-    nlinarith
-  have hsqrtpos : 0 < Real.sqrt ((1 / 3 : ℝ≥0) : ℝ) := by
-    apply Real.sqrt_pos.2
-    norm_num [NNReal.coe_div]
-  have hconst : 32 / Real.sqrt ((1 / 3 : ℝ≥0) : ℝ) ≤ 64 := by
-    apply (div_le_iff₀ hsqrtpos).2
-    nlinarith
-  have ha : 0 ≤ x + 2 := by linarith
-  have hden : 0 < Real.sqrt (vs.length : ℝ) := by
-    apply Real.sqrt_pos.2
-    exact_mod_cast List.length_pos_of_ne_nil hne
-  exact hmain.trans (div_le_div_of_nonneg_right
-    (mul_le_mul_of_nonneg_right hconst ha) hden.le)
-
-theorem gaussianVarianceWalk_third_threeEighths_timeBarrier_probability_le
-    (vs : List ℝ≥0) (hne : vs ≠ []) (s B : ℝ)
-    (b : Fin vs.length → ℝ) (hstart : 0 ≤ B - s)
-    (hb : ∀ i, b i ≤ B)
-    (hlower : ∀ v ∈ vs, (1 / 3 : ℝ≥0) ≤ v)
-    (hupper : ∀ v ∈ vs, v ≤ (3 / 8 : ℝ≥0)) :
-    (gaussianVarianceWalkMeasure vs).real
-        (gaussianWalkTimeBarrierSet vs.length s b) ≤
-      64 * (B - s + 2) / Real.sqrt (vs.length : ℝ) := by
-  have hsubset : gaussianWalkTimeBarrierSet vs.length s b ⊆
-      gaussianWalkSurvivalSet vs.length (B-s) := by
-    intro omega homega
-    have hflat := gaussianWalkTimeBarrierSurvives_mono vs.length s hb homega
-    exact (gaussianWalkTimeBarrierSurvives_const_iff
-      vs.length s B omega).1 hflat
-  exact (measureReal_mono hsubset).trans
-    (gaussianVarianceWalk_third_threeEighths_probability_le vs hne hstart hlower hupper)
-
-theorem gaussianVarianceWalk_third_threeEighths_logBarrier_probability_le
-    (vs : List ℝ≥0) (hne : vs ≠ []) {x c : ℝ}
-    (hx : 0 ≤ x) (hc : 0 ≤ c)
-    (hlower : ∀ v ∈ vs, (1 / 3 : ℝ≥0) ≤ v)
-    (hupper : ∀ v ∈ vs, v ≤ (3 / 8 : ℝ≥0)) :
-    (gaussianVarianceWalkMeasure vs).real
-        (gaussianWalkTimeBarrierSet vs.length 0
-          (fun i ↦ x + c * Real.log ((i.val + 2 : ℕ) : ℝ))) ≤
-      64 * (x + c * Real.log ((vs.length + 1 : ℕ) : ℝ) + 2) /
-        Real.sqrt (vs.length : ℝ) := by
-  let B : ℝ := x + c * Real.log ((vs.length + 1 : ℕ) : ℝ)
-  have hlog0 : 0 ≤ Real.log ((vs.length + 1 : ℕ) : ℝ) := by
-    apply Real.log_nonneg
-    norm_num
-  have hB : 0 ≤ B := by dsimp only [B]; positivity
-  have hb : ∀ i : Fin vs.length,
-      x + c * Real.log ((i.val + 2 : ℕ) : ℝ) ≤ B := by
-    intro i
-    have hiNat : i.val + 2 ≤ vs.length + 1 := by omega
-    have hiReal : ((i.val + 2 : ℕ) : ℝ) ≤
-        ((vs.length + 1 : ℕ) : ℝ) := by exact_mod_cast hiNat
-    have hilog : Real.log ((i.val + 2 : ℕ) : ℝ) ≤
-        Real.log ((vs.length + 1 : ℕ) : ℝ) :=
-      Real.log_le_log (by positivity) hiReal
-    dsimp only [B]
-    simpa only [add_comm] using
-      add_le_add_left (mul_le_mul_of_nonneg_left hilog hc) x
-  have h := gaussianVarianceWalk_third_threeEighths_timeBarrier_probability_le
-    vs hne 0 B (fun i ↦ x + c * Real.log ((i.val + 2 : ℕ) : ℝ))
-    (by simpa using hB) hb hlower hupper
-  simpa only [B, sub_zero] using h
-
 /-! ## Finite-vector wrappers for scheduled blocks -/
 
 theorem gaussianWalkSurvives_reindex_finCongr {m n : ℕ} (h : m = n) (x : ℝ)
@@ -1084,7 +999,7 @@ theorem measurableSet_gaussianWalkTimeBarrierSurvives_joint (n : ℕ) (b : Fin n
         (measurable_pi_apply 0).comp measurable_snd
       have htail : Measurable
           (fun p : ℝ × (Fin (n + 1) → ℝ) ↦ fun i : Fin n ↦ p.2 i.succ) :=
-        measurable_pi_lambda _ fun i ↦
+        Measurable.of_eval fun i ↦
           (measurable_pi_apply i.succ).comp measurable_snd
       apply MeasurableSet.inter
       · exact measurableSet_le (measurable_fst.add hhead) measurable_const
@@ -1095,149 +1010,6 @@ theorem measurableSet_gaussianWalkTimeBarrierSet (n : ℕ) (s : ℝ) (b : Fin n 
     MeasurableSet (gaussianWalkTimeBarrierSet n s b) := by
   exact (measurableSet_gaussianWalkTimeBarrierSurvives_joint n b).preimage
     (measurable_const.prodMk measurable_id)
-
-theorem gaussianVarianceWalk_third_threeEighths_probability_le_fin
-    (n : ℕ) (hn : 0 < n) (variance : Fin n → ℝ≥0)
-    {x : ℝ} (hx : 0 ≤ x)
-    (hlower : ∀ i, (1 / 3 : ℝ≥0) ≤ variance i)
-    (hupper : ∀ i, variance i ≤ (3 / 8 : ℝ≥0)) :
-    (Measure.pi (fun i : Fin n ↦ gaussianReal 0 (variance i))).real
-        (gaussianWalkSurvivalSet n x) ≤
-      64 * (x + 2) / Real.sqrt (n : ℝ) := by
-  let vs : List ℝ≥0 := List.ofFn variance
-  have hne : vs ≠ [] := by
-    intro hnil
-    have : vs.length = 0 := by simp [hnil]
-    simp only [vs, List.length_ofFn] at this
-    omega
-  have hlower' : ∀ v ∈ vs, (1 / 3 : ℝ≥0) ≤ v := by
-    exact (List.forall_mem_ofFn_iff).2 hlower
-  have hupper' : ∀ v ∈ vs, v ≤ (3 / 8 : ℝ≥0) := by
-    exact (List.forall_mem_ofFn_iff).2 hupper
-  have h := gaussianVarianceWalk_third_threeEighths_probability_le
-    vs hne hx hlower' hupper'
-  have hvlen : vs.length = n := by simp [vs]
-  let e : Fin vs.length ≃ Fin n := finCongr hvlen
-  let E : (Fin vs.length → ℝ) ≃ᵐ (Fin n → ℝ) :=
-    MeasurableEquiv.piCongrLeft (fun _ : Fin n ↦ ℝ) e
-  have hcoord (i : Fin vs.length) : vs.get i = variance (e i) := by
-    dsimp only [vs, e]
-    rw [List.get_ofFn]
-    congr 1
-  have hsource : gaussianVarianceWalkMeasure vs =
-      Measure.pi (fun i : Fin vs.length ↦ gaussianReal 0 (variance (e i))) := by
-    unfold gaussianVarianceWalkMeasure
-    congr 1
-    funext i
-    rw [hcoord]
-  have hmp := measurePreserving_piCongrLeft
-    (μ := fun i : Fin n ↦ gaussianReal 0 (variance i)) e
-  have hE (omega : Fin vs.length → ℝ) :
-      E omega = fun j ↦ omega (e.symm j) := by
-    funext j
-    obtain ⟨i, rfl⟩ := e.surjective j
-    change (MeasurableEquiv.piCongrLeft (fun _ : Fin n ↦ ℝ) e)
-      omega (e i) = omega i
-    exact MeasurableEquiv.piCongrLeft_apply_apply
-      (β := fun _ : Fin n ↦ ℝ) e omega i
-  have hpre : E ⁻¹' gaussianWalkSurvivalSet n x =
-      gaussianWalkSurvivalSet vs.length x := by
-    ext omega
-    simp only [mem_preimage, gaussianWalkSurvivalSet, mem_setOf_eq]
-    rw [hE]
-    exact gaussianWalkSurvives_reindex_finCongr hvlen x omega
-  have htransport :
-      (Measure.pi (fun i : Fin n ↦ gaussianReal 0 (variance i))).real
-          (gaussianWalkSurvivalSet n x) =
-        (gaussianVarianceWalkMeasure vs).real
-          (gaussianWalkSurvivalSet vs.length x) := by
-    rw [← hmp.map_eq]
-    rw [map_measureReal_apply E.measurable
-      (measurableSet_gaussianWalkSurvivalSet n hx)]
-    rw [hpre, hsource]
-  rw [htransport]
-  simpa only [vs, List.length_ofFn] using h
-
-theorem gaussianVarianceWalk_third_threeEighths_logBarrier_probability_le_fin
-    (n : ℕ) (hn : 0 < n) (variance : Fin n → ℝ≥0)
-    {x c : ℝ} (hx : 0 ≤ x) (hc : 0 ≤ c)
-    (hlower : ∀ i, (1 / 3 : ℝ≥0) ≤ variance i)
-    (hupper : ∀ i, variance i ≤ (3 / 8 : ℝ≥0)) :
-    (Measure.pi (fun i : Fin n ↦ gaussianReal 0 (variance i))).real
-        (gaussianWalkTimeBarrierSet n 0
-          (fun i ↦ x + c * Real.log ((i.val + 2 : ℕ) : ℝ))) ≤
-      64 * (x + c * Real.log ((n + 1 : ℕ) : ℝ) + 2) /
-        Real.sqrt (n : ℝ) := by
-  let vs : List ℝ≥0 := List.ofFn variance
-  have hne : vs ≠ [] := by
-    intro hnil
-    have : vs.length = 0 := by simp [hnil]
-    simp only [vs, List.length_ofFn] at this
-    omega
-  have hlower' : ∀ v ∈ vs, (1 / 3 : ℝ≥0) ≤ v := by
-    exact (List.forall_mem_ofFn_iff).2 hlower
-  have hupper' : ∀ v ∈ vs, v ≤ (3 / 8 : ℝ≥0) := by
-    exact (List.forall_mem_ofFn_iff).2 hupper
-  have h := gaussianVarianceWalk_third_threeEighths_logBarrier_probability_le
-    vs hne hx hc hlower' hupper'
-  have hvlen : vs.length = n := by simp [vs]
-  let e : Fin vs.length ≃ Fin n := finCongr hvlen
-  let E : (Fin vs.length → ℝ) ≃ᵐ (Fin n → ℝ) :=
-    MeasurableEquiv.piCongrLeft (fun _ : Fin n ↦ ℝ) e
-  have hcoord (i : Fin vs.length) : vs.get i = variance (e i) := by
-    dsimp only [vs, e]
-    rw [List.get_ofFn]
-    congr 1
-  have hsource : gaussianVarianceWalkMeasure vs =
-      Measure.pi (fun i : Fin vs.length ↦ gaussianReal 0 (variance (e i))) := by
-    unfold gaussianVarianceWalkMeasure
-    congr 1
-    funext i
-    rw [hcoord]
-  have hmp := measurePreserving_piCongrLeft
-    (μ := fun i : Fin n ↦ gaussianReal 0 (variance i)) e
-  have hE (omega : Fin vs.length → ℝ) :
-      E omega = fun j ↦ omega (e.symm j) := by
-    funext j
-    obtain ⟨i, rfl⟩ := e.surjective j
-    change (MeasurableEquiv.piCongrLeft (fun _ : Fin n ↦ ℝ) e)
-      omega (e i) = omega i
-    exact MeasurableEquiv.piCongrLeft_apply_apply
-      (β := fun _ : Fin n ↦ ℝ) e omega i
-  let b : Fin vs.length → ℝ :=
-    fun i ↦ x + c * Real.log ((i.val + 2 : ℕ) : ℝ)
-  let bn : Fin n → ℝ :=
-    fun i ↦ x + c * Real.log ((i.val + 2 : ℕ) : ℝ)
-  have hb (i : Fin vs.length) : bn (e i) = b i := by
-    dsimp only [bn, b, e]
-    congr 4
-  have hpre : E ⁻¹' gaussianWalkTimeBarrierSet n 0 bn =
-      gaussianWalkTimeBarrierSet vs.length 0 b := by
-    ext omega
-    simp only [mem_preimage, gaussianWalkTimeBarrierSet, mem_setOf_eq]
-    rw [hE]
-    have hre := gaussianWalkTimeBarrierSurvives_reindex_finCongr hvlen 0 b omega
-    have hbn : bn =
-        (fun j ↦ b (e.symm j)) := by
-      funext j
-      obtain ⟨i, rfl⟩ := e.surjective j
-      simp [hb]
-    rw [hbn]
-    exact hre
-  have hsetmeas : MeasurableSet (gaussianWalkTimeBarrierSet n 0 bn) :=
-    measurableSet_gaussianWalkTimeBarrierSet n 0 bn
-  have htransport :
-      (Measure.pi (fun i : Fin n ↦ gaussianReal 0 (variance i))).real
-          (gaussianWalkTimeBarrierSet n 0 bn) =
-        (gaussianVarianceWalkMeasure vs).real
-          (gaussianWalkTimeBarrierSet vs.length 0 b) := by
-    rw [← hmp.map_eq]
-    rw [map_measureReal_apply E.measurable hsetmeas]
-    rw [hpre, hsource]
-  dsimp only [bn] at htransport
-  rw [htransport]
-  simpa only [vs, b, List.length_ofFn] using h
-
 
 end
 end Erdos.Problem520

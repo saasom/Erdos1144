@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceArithmeticMoments
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceArithmeticMoments
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset
 open scoped BigOperators
@@ -49,7 +54,7 @@ theorem candidate_sum_min_div_prefix_le_log (A : ℝ) (hA : 0 < A)
   have hcA : ∀ j, c j ≤ A := fun j => min_le_left _ _
   have hcb : ∀ j, c j ≤ b j := fun j => min_le_right _ _
   have hsum : (∑ j ∈ range n, c j) ≤ (n : ℝ) * A := by
-    simpa only [sum_const, card_range, nsmul_eq_mul] using
+    simpa only [sum_const, card_range, nsmul_eq_mul] using!
       sum_le_sum (s := range n) (fun j _ => hcA j)
   have hsum0 : 0 ≤ ∑ j ∈ range n, c j := sum_nonneg fun j _ => hc j
   have hlog : Real.log (A + ∑ j ∈ range n, c j) - Real.log A ≤
@@ -103,7 +108,7 @@ theorem candidate_sum_height_gap_interactions_le
   have hdist (i j : ℕ) (hij : i + j + 1 < m) :
       w i + ∑ l ∈ range j, w (i + l + 1) ≤ t (i + j + 1) - t i := by
     induction j with
-    | zero => simpa using hgap i (by omega)
+    | zero => simpa using! hgap i (by omega)
     | succ j ih =>
       have hprev := ih (by omega)
       have hnext := hgap (i + j + 1) (by omega)

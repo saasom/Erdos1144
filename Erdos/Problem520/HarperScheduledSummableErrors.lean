@@ -1,6 +1,13 @@
-import Erdos.Problem520.HarperInverseEulerMoment
-import Erdos.Problem520.HarperFairEulerProduct
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem520.HarperInverseEulerMoment
+public import Erdos.Problem520.HarperFairEulerProduct
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Set Function Filter Finset MeasureTheory ProbabilityTheory Topology
 open scoped BigOperators
@@ -44,7 +51,7 @@ theorem summable_invLog_harperBlockEndpoint :
     Summable (fun j : ℕ ↦ invLog (harperBlockEndpoint j)) := by
   have h := summable_geometric_two.mul_left
     (((16 : ℝ) * Real.log 2)⁻¹)
-  simpa only [invLog_harperBlockEndpoint_eq] using h
+  simpa only [invLog_harperBlockEndpoint_eq] using! h
 
 theorem summable_invLog_harperBlockEndpoint_sq :
     Summable (fun j : ℕ ↦ invLog (harperBlockEndpoint j) ^ 2) := by
@@ -136,7 +143,7 @@ private theorem rpow_one_tenth_neg_twenty
     (L ^ ((1 : ℝ) / 10)) ^ (-20 : ℝ) = (L⁻¹) ^ 2 := by
   rw [← Real.rpow_mul hL.le]
   norm_num
-  rfl
+
 
 private theorem eventually_exp_medium_le_inv_log_sq
     {c : ℝ} (hc : 0 < c) :
@@ -273,10 +280,6 @@ noncomputable def harperScheduledErrorTail
     (e : ℕ → ℝ) (start : ℕ) : ℝ :=
   ∑' k : ℕ, e (k + start)
 
-theorem tendsto_harperScheduledErrorTail_zero (e : ℕ → ℝ) :
-    Tendsto (harperScheduledErrorTail e) atTop (nhds 0) := by
-  simpa only [harperScheduledErrorTail] using tendsto_sum_nat_add e
-
 theorem sum_fin_le_harperScheduledErrorTail
     {e : ℕ → ℝ} (he0 : ∀ j, 0 ≤ e j) (he : Summable e)
     (start n : ℕ) :
@@ -287,7 +290,7 @@ theorem sum_fin_le_harperScheduledErrorTail
     (summable_nat_add_iff start).2 he
   have hle := hshift.sum_le_tsum (Finset.range n)
     (fun k _hk ↦ he0 (k + start))
-  simpa only [harperScheduledErrorTail, add_comm] using hle
+  simpa only [harperScheduledErrorTail, add_comm] using! hle
 
 theorem harperScheduledErrorTail_le_tsum
     {e : ℕ → ℝ} (he0 : ∀ j, 0 ≤ e j) (he : Summable e)
@@ -369,7 +372,7 @@ theorem exists_harperScheduledSummableBlockErrorBounds (M : ℕ) :
       harperBlockEndpoint_succ]
     exact abs_freshReciprocalSum_square_sub_log_two_le_of_thetaError
       hA2 (one_le_log_harperBlockEndpoint j) hdelta (by
-        simpa only [A, B, delta, harperBlockEndpoint_succ] using herror)
+        simpa only [A, B, delta, harperBlockEndpoint_succ] using! herror)
   refine ⟨hmass, ?_, ?_⟩
   · intro tau htauLower htauUpper
     have htau : tau ≠ 0 := by
@@ -403,7 +406,7 @@ theorem exists_harperScheduledSummableBlockErrorBounds (M : ℕ) :
           Real.cos (tau * Real.log (p : ℝ)) / p| ≤
           (2 / |tau| + 2 * delta +
             delta * (1 + |tau|) * Real.log ((B : ℝ) / A)) * ell := by
-        simpa only [ell] using hraw
+        simpa only [ell] using! hraw
       _ = (2 / |tau|) * ell + 2 * delta * ell +
           delta * (1 + |tau|) *
             (Real.log ((B : ℝ) / A) * ell) := by ring
@@ -411,7 +414,7 @@ theorem exists_harperScheduledSummableBlockErrorBounds (M : ℕ) :
           delta * (1 + |tau|) := by rw [hlogCancel, mul_one]
       _ ≤ ell + 2 * delta + delta * (1 + 2 * (M : ℝ)) := by
         have hfirst : (2 / |tau|) * ell ≤ ell := by
-          simpa only [one_mul] using
+          simpa only [one_mul] using!
             mul_le_mul_of_nonneg_right htauDiv hell0
         have hsecond : 2 * delta * ell ≤ 2 * delta := by
           nlinarith
@@ -572,36 +575,15 @@ theorem integral_harperVaryingInverseEulerProduct
         apply Finset.prod_congr rfl
         intro p _hp
         by_cases hpS : p ∈ S
-        · simp only [g, if_pos hpS]
+        · simp only [g, ite_eq_left hpS]
           rfl
-        · simp only [g, if_neg hpS]
+        · simp only [g, ite_eq_right hpS]
           rw [integral_coin_bool]
           norm_num
       _ = ∏ p ∈ S, harperInverseEulerPrimeMoment p.1 (u p) :=
         Fintype.prod_ite_mem S _
   rw [hleft, hright] at hfactor
   exact hfactor
-
-theorem integral_harperVaryingInverseEulerProduct_le_exp
-    (y : ℕ) (S : Finset (HarperPrimeIndex y))
-    (h4 : ∀ p ∈ S, 4 ≤ p.1) (u : HarperPrimeIndex y → ℝ) :
-    (∫ eta, harperVaryingInverseEulerProduct y S u eta
-        ∂harperFairCubeLaw y) ≤
-      Real.exp (∑ p ∈ S, harperInverseEulerPrimeExponent p.1 (u p)) := by
-  rw [integral_harperVaryingInverseEulerProduct]
-  calc
-    (∏ p ∈ S, harperInverseEulerPrimeMoment p.1 (u p)) ≤
-        ∏ p ∈ S, Real.exp (harperInverseEulerPrimeExponent p.1 (u p)) := by
-      apply Finset.prod_le_prod
-      · intro p hpS
-        exact (harperInverseEulerPrimeMoment_pos
-          (Nat.prime_of_mem_primesBelow p.property) (u p)).le
-      · intro p hpS
-        exact harperInverseEulerPrimeMoment_le_exp
-          (Nat.prime_of_mem_primesBelow p.property) (h4 p hpS) (u p)
-    _ = Real.exp
-        (∑ p ∈ S, harperInverseEulerPrimeExponent p.1 (u p)) := by
-      rw [Real.exp_sum]
 
 /-- Product of consecutive inverse blocks evaluated at independently chosen
 heights. -/
@@ -611,11 +593,6 @@ noncomputable def harperScheduledVaryingInverseEulerProduct
   ∏ i : Fin n,
     harperInverseEulerBlockProduct y
       (harperScheduledPrimeBlock y (start + (i : ℕ))) (u i) eta
-
-noncomputable def harperScheduledVaryingInverseExponent
-    (y start n : ℕ) (u : Fin n → ℝ) : ℝ :=
-  ∑ i : Fin n, ∑ p ∈ harperScheduledPrimeBlock y (start + (i : ℕ)),
-    harperInverseEulerPrimeExponent p.1 (u i)
 
 theorem harperScheduledVaryingInverseEulerProduct_eq_rangeFrom
     (y start n : ℕ) (u : Fin n → ℝ) (eta : HarperPrimeCube y) :
@@ -634,299 +611,6 @@ theorem harperScheduledVaryingInverseEulerProduct_eq_rangeFrom
   apply Finset.prod_congr rfl
   intro p hp
   rw [harperScheduledPrimeHeight_eq y start n u i hp]
-
-theorem integral_harperScheduledVaryingInverseEulerProduct_le_exp
-    (y start n : ℕ) (u : Fin n → ℝ) :
-    (∫ eta, harperScheduledVaryingInverseEulerProduct y start n u eta
-        ∂harperFairCubeLaw y) ≤
-      Real.exp (harperScheduledVaryingInverseExponent y start n u) := by
-  have h4 : ∀ p ∈ harperScheduledPrimeRangeFrom y start n, 4 ≤ p.1 := by
-    intro p hp
-    rw [harperScheduledPrimeRangeFrom] at hp
-    simp only [Finset.mem_biUnion, Finset.mem_range] at hp
-    obtain ⟨j, hj, hpj⟩ := hp
-    exact four_le_prime_of_mem_harperScheduledPrimeBlock hpj
-  calc
-    (∫ eta, harperScheduledVaryingInverseEulerProduct y start n u eta
-        ∂harperFairCubeLaw y) =
-        ∫ eta, harperVaryingInverseEulerProduct y
-          (harperScheduledPrimeRangeFrom y start n)
-          (harperScheduledPrimeHeight y start n u) eta
-          ∂harperFairCubeLaw y := by
-      apply integral_congr_ae
-      exact ae_of_all _ fun eta ↦
-        harperScheduledVaryingInverseEulerProduct_eq_rangeFrom
-          y start n u eta
-    _ ≤ Real.exp
-        (∑ p ∈ harperScheduledPrimeRangeFrom y start n,
-          harperInverseEulerPrimeExponent p.1
-            (harperScheduledPrimeHeight y start n u p)) :=
-      integral_harperVaryingInverseEulerProduct_le_exp y
-        (harperScheduledPrimeRangeFrom y start n) h4
-        (harperScheduledPrimeHeight y start n u)
-    _ = Real.exp (harperScheduledVaryingInverseExponent y start n u) := by
-      congr 1
-      unfold harperScheduledVaryingInverseExponent
-        harperScheduledPrimeRangeFrom
-      rw [Finset.sum_biUnion
-        (pairwiseDisjoint_harperScheduledPrimeBlock_add y start n)]
-      rw [Finset.sum_range]
-      apply Finset.sum_congr rfl
-      intro i hi
-      apply Finset.sum_congr rfl
-      intro p hp
-      rw [harperScheduledPrimeHeight_eq y start n u i hp]
-
-private theorem le_log_one_add_add_sq {x : ℝ} (hx : 0 ≤ x) :
-    x ≤ Real.log (1 + x) + x ^ 2 := by
-  have hlog := Real.le_log_one_add_of_nonneg hx
-  have hden : 0 < x + 2 := by linarith
-  have hid : x - 2 * x / (x + 2) = x ^ 2 / (x + 2) := by
-    field_simp
-    ring
-  have hquad : x ≤ 2 * x / (x + 2) + x ^ 2 := by
-    have hdiv : x ^ 2 / (x + 2) ≤ x ^ 2 := by
-      apply (div_le_iff₀ hden).2
-      nlinarith [sq_nonneg x]
-    have hdiff : x - 2 * x / (x + 2) ≤ x ^ 2 := hid.trans_le hdiv
-    linarith
-  apply hquad.trans
-  linarith
-
-theorem sum_harperScheduledInverseExponent_le_log_osc_square
-    (y j : ℕ) (u : ℝ) :
-    (∑ p ∈ harperScheduledPrimeBlock y j,
-        harperInverseEulerPrimeExponent p.1 u) ≤
-      (∑ p ∈ harperScheduledPrimeBlock y j,
-        Real.log (1 + (p.1 : ℝ)⁻¹)) +
-      2 * |harperScheduledOscillationMass y j (2 * u)| +
-      17 * harperScheduledSquareMass y j := by
-  have hmassLog : harperScheduledReciprocalMass y j ≤
-      (∑ p ∈ harperScheduledPrimeBlock y j,
-        Real.log (1 + (p.1 : ℝ)⁻¹)) +
-        harperScheduledSquareMass y j := by
-    unfold harperScheduledReciprocalMass harperScheduledSquareMass
-    rw [← Finset.sum_add_distrib]
-    exact Finset.sum_le_sum fun p _hp ↦
-      le_log_one_add_add_sq (by positivity)
-  have hosc : harperScheduledOscillationMass y j (2 * u) ≤
-      |harperScheduledOscillationMass y j (2 * u)| :=
-    le_abs_self _
-  have hsquare : 0 ≤ harperScheduledSquareMass y j := by
-    unfold harperScheduledSquareMass
-    positivity
-  rw [sum_harperInverseEulerPrimeExponent_eq]
-  change harperScheduledReciprocalMass y j +
-      2 * harperScheduledOscillationMass y j (2 * u) +
-      16 * harperScheduledSquareMass y j ≤ _
-  linarith
-
-theorem harperScheduledVaryingInverseExponent_le_log_osc_square
-    (y start n : ℕ) (u : Fin n → ℝ) :
-    harperScheduledVaryingInverseExponent y start n u ≤
-      (∑ p ∈ harperScheduledPrimeRangeFrom y start n,
-        Real.log (1 + (p.1 : ℝ)⁻¹)) +
-      2 * (∑ i : Fin n,
-        |harperScheduledOscillationMass y (start + (i : ℕ)) (2 * u i)|) +
-      17 * (∑ i : Fin n,
-        harperScheduledSquareMass y (start + (i : ℕ))) := by
-  have hblocks :
-      harperScheduledVaryingInverseExponent y start n u ≤
-        ∑ i : Fin n,
-          ((∑ p ∈ harperScheduledPrimeBlock y (start + (i : ℕ)),
-              Real.log (1 + (p.1 : ℝ)⁻¹)) +
-            2 * |harperScheduledOscillationMass y
-              (start + (i : ℕ)) (2 * u i)| +
-            17 * harperScheduledSquareMass y (start + (i : ℕ))) := by
-    unfold harperScheduledVaryingInverseExponent
-    exact Finset.sum_le_sum fun i _hi ↦
-      sum_harperScheduledInverseExponent_le_log_osc_square
-        y (start + (i : ℕ)) (u i)
-  have hlogs :
-      (∑ i : Fin n,
-        ∑ p ∈ harperScheduledPrimeBlock y (start + (i : ℕ)),
-          Real.log (1 + (p.1 : ℝ)⁻¹)) =
-        ∑ p ∈ harperScheduledPrimeRangeFrom y start n,
-          Real.log (1 + (p.1 : ℝ)⁻¹) := by
-    rw [Fin.sum_univ_eq_sum_range
-      (fun k : ℕ ↦ ∑ p ∈ harperScheduledPrimeBlock y (start + k),
-        Real.log (1 + (p.1 : ℝ)⁻¹)) n]
-    have h := Finset.sum_biUnion
-      (f := fun p : HarperPrimeIndex y ↦
-        Real.log (1 + (p.1 : ℝ)⁻¹))
-      (pairwiseDisjoint_harperScheduledPrimeBlock_add y start n)
-    simpa only [harperScheduledPrimeRangeFrom] using h.symm
-  calc
-    harperScheduledVaryingInverseExponent y start n u ≤ _ := hblocks
-    _ = (∑ i : Fin n,
-          ∑ p ∈ harperScheduledPrimeBlock y (start + (i : ℕ)),
-            Real.log (1 + (p.1 : ℝ)⁻¹)) +
-        2 * (∑ i : Fin n,
-          |harperScheduledOscillationMass y (start + (i : ℕ)) (2 * u i)|) +
-        17 * (∑ i : Fin n,
-          harperScheduledSquareMass y (start + (i : ℕ))) := by
-      simp only [Finset.sum_add_distrib]
-      rw [← Finset.mul_sum, ← Finset.mul_sum]
-    _ = _ := by rw [hlogs]
-
-/-- The expectation of the complete varying-height inverse product differs
-from the fair Euler first moment by one summable tail, rather than by a
-constant per block. -/
-theorem exists_harperScheduledVaryingInverseEulerProduct_tail_bound
-    (M : ℕ) :
-    ∃ c > 0, ∃ C > 0, ∃ J : ℕ,
-      ∀ start n y : ℕ, J ≤ start →
-        harperBlockEndpoint (start + n) ≤ y →
-          ∀ u : Fin n → ℝ,
-            (∀ i, 1 ≤ |u i|) → (∀ i, |u i| ≤ M) →
-              (∫ eta,
-                  harperScheduledVaryingInverseEulerProduct
-                    y start n u eta ∂harperFairCubeLaw y) ≤
-                Real.exp
-                    (2 * harperScheduledErrorTail
-                        (harperScheduledOscillationEnvelope M c C) start +
-                      17 * harperScheduledErrorTail
-                        harperScheduledSquareEnvelope start) *
-                  ∏ p ∈ harperScheduledPrimeRangeFrom y start n,
-                    (1 + (p.1 : ℝ)⁻¹) := by
-  obtain ⟨c, hc, C, hC, J, hcum⟩ :=
-    exists_harperScheduledCumulativeErrorBounds M
-  refine ⟨c, hc, C, hC, J, ?_⟩
-  intro start n y hstart hy u huLower huUpper
-  have herr := hcum start n y hstart hy u huLower huUpper
-  have hexponent :=
-    harperScheduledVaryingInverseExponent_le_log_osc_square
-      y start n u
-  have hexponentTail :
-      harperScheduledVaryingInverseExponent y start n u ≤
-        (∑ p ∈ harperScheduledPrimeRangeFrom y start n,
-          Real.log (1 + (p.1 : ℝ)⁻¹)) +
-          (2 * harperScheduledErrorTail
-              (harperScheduledOscillationEnvelope M c C) start +
-            17 * harperScheduledErrorTail
-              harperScheduledSquareEnvelope start) := by
-    calc
-      harperScheduledVaryingInverseExponent y start n u ≤
-          (∑ p ∈ harperScheduledPrimeRangeFrom y start n,
-            Real.log (1 + (p.1 : ℝ)⁻¹)) +
-          2 * (∑ i : Fin n,
-            |harperScheduledOscillationMass y
-              (start + (i : ℕ)) (2 * u i)|) +
-          17 * (∑ i : Fin n,
-            harperScheduledSquareMass y (start + (i : ℕ))) := hexponent
-      _ ≤ (∑ p ∈ harperScheduledPrimeRangeFrom y start n,
-            Real.log (1 + (p.1 : ℝ)⁻¹)) +
-          (2 * harperScheduledErrorTail
-              (harperScheduledOscillationEnvelope M c C) start +
-            17 * harperScheduledErrorTail
-              harperScheduledSquareEnvelope start) := by
-        have hosc := herr.2.1
-        have hsquare := herr.2.2
-        nlinarith
-  have hprodexp :
-      Real.exp (∑ p ∈ harperScheduledPrimeRangeFrom y start n,
-          Real.log (1 + (p.1 : ℝ)⁻¹)) =
-        ∏ p ∈ harperScheduledPrimeRangeFrom y start n,
-          (1 + (p.1 : ℝ)⁻¹) := by
-    rw [Real.exp_sum]
-    apply Finset.prod_congr rfl
-    intro p _hp
-    rw [Real.exp_log]
-    positivity
-  calc
-    (∫ eta,
-        harperScheduledVaryingInverseEulerProduct y start n u eta
-          ∂harperFairCubeLaw y) ≤
-        Real.exp (harperScheduledVaryingInverseExponent y start n u) :=
-      integral_harperScheduledVaryingInverseEulerProduct_le_exp
-        y start n u
-    _ ≤ Real.exp
-        ((∑ p ∈ harperScheduledPrimeRangeFrom y start n,
-            Real.log (1 + (p.1 : ℝ)⁻¹)) +
-          (2 * harperScheduledErrorTail
-              (harperScheduledOscillationEnvelope M c C) start +
-            17 * harperScheduledErrorTail
-              harperScheduledSquareEnvelope start)) :=
-      Real.exp_le_exp.mpr hexponentTail
-    _ = Real.exp
-          (2 * harperScheduledErrorTail
-              (harperScheduledOscillationEnvelope M c C) start +
-            17 * harperScheduledErrorTail
-              harperScheduledSquareEnvelope start) *
-        ∏ p ∈ harperScheduledPrimeRangeFrom y start n,
-          (1 + (p.1 : ℝ)⁻¹) := by
-      rw [Real.exp_add, hprodexp]
-      ring
-
-theorem tendsto_harperScheduledInverseEulerPrefactor_one
-    (M : ℕ) (c C : ℝ) :
-    Tendsto
-      (fun start : ℕ ↦
-        Real.exp
-          (2 * harperScheduledErrorTail
-              (harperScheduledOscillationEnvelope M c C) start +
-            17 * harperScheduledErrorTail
-              harperScheduledSquareEnvelope start))
-      atTop (nhds 1) := by
-  have hosc := tendsto_harperScheduledErrorTail_zero
-    (harperScheduledOscillationEnvelope M c C)
-  have hsquare := tendsto_harperScheduledErrorTail_zero
-    harperScheduledSquareEnvelope
-  have hsum : Tendsto
-      (fun start : ℕ ↦
-        2 * harperScheduledErrorTail
-            (harperScheduledOscillationEnvelope M c C) start +
-          17 * harperScheduledErrorTail
-            harperScheduledSquareEnvelope start)
-      atTop (nhds 0) := by
-    convert (tendsto_const_nhds.mul hosc).add
-      (tendsto_const_nhds.mul hsquare) using 1
-    all_goals norm_num
-  simpa using (Real.continuous_exp.tendsto 0).comp hsum
-
-/-- A literal path-length-independent constant form of the same bound. -/
-theorem exists_harperScheduledVaryingInverseEulerProduct_constant_bound
-    (M : ℕ) :
-    ∃ K ≥ 0, ∃ J : ℕ,
-      ∀ start n y : ℕ, J ≤ start →
-        harperBlockEndpoint (start + n) ≤ y →
-          ∀ u : Fin n → ℝ,
-            (∀ i, 1 ≤ |u i|) → (∀ i, |u i| ≤ M) →
-              (∫ eta,
-                  harperScheduledVaryingInverseEulerProduct
-                    y start n u eta ∂harperFairCubeLaw y) ≤
-                Real.exp K *
-                  ∏ p ∈ harperScheduledPrimeRangeFrom y start n,
-                    (1 + (p.1 : ℝ)⁻¹) := by
-  obtain ⟨c, hc, C, hC, J, htail⟩ :=
-    exists_harperScheduledVaryingInverseEulerProduct_tail_bound M
-  let K : ℝ :=
-    2 * (∑' j : ℕ, harperScheduledOscillationEnvelope M c C j) +
-      17 * (∑' j : ℕ, harperScheduledSquareEnvelope j)
-  have hK : 0 ≤ K := by
-    dsimp [K]
-    exact add_nonneg
-      (mul_nonneg (by norm_num)
-        (tsum_nonneg (harperScheduledOscillationEnvelope_nonneg M hC.le)))
-      (mul_nonneg (by norm_num)
-        (tsum_nonneg harperScheduledSquareEnvelope_nonneg))
-  refine ⟨K, hK, J, ?_⟩
-  intro start n y hstart hy u huLower huUpper
-  have hbase := htail start n y hstart hy u huLower huUpper
-  have hoscTail := harperScheduledErrorTail_le_tsum
-    (harperScheduledOscillationEnvelope_nonneg M hC.le)
-    (summable_harperScheduledOscillationEnvelope M hc hC.le) start
-  have hsquareTail := harperScheduledErrorTail_le_tsum
-    harperScheduledSquareEnvelope_nonneg
-    summable_harperScheduledSquareEnvelope start
-  have herror :
-      2 * harperScheduledErrorTail
-          (harperScheduledOscillationEnvelope M c C) start +
-        17 * harperScheduledErrorTail harperScheduledSquareEnvelope start ≤ K := by
-    dsimp [K]
-    nlinarith
-  exact hbase.trans (mul_le_mul_of_nonneg_right
-    (Real.exp_le_exp.mpr herror) (by positivity))
 
 /-! ## Dyadic central bands
 
@@ -968,7 +652,7 @@ theorem invLog_harperBlockEndpoint_succ_le_dyadic
     dsimp [a]
     positivity
   have ha1 : a ≤ 1 := by
-    simpa only [a, invLog_harperBlockEndpoint_eq, pow_zero, mul_one] using
+    simpa only [a, invLog_harperBlockEndpoint_eq, pow_zero, mul_one] using!
       invLog_harperBlockEndpoint_le_one 0
   have hq0 : 0 ≤ q := by norm_num [q]
   have hq1 : q ≤ 1 := by norm_num [q]
@@ -976,14 +660,14 @@ theorem invLog_harperBlockEndpoint_succ_le_dyadic
   obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le hshift
   have hpow : q ^ (j + 1) ≤ q ^ (d + 3) := by
     rw [hk, pow_add]
-    simpa only [mul_one] using
+    simpa only [mul_one] using!
       mul_le_mul_of_nonneg_left (pow_le_one₀ hq0 hq1) (pow_nonneg hq0 _)
   rw [invLog_harperBlockEndpoint_eq]
   change a * q ^ (j + 1) ≤ (1 / 8 : ℝ) * q ^ d
   calc
     a * q ^ (j + 1) ≤ 1 * q ^ (j + 1) :=
       mul_le_mul_of_nonneg_right ha1 (pow_nonneg hq0 _)
-    _ ≤ q ^ (d + 3) := by simpa using hpow
+    _ ≤ q ^ (d + 3) := by simpa using! hpow
     _ = (1 / 8 : ℝ) * q ^ d := by
       rw [show d + 3 = d + 3 by rfl, pow_add]
       norm_num [q]
@@ -1027,7 +711,7 @@ theorem exists_harperScheduledDyadicOscillationBounds :
       invLog (harperBlockEndpoint (j + 1)) := by
     unfold invLog
     rw [inv_eq_one_div]
-    exact (le_div_iff₀ hlogSucc).2 (by simpa using hmesh)
+    exact (le_div_iff₀ hlogSucc).2 (by simpa using! hmesh)
   have hscale := invLog_harperBlockEndpoint_succ_le_dyadic hjd
   have hdispDyadic : |u - t| ≤
       (1 / 8 : ℝ) * (1 / 2 : ℝ) ^ d := hdisp.trans hscale
@@ -1036,7 +720,7 @@ theorem exists_harperScheduledDyadicOscillationBounds :
   rw [abs_sub_comm t u] at hreverse
   have htLower' : (1 / 2 : ℝ) * (1 / 2 : ℝ) ^ d < |t| := by
     rw [pow_succ] at htLower
-    simpa [mul_comm] using htLower
+    simpa [mul_comm] using! htLower
   have huLower : (1 / 4 : ℝ) * (1 / 2 : ℝ) ^ d < |u| := by
     linarith
   have huPos : 0 < |u| := lt_of_lt_of_le (mul_pos (by norm_num) hqpos) huLower.le
@@ -1097,7 +781,7 @@ theorem exists_harperScheduledDyadicOscillationBounds :
             Real.log ((harperBlockEndpoint (j + 1) : ℝ) /
               harperBlockEndpoint j)) * ell := by
       simpa only [harperScheduledOscillationMass, delta, ell,
-        harperScheduledThetaEnvelope] using hbase
+        harperScheduledThetaEnvelope] using! hbase
     _ = (2 / |2 * u|) * ell + 2 * delta * ell +
         delta * (1 + |2 * u|) *
           (Real.log ((harperBlockEndpoint (j + 1) : ℝ) /
@@ -1205,101 +889,13 @@ theorem exists_harperScheduledDyadicCumulativeErrorBounds :
         (summable_harperScheduledDyadicOscillationEnvelope d hc hC.le)
         start n
 
-/-- Complete inverse-product estimate on the shrinking central band. -/
-theorem exists_harperScheduledDyadicVaryingInverseEulerProduct_tail_bound :
-    ∃ c > 0, ∃ C > 0, ∃ J : ℕ,
-      ∀ d start n y : ℕ, J + d ≤ start →
-        harperBlockEndpoint (start + n) ≤ y →
-          ∀ t u : Fin n → ℝ,
-            (∀ i, (1 / 2 : ℝ) ^ (d + 1) < |t i|) →
-            (∀ i, |t i| ≤ 1) →
-            (∀ i, |u i - t i| *
-              Real.log (harperBlockEndpoint
-                (start + (i : ℕ) + 1) : ℝ) ≤ 1) →
-              (∫ eta,
-                  harperScheduledVaryingInverseEulerProduct
-                    y start n u eta ∂harperFairCubeLaw y) ≤
-                Real.exp
-                    (2 * harperScheduledErrorTail
-                        (harperScheduledDyadicOscillationEnvelope d c C) start +
-                      17 * harperScheduledErrorTail
-                        harperScheduledSquareEnvelope start) *
-                  ∏ p ∈ harperScheduledPrimeRangeFrom y start n,
-                    (1 + (p.1 : ℝ)⁻¹) := by
-  obtain ⟨c₀, hc₀, C₀, hC₀, c, hc, C, hC, J, hcum⟩ :=
-    exists_harperScheduledDyadicCumulativeErrorBounds
-  refine ⟨c, hc, C, hC, J, ?_⟩
-  intro d start n y hstart hy t u htLower htUpper hmesh
-  have herr := hcum d start n y hstart hy t u htLower htUpper hmesh
-  have hexponent :=
-    harperScheduledVaryingInverseExponent_le_log_osc_square
-      y start n u
-  have hexponentTail :
-      harperScheduledVaryingInverseExponent y start n u ≤
-        (∑ p ∈ harperScheduledPrimeRangeFrom y start n,
-          Real.log (1 + (p.1 : ℝ)⁻¹)) +
-          (2 * harperScheduledErrorTail
-              (harperScheduledDyadicOscillationEnvelope d c C) start +
-            17 * harperScheduledErrorTail
-              harperScheduledSquareEnvelope start) := by
-    calc
-      harperScheduledVaryingInverseExponent y start n u ≤
-          (∑ p ∈ harperScheduledPrimeRangeFrom y start n,
-            Real.log (1 + (p.1 : ℝ)⁻¹)) +
-          2 * (∑ i : Fin n,
-            |harperScheduledOscillationMass y
-              (start + (i : ℕ)) (2 * u i)|) +
-          17 * (∑ i : Fin n,
-            harperScheduledSquareMass y (start + (i : ℕ))) := hexponent
-      _ ≤ (∑ p ∈ harperScheduledPrimeRangeFrom y start n,
-            Real.log (1 + (p.1 : ℝ)⁻¹)) +
-          (2 * harperScheduledErrorTail
-              (harperScheduledDyadicOscillationEnvelope d c C) start +
-            17 * harperScheduledErrorTail
-              harperScheduledSquareEnvelope start) := by
-        nlinarith [herr.2.1, herr.2.2]
-  have hprodexp :
-      Real.exp (∑ p ∈ harperScheduledPrimeRangeFrom y start n,
-          Real.log (1 + (p.1 : ℝ)⁻¹)) =
-        ∏ p ∈ harperScheduledPrimeRangeFrom y start n,
-          (1 + (p.1 : ℝ)⁻¹) := by
-    rw [Real.exp_sum]
-    apply Finset.prod_congr rfl
-    intro p _hp
-    rw [Real.exp_log]
-    positivity
-  calc
-    (∫ eta,
-        harperScheduledVaryingInverseEulerProduct y start n u eta
-          ∂harperFairCubeLaw y) ≤
-        Real.exp (harperScheduledVaryingInverseExponent y start n u) :=
-      integral_harperScheduledVaryingInverseEulerProduct_le_exp
-        y start n u
-    _ ≤ Real.exp
-        ((∑ p ∈ harperScheduledPrimeRangeFrom y start n,
-            Real.log (1 + (p.1 : ℝ)⁻¹)) +
-          (2 * harperScheduledErrorTail
-              (harperScheduledDyadicOscillationEnvelope d c C) start +
-            17 * harperScheduledErrorTail
-              harperScheduledSquareEnvelope start)) :=
-      Real.exp_le_exp.mpr hexponentTail
-    _ = Real.exp
-          (2 * harperScheduledErrorTail
-              (harperScheduledDyadicOscillationEnvelope d c C) start +
-            17 * harperScheduledErrorTail
-              harperScheduledSquareEnvelope start) *
-        ∏ p ∈ harperScheduledPrimeRangeFrom y start n,
-          (1 + (p.1 : ℝ)⁻¹) := by
-      rw [Real.exp_add, hprodexp]
-      ring
-
 theorem invLog_harperBlockEndpoint_le_geometric (j : ℕ) :
     invLog (harperBlockEndpoint j) ≤ (1 / 2 : ℝ) ^ j := by
   have ha : ((16 : ℝ) * Real.log 2)⁻¹ ≤ 1 := by
-    simpa only [invLog_harperBlockEndpoint_eq, pow_zero, mul_one] using
+    simpa only [invLog_harperBlockEndpoint_eq, pow_zero, mul_one] using!
       invLog_harperBlockEndpoint_le_one 0
   rw [invLog_harperBlockEndpoint_eq]
-  simpa only [one_mul] using mul_le_mul_of_nonneg_right ha
+  simpa only [one_mul] using! mul_le_mul_of_nonneg_right ha
     (show 0 ≤ (1 / 2 : ℝ) ^ j by positivity)
 
 /-- Explicit `O(2^(d-j))` form of the dyadic Abel boundary term. -/
@@ -1418,52 +1014,6 @@ theorem harperScheduledDyadicOscillationTail_le
     harperScheduledErrorTail_le_tsum
       (harperScheduledThetaEnvelope_nonneg hC) hd start
   nlinarith
-
-/-- Uniform in both the dyadic depth and the prefix length. -/
-theorem exists_harperScheduledDyadicVaryingInverseEulerProduct_constant_bound :
-    ∃ K ≥ 0, ∃ J : ℕ,
-      ∀ d start n y : ℕ, J + d ≤ start →
-        harperBlockEndpoint (start + n) ≤ y →
-          ∀ t u : Fin n → ℝ,
-            (∀ i, (1 / 2 : ℝ) ^ (d + 1) < |t i|) →
-            (∀ i, |t i| ≤ 1) →
-            (∀ i, |u i - t i| *
-              Real.log (harperBlockEndpoint
-                (start + (i : ℕ) + 1) : ℝ) ≤ 1) →
-              (∫ eta,
-                  harperScheduledVaryingInverseEulerProduct
-                    y start n u eta ∂harperFairCubeLaw y) ≤
-                Real.exp K *
-                  ∏ p ∈ harperScheduledPrimeRangeFrom y start n,
-                    (1 + (p.1 : ℝ)⁻¹) := by
-  obtain ⟨c, hc, C, hC, J, htail⟩ :=
-    exists_harperScheduledDyadicVaryingInverseEulerProduct_tail_bound
-  let K : ℝ :=
-    2 * (8 + 7 * (∑' j : ℕ, harperScheduledThetaEnvelope c C j)) +
-      17 * (∑' j : ℕ, harperScheduledSquareEnvelope j)
-  have hK : 0 ≤ K := by
-    dsimp [K]
-    have hthetaT : 0 ≤ ∑' j : ℕ, harperScheduledThetaEnvelope c C j :=
-      tsum_nonneg (harperScheduledThetaEnvelope_nonneg hC.le)
-    have hsquareT : 0 ≤ ∑' j : ℕ, harperScheduledSquareEnvelope j :=
-      tsum_nonneg harperScheduledSquareEnvelope_nonneg
-    nlinarith
-  refine ⟨K, hK, J, ?_⟩
-  intro d start n y hstart hy t u htLower htUpper hmesh
-  have hbase := htail d start n y hstart hy t u htLower htUpper hmesh
-  have hds : d ≤ start := by omega
-  have hoscTail := harperScheduledDyadicOscillationTail_le hc hC.le hds
-  have hsquareTail := harperScheduledErrorTail_le_tsum
-    harperScheduledSquareEnvelope_nonneg
-    summable_harperScheduledSquareEnvelope start
-  have herror :
-      2 * harperScheduledErrorTail
-          (harperScheduledDyadicOscillationEnvelope d c C) start +
-        17 * harperScheduledErrorTail harperScheduledSquareEnvelope start ≤ K := by
-    dsimp [K]
-    nlinarith
-  exact hbase.trans (mul_le_mul_of_nonneg_right
-    (Real.exp_le_exp.mpr herror) (by positivity))
 
 end Problem520
 end Erdos

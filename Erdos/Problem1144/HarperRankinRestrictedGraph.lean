@@ -1,4 +1,11 @@
-import Erdos.Problem1144.HarperRankinNormalizer
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperRankinNormalizer
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal
@@ -55,7 +62,7 @@ theorem measurableSet_harperRankinLogBallotHeightSection
     simp only [harperRankinLogBallotHeightSection,
       harperRankinLogBallotCubeEvent,
       Problem520.mem_harperPartialSumBarrierSet,
-      Set.mem_setOf_eq, Set.mem_iInter, Set.mem_preimage]]
+      Set.mem_ofPred_eq, Set.mem_iInter, Set.mem_preimage]]
   exact MeasurableSet.iInter fun k ↦
     (measurableSet_le measurable_const
       (continuous_harperRankinLogBallotPartialSum
@@ -150,7 +157,7 @@ theorem harperRankinEulerDensity_le_uniformBound
     harperRankinEulerDensity y a omega t ≤
       harperRankinEulerDensityUniformBound y a := by
   unfold harperRankinEulerDensity harperRankinEulerDensityUniformBound
-  exact Finset.prod_le_prod
+  exact Finset.prod_le_prod₀
     (fun p hp ↦ harperRankinEulerFactor_nonneg omega p a t)
     (fun p hp ↦ harperRankinEulerFactor_le_uniform omega p a t)
 
@@ -216,7 +223,7 @@ private theorem integrable_harperRankinGraphDensity_prod
   let nu : Measure ℝ := volume.restrict harperLowerVerticalBand
   have hfinite : volume harperLowerVerticalBand ≠ ∞ := by
     simp [harperLowerVerticalBand, Real.volume_Icc]
-  letI : IsFiniteMeasure nu := isFiniteMeasure_restrict.2 hfinite
+  let : IsFiniteMeasure nu := isFiniteMeasure_restrict.2 hfinite
   let F : ℝ × Problem520.Omega → ℝ := fun w ↦
     G.indicator (fun z : ℝ × Problem520.Omega ↦
       harperRankinEulerDensity y a z.2 z.1) w
@@ -240,10 +247,10 @@ theorem integrable_harperRankinRestrictedGraphEnergy
     G.indicator (fun z : ℝ × Problem520.Omega ↦
       harperRankinEulerDensity y a z.2 z.1) w
   have hF : Integrable F (nu.prod Problem520.μ) := by
-    simpa only [nu, F] using
+    simpa only [nu, F] using!
       integrable_harperRankinGraphDensity_prod y a hG
   have hinner := hF.integral_prod_right
-  simpa only [harperRankinRestrictedGraphEnergy, nu, F] using
+  simpa only [harperRankinRestrictedGraphEnergy, nu, F] using!
     (hinner.const_mul (4 / 5 : ℝ)).div_const (Real.log (y : ℝ))
 
 /-- The restricted shifted graph energy is pointwise below the shifted
@@ -258,7 +265,7 @@ theorem harperRankinRestrictedGraphEnergy_le_shiftedNormalized
     G.indicator (fun w : ℝ × Problem520.Omega ↦
       harperRankinEulerDensity y a w.2 w.1) (t, omega)
   have hrestricted : IntegrableOn restricted harperLowerVerticalBand := by
-    simpa only [restricted] using
+    simpa only [restricted] using!
       integrableOn_harperRankinRestrictedGraphDensity y a hG omega
   have hbase : IntegrableOn
       (fun t ↦ harperRankinEulerDensity y a omega t)
@@ -308,7 +315,7 @@ theorem integral_harperRankinRestrictedGraphEnergy_eq_tiltedProbabilities
     G.indicator (fun z : ℝ × Problem520.Omega ↦
       harperRankinEulerDensity y a z.2 z.1) w
   have hF : Integrable F (nu.prod Problem520.μ) := by
-    simpa only [nu, F] using
+    simpa only [nu, F] using!
       integrable_harperRankinGraphDensity_prod y a hG
   have hswap :
       (∫ omega, ∫ t, F (t, omega) ∂nu ∂Problem520.μ) =
@@ -377,7 +384,7 @@ theorem integrableOn_harperRankinTiltedCubeLaw_real_of_graph
     G.indicator (fun z : ℝ × Problem520.Omega ↦
       harperRankinEulerDensity y a z.2 z.1) w
   have hF : Integrable F (nu.prod Problem520.μ) := by
-    simpa only [nu, F] using
+    simpa only [nu, F] using!
       integrable_harperRankinGraphDensity_prod y a hG
   have hinner (t : ℝ) :
       (∫ omega, F (t, omega) ∂Problem520.μ) =
@@ -419,168 +426,9 @@ theorem integrableOn_harperRankinTiltedCubeLaw_real_of_graph
     exact hF.integral_prod_left
   have hdiv := hmul.div_const (harperRankinPrimeEnergyNormalizer y a)
   simpa only [nu, mul_div_cancel_left₀ _
-    (harperRankinPrimeEnergyNormalizer_pos y a).ne'] using hdiv
-
-/-- One-height ballot probabilities on the fixed band give the full shifted
-restricted-energy first moment. -/
-theorem integral_harperRankinRestrictedGraphEnergy_lower_of_tiltedProbabilities
-    {V : ℝ} (hV : 0 ≤ V) {y : ℕ} (hy : 4 ≤ y)
-    {G : Set (ℝ × Problem520.Omega)} (hG : MeasurableSet G)
-    (A : ℝ → Set (Problem520.HarperPrimeCube y))
-    (hsection : ∀ t omega,
-      (t, omega) ∈ G ↔ Problem520.harperPrimeRestriction y omega ∈ A t)
-    {delta K : ℝ} (hdelta : 0 ≤ delta) (hK : 0 ≤ K)
-    (hprob : ∀ t ∈ harperLowerVerticalBand,
-      delta * K ≤
-        (harperRankinTiltedCubeLaw y
-          (4 * V / Real.log (y : ℝ)) t).real (A t)) :
-    ((2 / 15 : ℝ) *
-        ((1 / 2 : ℝ) *
-          Real.exp (-8 * V *
-            (1 + (Real.log 4 + 4) / Real.log 4))) * delta) * K ≤
-      ∫ omega,
-        harperRankinRestrictedGraphEnergy y
-          (4 * V / Real.log (y : ℝ)) G omega ∂Problem520.μ := by
-  let a : ℝ := 4 * V / Real.log (y : ℝ)
-  let cV : ℝ := (1 / 2 : ℝ) *
-    Real.exp (-8 * V * (1 + (Real.log 4 + 4) / Real.log 4))
-  have hlog : 0 < Real.log (y : ℝ) :=
-    Real.log_pos (by exact_mod_cast (show 1 < y by omega))
-  have hnormalizer : cV ≤
-      harperRankinPrimeEnergyNormalizer y a / Real.log (y : ℝ) := by
-    rw [le_div_iff₀ hlog]
-    simpa only [cV, a] using exp_rankinNormalizerConstant_mul_log_le hV hy
-  have hprobInt := integrableOn_harperRankinTiltedCubeLaw_real_of_graph
-    a hG A hsection
-  have hconstInt : IntegrableOn (fun _t : ℝ ↦ delta * K)
-      harperLowerVerticalBand := integrableOn_const (by
-    simp [harperLowerVerticalBand, Real.volume_Icc])
-  have hintegral : (delta * K) / 6 ≤
-      ∫ t in harperLowerVerticalBand,
-        (harperRankinTiltedCubeLaw y a t).real (A t) := by
-    have hmono := setIntegral_mono_on hconstInt hprobInt
-      measurableSet_harperLowerVerticalBand (by
-        intro t ht
-        simpa only [a] using hprob t ht)
-    calc
-      (delta * K) / 6 =
-          ∫ _t in harperLowerVerticalBand, delta * K := by
-        norm_num [harperLowerVerticalBand, Real.volume_Icc] <;> ring
-      _ ≤ _ := hmono
-  rw [integral_harperRankinRestrictedGraphEnergy_eq_tiltedProbabilities
-    a hG A hsection]
-  have hcV : 0 ≤ cV := by dsimp only [cV]; positivity
-  have hprobNonneg : 0 ≤ (delta * K) / 6 := by positivity
-  have hnormalizerNonneg :
-      0 ≤ harperRankinPrimeEnergyNormalizer y a / Real.log (y : ℝ) :=
-    hcV.trans hnormalizer
-  calc
-    ((2 / 15 : ℝ) * cV * delta) * K =
-        (4 / 5 : ℝ) * cV * ((delta * K) / 6) := by ring
-    _ ≤ (4 / 5 : ℝ) *
-          (harperRankinPrimeEnergyNormalizer y a / Real.log (y : ℝ)) *
-            ((delta * K) / 6) := by
-      exact mul_le_mul_of_nonneg_right
-        (mul_le_mul_of_nonneg_left hnormalizer (by norm_num)) hprobNonneg
-    _ ≤ (4 / 5 : ℝ) *
-          (harperRankinPrimeEnergyNormalizer y a / Real.log (y : ℝ)) *
-            ∫ t in harperLowerVerticalBand,
-              (harperRankinTiltedCubeLaw y a t).real (A t) := by
-      exact mul_le_mul_of_nonneg_left hintegral
-        (mul_nonneg (by norm_num) hnormalizerNonneg)
+    (harperRankinPrimeEnergyNormalizer_pos y a).ne'] using! hdiv
 
 /-! ## Concrete one-height certificate -/
-
-/-- The Rankin logarithmic ballot graph has a first moment of the critical
-order and is pointwise dominated by the shifted coefficient energy.  Thus
-the one-height half of the shifted certificate is completely unconditional. -/
-theorem exists_harperRankinLogBallotRestrictedGraph_firstMoment
-    (V : ℝ) (hV : 0 ≤ V) :
-    ∃ c : ℝ, 0 < c ∧ ∃ Y : ℕ, ∀ y : ℕ, Y ≤ y → 4 ≤ y →
-      let a : ℝ := 4 * V / Real.log (y : ℝ)
-      ∃ G : Set (ℝ × Problem520.Omega), MeasurableSet G ∧
-        (∀ omega,
-          harperRankinRestrictedGraphEnergy y a G omega ≤
-            harperSquarefreeShiftedNormalizedEnergy y a omega) ∧
-        Integrable (harperRankinRestrictedGraphEnergy y a G) Problem520.μ ∧
-        c * harperInitialCriticalScale y ≤
-          ∫ omega, harperRankinRestrictedGraphEnergy y a G omega
-            ∂Problem520.μ := by
-  obtain ⟨delta, hdelta, gap, J, hone⟩ :=
-    exists_gap_harperRankinLogBallotFixedStart_cube_ge_criticalScale V hV
-  obtain ⟨Ylog, hYlog⟩ := exists_nat_gt (Real.exp (4 * V))
-  let Yroom : ℕ := Problem520.harperBlockEndpoint (J + gap + 1)
-  let Y : ℕ := max 4 (max Ylog Yroom)
-  let cV : ℝ := (1 / 2 : ℝ) *
-    Real.exp (-8 * V * (1 + (Real.log 4 + 4) / Real.log 4))
-  let c : ℝ := (2 / 15 : ℝ) * cV * delta
-  have hcV : 0 < cV := by dsimp only [cV]; positivity
-  refine ⟨c, by dsimp only [c]; positivity, Y, ?_⟩
-  intro y hyY hy4
-  have hyLog : Ylog ≤ y :=
-    (le_max_left Ylog Yroom).trans
-      ((le_max_right 4 (max Ylog Yroom)).trans hyY)
-  have hyRoom : Yroom ≤ y :=
-    (le_max_right Ylog Yroom).trans
-      ((le_max_right 4 (max Ylog Yroom)).trans hyY)
-  let a : ℝ := 4 * V / Real.log (y : ℝ)
-  have hlog : 0 < Real.log (y : ℝ) :=
-    Real.log_pos (by exact_mod_cast (show 1 < y by omega))
-  have ha : 0 ≤ a := by dsimp only [a]; positivity
-  have hexpY : Real.exp (4 * V) < (y : ℝ) := by
-    exact hYlog.trans_le (by exact_mod_cast hyLog)
-  have hfourVlog : 4 * V < Real.log (y : ℝ) := by
-    rw [← Real.exp_lt_exp]
-    simpa only [Real.exp_log (by positivity : (0 : ℝ) < y)] using hexpY
-  have ha1 : a ≤ 1 := by
-    dsimp only [a]
-    exact (div_le_one hlog).2 hfourVlog.le
-  have hroom : J + gap + 5 ≤ Problem520.harperAvailableLogScale y := by
-    have hendpoint : Problem520.harperBlockEndpoint (J + gap + 1) ≤ y :=
-      hyRoom
-    have h := Problem520.add_four_le_harperAvailableLogScale_of_blockEndpoint_le
-      hendpoint
-    omega
-  let n : ℕ := Problem520.harperEconomicalPathLength y J gap
-  have hn : 0 < n := by
-    dsimp only [n]
-    exact Problem520.harperEconomicalPathLength_pos hroom
-  have hyne : y ≠ 0 := by omega
-  have hfit : Problem520.harperEconomicalStart J gap + 4 ≤
-      Problem520.harperAvailableLogScale y := by
-    simp only [Problem520.harperEconomicalStart]
-    omega
-  have hendpoint : Problem520.harperBlockEndpoint (J + n + gap) ≤ y := by
-    have h := Problem520.harperBlockEndpoint_economicalStart_add_le
-      hyne hfit (m := n) le_rfl
-    simpa only [Problem520.harperEconomicalStart, Nat.add_assoc,
-      Nat.add_comm, Nat.add_left_comm] using h
-  let G : Set (ℝ × Problem520.Omega) :=
-    harperRankinLogBallotGraph y J n a
-  let A : ℝ → Set (Problem520.HarperPrimeCube y) := fun t ↦
-    harperRankinLogBallotCubeEvent y J n a t
-  have hG : MeasurableSet G := by
-    simpa only [G] using measurableSet_harperRankinLogBallotGraph y J n a
-  have hprob : ∀ t ∈ harperLowerVerticalBand,
-      delta * harperInitialCriticalScale y ≤
-        (harperRankinTiltedCubeLaw y a t).real (A t) := by
-    intro t ht
-    simpa only [a, A] using
-      hone J le_rfl n y hn hy4 hendpoint t ht
-  refine ⟨G, hG, ?_, ?_, ?_⟩
-  · intro omega
-    exact harperRankinRestrictedGraphEnergy_le_shiftedNormalized
-      (by omega) ha ha1 hG omega
-  · exact integrable_harperRankinRestrictedGraphEnergy a hG
-  · simpa only [c, cV, a] using
-      integral_harperRankinRestrictedGraphEnergy_lower_of_tiltedProbabilities
-        hV hy4 hG A (fun t omega ↦ Iff.rfl) hdelta.le
-          (harperInitialCriticalScale_pos hy4).le hprob
-
-#print axioms Erdos.Problem1144.measurableSet_harperRankinLogBallotGraph
-#print axioms Erdos.Problem1144.harperRankinRestrictedGraphEnergy_le_shiftedNormalized
-#print axioms Erdos.Problem1144.integral_harperRankinRestrictedGraphEnergy_eq_tiltedProbabilities
-#print axioms Erdos.Problem1144.exists_harperRankinLogBallotRestrictedGraph_firstMoment
 
 end
 

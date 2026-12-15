@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceRetainedDeletion
-import Erdos.Problem1144.HarperCandidateCovarianceDeletionScheduleGeometry
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceRetainedDeletion
+public import Erdos.Problem1144.HarperCandidateCovarianceDeletionScheduleGeometry
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped Topology
@@ -8,7 +13,7 @@ namespace Erdos.Problem1144
 noncomputable section
 
 private theorem prefactor_bounds {C x r L θ : ℝ}
-    (hC : 0 ≤ C) (hx : 0 ≤ x) (hr : 0 ≤ r) (hL : 0 ≤ L) (hθ : 1 ≤ θ)
+    (hC : 0 ≤ C) (_hx : 0 ≤ x) (hr : 0 ≤ r) (hL : 0 ≤ L) (hθ : 1 ≤ θ)
     (hxb : x ≤ L * θ) (hrb : r ≤ L * θ) :
     candidateEulerDeletionPrefactor C x r ≤
       (Real.exp 2 * 524288 * (L + 2 * C + 6) ^ 4) * θ ^ 4 ∧
@@ -43,7 +48,7 @@ theorem candidate_midpoint_deletion_ratio_le {N : ℕ} (hN : 12 ≤ N) :
   have ha0 : (0 : ℝ) < a := by exact_mod_cast ha
   have hsq := Real.sq_sqrt ha0.le
   have hs : Real.sqrt (N : ℝ) ≤ 4 * Real.sqrt (a : ℝ) := by
-    simpa only [Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 16), show Real.sqrt (16 : ℝ) = 4 by norm_num] using
+    simpa only [Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 16), show Real.sqrt (16 : ℝ) = 4 by norm_num] using!
       Real.sqrt_le_sqrt hna
   have hm := mul_le_mul_of_nonneg_left hna (Real.sqrt_nonneg (a : ℝ))
   change 2 * Real.sqrt (N : ℝ) / (Real.sqrt (a : ℝ)) ^ 3 ≤ 128 / (N : ℝ)

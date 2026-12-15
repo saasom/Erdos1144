@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateGaussianSlepianInterpolation
-import Mathlib.Algebra.BigOperators.Pi
+module
+
+public import Erdos.Problem1144.HarperCandidateGaussianSlepianInterpolation
+public import Mathlib.Algebra.BigOperators.Pi
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory
 open scoped BigOperators
@@ -15,8 +20,8 @@ theorem candidate_bilinear_coordinate_expansion {m : ℕ}
     H v w = ∑ i, ∑ j, v i * w j * H (Pi.single i 1) (Pi.single j 1) := by
   classical
   conv_lhs => rw [pi_eq_sum_univ' v, pi_eq_sum_univ' w]
-  simp only [map_sum, map_smul, ContinuousLinearMap.sum_apply,
-    ContinuousLinearMap.smul_apply, smul_eq_mul, Finset.mul_sum]
+  simp only [map_sum, map_smul, sum_apply,
+    smul_apply, smul_eq_mul, Finset.mul_sum]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro i _

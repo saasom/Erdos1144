@@ -1,4 +1,11 @@
-import Erdos.Problem1144.HarperTerminalComplementCorrelation
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperTerminalComplementCorrelation
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal
@@ -42,7 +49,7 @@ theorem measureReal_restrict_prod_harperNearDiagonalStrip_le
       Prod.mk t ⁻¹' strip = Set.Icc (t - delta) (t + delta) := by
     ext s
     simp only [strip, harperNearDiagonalStrip, Set.mem_preimage,
-      Set.mem_setOf_eq, Set.mem_Icc, abs_le]
+      Set.mem_ofPred_eq, Set.mem_Icc, abs_le]
     constructor
     · rintro ⟨l, r⟩
       constructor <;> linarith
@@ -83,7 +90,7 @@ theorem measureReal_restrict_prod_harperNearDiagonalStrip_le
   have hreal := ENNReal.toReal_le_toReal hleftFinite hrightFinite |>.mpr hmeasure
   rw [ENNReal.toReal_mul,
     ENNReal.toReal_ofReal (mul_nonneg (by norm_num) hdelta)] at hreal
-  simpa only [Measure.real, nu, strip] using hreal
+  simpa only [Measure.real, nu, strip] using! hreal
 
 /-- The concrete reciprocal-frequency strip for a path of length `n`. -/
 def harperTerminalNearDiagonalStrip (n : Nat) : Set (Real × Real) :=
@@ -145,7 +152,7 @@ theorem integral_harperTerminalNearDiagonalStrip_le_of_bound
   let M : Real := C * (2 : Real) ^ n * (n : Real)⁻¹
   have hbandFinite : volume harperLowerVerticalBand ≠ ∞ := by
     simp [harperLowerVerticalBand, Real.volume_Icc]
-  letI : IsFiniteMeasure nu := isFiniteMeasure_restrict.2 hbandFinite
+  let : IsFiniteMeasure nu := isFiniteMeasure_restrict.2 hbandFinite
   have hband : ∀ᵐ ts ∂mu,
       ts ∈ harperLowerVerticalBand ×ˢ harperLowerVerticalBand := by
     rw [Measure.ae_prod_mem_iff_ae_ae_mem
@@ -166,7 +173,7 @@ theorem integral_harperTerminalNearDiagonalStrip_le_of_bound
     exact hfBound ts hts.1 hts.2
   have hstripMeasure :
       mu.real strip ≤ (1 / 3 : Real) * (((2 : Real) ^ n)⁻¹) := by
-    simpa only [mu, nu, strip] using
+    simpa only [mu, nu, strip] using!
       measureReal_harperTerminalNearDiagonalStrip_le n
   have hM : 0 ≤ M := by
     dsimp only [M]
@@ -190,102 +197,6 @@ theorem integral_harperTerminalNearDiagonalStrip_le_of_bound
             field_simp]
       ring
 
-/-- On the canonical guarded schedule, the complete terminal-capped
-two-height integrand contributes only `O(1 / n)` on the reciprocal-frequency
-diagonal strip.  This is the exact cancellation
-
-`(2^n / n) * 2^-n = 1 / n`.
--/
-theorem exists_harperTerminalGuarded_nearDiagonal_integral_le :
-    ∃ C > 0, ∃ J : Nat, ∀ n : Nat, 0 < n →
-      let start := harperTerminalGuardStart J n
-      let y := Problem520.harperBlockEndpoint (start + n)
-      (∫ ts in harperTerminalNearDiagonalStrip n,
-          harperTwoHeightCorrelation y ts.1 ts.2 *
-            (harperTwoHeightCubeLaw y ts.1 ts.2).real
-              (harperTerminalCappedCentralLowerBallotCubeEvent
-                    y start n ts.1 ∩
-                harperTerminalCappedCentralLowerBallotCubeEvent
-                    y start n ts.2)
-        ∂( volume.restrict harperLowerVerticalBand).prod
-          (volume.restrict harperLowerVerticalBand)) ≤
-        C * (n : Real)⁻¹ := by
-  obtain ⟨C₀, hC₀, J, hupper⟩ :=
-    exists_harperTerminalGuarded_twoHeight_upper
-  refine ⟨C₀ / 3, div_pos hC₀ (by norm_num), J, ?_⟩
-  intro n hn
-  dsimp only
-  let start := harperTerminalGuardStart J n
-  let y := Problem520.harperBlockEndpoint (start + n)
-  let nu : Measure Real := volume.restrict harperLowerVerticalBand
-  let mu : Measure (Real × Real) := nu.prod nu
-  let strip := harperTerminalNearDiagonalStrip n
-  let f : Real × Real → Real := fun ts ↦
-    harperTwoHeightCorrelation y ts.1 ts.2 *
-      (harperTwoHeightCubeLaw y ts.1 ts.2).real
-        (harperTerminalCappedCentralLowerBallotCubeEvent y start n ts.1 ∩
-          harperTerminalCappedCentralLowerBallotCubeEvent y start n ts.2)
-  let M : Real := C₀ * (2 : Real) ^ n * (n : Real)⁻¹
-  have hbandFinite : volume harperLowerVerticalBand ≠ ∞ := by
-    simp [harperLowerVerticalBand, Real.volume_Icc]
-  letI : IsFiniteMeasure nu := isFiniteMeasure_restrict.2 hbandFinite
-  have hband : ∀ᵐ ts ∂mu,
-      ts ∈ harperLowerVerticalBand ×ˢ harperLowerVerticalBand := by
-    rw [Measure.ae_prod_mem_iff_ae_ae_mem
-      (measurableSet_harperLowerVerticalBand.prod
-        measurableSet_harperLowerVerticalBand)]
-    filter_upwards [ae_restrict_mem measurableSet_harperLowerVerticalBand]
-      with t ht
-    filter_upwards [ae_restrict_mem measurableSet_harperLowerVerticalBand]
-      with s hs
-    exact ⟨ht, hs⟩
-  have hfNonneg (ts : Real × Real) : 0 ≤ f ts := by
-    exact mul_nonneg (harperTwoHeightCorrelation_pos y ts.1 ts.2).le
-      measureReal_nonneg
-  have hfBound (ts : Real × Real)
-      (ht : ts.1 ∈ harperLowerVerticalBand)
-      (hs : ts.2 ∈ harperLowerVerticalBand) :
-      f ts ≤ M := by
-    simpa only [f, M, start, y] using
-      hupper n hn ts.1 ht ts.2 hs
-  have hstripFinite : mu strip < ∞ := measure_lt_top mu strip
-  have hnorm :
-      ‖∫ ts in strip, f ts ∂mu‖ ≤ M * mu.real strip := by
-    apply norm_setIntegral_le_of_norm_le_const_ae' hstripFinite
-    filter_upwards [hband] with ts hts
-    intro _hstrip
-    rw [Real.norm_eq_abs, abs_of_nonneg (hfNonneg ts)]
-    exact hfBound ts hts.1 hts.2
-  have hstripMeasure :
-      mu.real strip ≤ (1 / 3 : Real) * (((2 : Real) ^ n)⁻¹) := by
-    simpa only [mu, nu, strip] using
-      measureReal_harperTerminalNearDiagonalStrip_le n
-  have hM : 0 ≤ M := by
-    dsimp only [M]
-    positivity
-  change (∫ ts in strip, f ts ∂mu) ≤ (C₀ / 3) * (n : Real)⁻¹
-  calc
-    (∫ ts in strip, f ts ∂mu) ≤
-        ‖∫ ts in strip, f ts ∂mu‖ := by
-      rw [Real.norm_eq_abs]
-      exact le_abs_self _
-    _ ≤ M * mu.real strip := hnorm
-    _ ≤ M * ((1 / 3 : Real) * (((2 : Real) ^ n)⁻¹)) :=
-      mul_le_mul_of_nonneg_left hstripMeasure hM
-    _ = (C₀ / 3) * (n : Real)⁻¹ := by
-      dsimp only [M]
-      have hpow : (2 : Real) ^ n ≠ 0 := by positivity
-      rw [mul_assoc C₀, mul_assoc C₀,
-        show (2 : Real) ^ n * (n : Real)⁻¹ *
-            ((1 / 3 : Real) * ((2 : Real) ^ n)⁻¹) =
-          (1 / 3 : Real) * (n : Real)⁻¹ by
-            field_simp]
-      ring
-
 end
 end Problem1144
 end Erdos
-
-#print axioms Erdos.Problem1144.measureReal_harperTerminalNearDiagonalStrip_le
-#print axioms Erdos.Problem1144.integral_harperTerminalNearDiagonalStrip_le_of_bound
-#print axioms Erdos.Problem1144.exists_harperTerminalGuarded_nearDiagonal_integral_le

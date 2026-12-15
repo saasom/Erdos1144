@@ -1,7 +1,14 @@
-import Erdos.Problem1144.HarperCandidateCovariance
-import Erdos.Problem1144.HarperCoefficientScaleEnergy
-import Erdos.Problem1144.HarperCandidateSpectralConvolution
-import Mathlib.MeasureTheory.Function.JacobianOneDim
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateCovariance
+public import Erdos.Problem1144.HarperCoefficientScaleEnergy
+public import Erdos.Problem1144.HarperCandidateSpectralConvolution
+public import Mathlib.MeasureTheory.Function.JacobianOneDim
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 
@@ -27,7 +34,7 @@ theorem candidate_white_variance_ge_common_prefix
     have h := ((intervalIntegrable_iff_integrableOn_Ioc_of_le hB).mpr hprefix).comp_sub_left
       (u i)
     have h' : IntervalIntegrable (fun v => a (u i - v) ^ 2) volume
-        (u i - B) (u i) := by simpa only [sub_zero] using h.symm
+        (u i - B) (u i) := by simpa only [sub_zero] using! h.symm
     exact (intervalIntegrable_iff_integrableOn_Ioc_of_le hB').mp h'
   have hchange : (∫ v in Ioc (u i - B) (u i), a (u i - v) ^ 2) =
       ∫ s in Ioc 0 B, a s ^ 2 := by
@@ -44,13 +51,13 @@ theorem candidate_white_variance_ge_common_prefix
       filter_upwards [ae_restrict_mem measurableSet_Ioc] with v hv
       have hv0 : 0 < v := hV.trans_le (hs hv)
       have hrec := one_div_le_one_div_of_le hv0 hv.2
-      simpa only [pow_two, mul_assoc] using
+      simpa only [pow_two, mul_assoc] using!
         mul_le_mul_of_nonneg_right hrec (sq_nonneg (a (u i - v)))
     _ ≤ candidateWhiteCovariance a u V i i := by
       apply setIntegral_mono_set hwhite
       · filter_upwards [ae_restrict_mem measurableSet_Ici] with v hv
         have hv0 : 0 ≤ v := hV.le.trans hv
-        simpa only [pow_two, mul_assoc] using
+        simpa only [pow_two, mul_assoc] using!
           mul_nonneg (one_div_nonneg.mpr hv0) (sq_nonneg (a (u i - v)))
       · exact Filter.Eventually.of_forall fun v hv => hs hv
 
@@ -79,7 +86,7 @@ theorem candidate_gSquarefree_eq_problem520 (omega : Omega) (n : ℕ) :
       intro p hp
       have hpf := Nat.mem_primeFactors.mp hp
       rw [Nat.factorization_eq_one_of_squarefree hn hpf.1 hpf.2.1]
-    simp only [gSquarefree, Problem520.f, if_pos hn, f, hker]
+    simp only [gSquarefree, Problem520.f, ite_eq_left hn, f, hker]
     rfl
   · simp [gSquarefree, Problem520.f, hn]
 
@@ -111,8 +118,8 @@ private theorem candidate_exp_image_log_prefix {y : ℕ} (hy : 1 ≤ y) :
   constructor
   · rintro ⟨t, ht, rfl⟩
     constructor
-    · simpa only [Real.exp_zero] using Real.exp_lt_exp.mpr ht.1
-    · simpa only [Real.exp_log hy0] using Real.exp_le_exp.mpr ht.2
+    · simpa only [Real.exp_zero] using! Real.exp_lt_exp.mpr ht.1
+    · simpa only [Real.exp_log hy0] using! Real.exp_le_exp.mpr ht.2
   · intro hz
     have hz0 : 0 < z := lt_trans zero_lt_one hz.1
     exact ⟨Real.log z, ⟨Real.log_pos hz.1, Real.log_le_log hz0 hz.2⟩,
@@ -125,13 +132,13 @@ private theorem candidate_squarefree_log_sq_change
       harperCandidateSquarefreeLogProcess omega t ^ 2 := by
   have hy0 : (0 : ℝ) < y := by exact_mod_cast lt_of_lt_of_le Nat.zero_lt_one hy
   have he : Real.exp t ≤ (y : ℝ) := by
-    simpa only [Real.exp_log hy0] using Real.exp_le_exp.mpr ht.2
+    simpa only [Real.exp_log hy0] using! Real.exp_le_exp.mpr ht.2
   rw [ΨReal_eq_squarefreePartialSum_of_le omega he]
   have hsq : Real.exp (t / 2) ^ 2 = Real.exp t := by
     rw [pow_two, ← Real.exp_add]
     congr 1
     ring
-  simp only [candidate_squarefree_log_eq_partialSum, if_pos ht.1.le,
+  simp only [candidate_squarefree_log_eq_partialSum, ite_eq_left ht.1.le,
     abs_of_pos (Real.exp_pos t),
     smul_eq_mul, sq_abs, div_pow, hsq]
   field_simp
@@ -179,7 +186,7 @@ theorem candidate_squarefree_log_abs_le_exp_half
         by_cases hn : Squarefree n <;> simp [gSquarefree, hn]
       _ = N := by simp
   by_cases ht : 0 ≤ t
-  · rw [harperCandidateSquarefreeLogProcess, if_pos ht, abs_div,
+  · rw [harperCandidateSquarefreeLogProcess, ite_eq_left ht, abs_div,
       abs_of_pos (Real.exp_pos _)]
     calc
       _ ≤ (⌊Real.exp t⌋₊ : ℝ) / Real.exp (t / 2) :=
@@ -188,7 +195,7 @@ theorem candidate_squarefree_log_abs_le_exp_half
         div_le_div_of_nonneg_right (Nat.floor_le (Real.exp_pos _).le) (Real.exp_pos _).le
       _ = Real.exp (t / 2) := by rw [← Real.exp_sub]; congr 1; ring
       _ ≤ Real.exp (b / 2) := Real.exp_le_exp.mpr (by linarith)
-  · simpa [harperCandidateSquarefreeLogProcess, ht] using (Real.exp_pos (b / 2)).le
+  · simpa [harperCandidateSquarefreeLogProcess, ht] using! (Real.exp_pos (b / 2)).le
 
 /-- Every literal squarefree white-noise variance exists; the integrand has
 bounded compact support above its positive prime cutoff. -/

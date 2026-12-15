@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperCandidateEnergyFlip
-import Erdos.Problem1144.HarperCandidateEnvelope
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyFlip
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped BigOperators ENNReal
@@ -40,20 +44,20 @@ theorem candidate_sum_cylinder_inter_measureReal
   change (∑ ξ : s → Bool, (mu.restrict E).real (candidateCylinder s ξ)) =
     (mu.restrict E).real univ at h
   simpa only [measureReal_restrict_apply (measurableSet_candidateCylinder s _),
-    measureReal_restrict_apply MeasurableSet.univ, univ_inter] using h
+    measureReal_restrict_apply MeasurableSet.univ, univ_inter] using! h
 
 /-- A positive-probability lower bound for the actual prefix energy survives
 every fixed cylinder with the same probability. Only the deterministic floor
-is reduced, by the explicit finite-coordinate factor `49^|s|`. -/
+is reduced, by the explicit finite-coordinate factor `candidateFlipLoss s`. -/
 theorem candidate_squarefree_prefix_energy_cylinder_probability_ge
     (s : Finset ℕ) (η : s → Bool) {y : ℕ} (hy : 1 ≤ y) (A : ℝ) :
     mu.real {ω | A ≤ harperSquarefreeCoefficientPrefixEnergy y ω} ≤
       (candidateCylinderLaw s η).real
-        {ω | A / (49 : ℝ) ^ s.card ≤ harperSquarefreeCoefficientPrefixEnergy y ω} := by
+        {ω | A / candidateFlipLoss s ≤ harperSquarefreeCoefficientPrefixEnergy y ω} := by
   classical
   let E : Set Omega := {ω | A ≤ harperSquarefreeCoefficientPrefixEnergy y ω}
   let F : Set Omega :=
-    {ω | A / (49 : ℝ) ^ s.card ≤ harperSquarefreeCoefficientPrefixEnergy y ω}
+    {ω | A / candidateFlipLoss s ≤ harperSquarefreeCoefficientPrefixEnergy y ω}
   have hF : MeasurableSet F :=
     measurableSet_le measurable_const (measurable_harperSquarefreeCoefficientPrefixEnergy y)
   have hmass (ξ : s → Bool) : mu.real (candidateCylinder s ξ ∩ E) ≤
@@ -63,13 +67,12 @@ theorem candidate_squarefree_prefix_energy_cylinder_probability_ge
         freshSignFlip d ⁻¹' (candidateCylinder s η ∩ F) := by
       intro ω hω
       refine ⟨candidateAssignmentFlip_mem_cylinder s ξ η hω.1, ?_⟩
-      apply (div_le_iff₀ (by positivity : (0 : ℝ) < (49 : ℝ) ^ s.card)).mpr
+      apply (div_le_iff₀ (candidateFlipLoss_pos s)).mpr
       have henergy := candidate_squarefree_prefix_energy_le_flip d ω hy
-      have hcard : d.card ≤ s.card := Finset.card_le_card (candidateAssignmentFlip_subset s ξ η)
-      have hpow : (49 : ℝ) ^ d.card ≤ (49 : ℝ) ^ s.card :=
-        pow_le_pow_right₀ (by norm_num) hcard
+      have hpow : candidateFlipLoss d ≤ candidateFlipLoss s :=
+        candidateFlipLoss_mono (candidateAssignmentFlip_subset s ξ η)
       exact hω.2.trans (henergy.trans (by
-        simpa only [mul_comm] using mul_le_mul_of_nonneg_right hpow
+        simpa only [mul_comm] using! mul_le_mul_of_nonneg_right hpow
           (harperSquarefreeCoefficientPrefixEnergy_nonneg y (freshSignFlip d ω))))
     apply (measureReal_mono hsub).trans_eq
     simp only [measureReal_def]
@@ -83,8 +86,8 @@ theorem candidate_squarefree_prefix_energy_cylinder_probability_ge
   change mu.real E ≤ mu.real (candidateCylinder s η ∩ F) / mu.real (candidateCylinder s η)
   have hnormalizer : (Fintype.card (s → Bool) : ℝ) =
       (mu.real (candidateCylinder s η))⁻¹ := by
-    simp [measureReal_def, mu_candidateCylinder, Fintype.card_pi, Fintype.card_coe]
+    simp [measureReal_def, mu_candidateCylinder, Fintype.card_pi]
   rw [hnormalizer] at hsum
-  simpa only [div_eq_mul_inv, mul_comm] using hsum
+  simpa only [div_eq_mul_inv, mul_comm] using! hsum
 
 end Erdos.Problem1144

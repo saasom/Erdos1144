@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperBivariateFejerInversion
+module
+
+public import Erdos.Problem1144.HarperBivariateFejerInversion
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal NNReal
@@ -26,7 +31,7 @@ theorem harperFejerMeasureScaled_tail_le_two_div
   have hset : (T⁻¹ * ·) ⁻¹' {x : Real | r / T < |x|} =
       {x : Real | r < |x|} := by
     ext x
-    simp only [preimage_setOf_eq, mem_setOf_eq]
+    simp only [preimage_ofPred_eq, mem_ofPred_eq]
     rw [show T⁻¹ * x = x / T by field_simp, abs_div, abs_of_pos hT,
       div_lt_div_iff_of_pos_right hT]
   rw [Problem520.harperFejerMeasureScaled,
@@ -41,10 +46,10 @@ theorem cdf_sub_eq_measureReal_Ioc
     cdf kappa b - cdf kappa a = kappa.real (Ioc a b) := by
   rw [cdf_eq_real, cdf_eq_real]
   have hsub : Iic a ⊆ Iic b := Iic_subset_Iic.mpr hab
-  rw [← measureReal_diff hsub measurableSet_Iic]
+  rw [← measureReal_sdiff hsub measurableSet_Iic]
   congr 1
   ext x
-  simp only [mem_diff, Set.mem_Iic, Set.mem_Ioc]
+  simp only [Set.mem_sdiff, Set.mem_Iic, Set.mem_Ioc]
   constructor
   · rintro ⟨hxb, hna⟩
     exact ⟨lt_of_not_ge hna, hxb⟩
@@ -75,7 +80,7 @@ theorem one_sub_le_measureReal_Icc_of_tail_le
     1 - alpha ≤ kappa.real (Icc (-delta) delta) := by
   have hcompl : (Icc (-delta) delta)ᶜ = {u : Real | delta < |u|} := by
     ext u
-    simp only [mem_compl_iff, Set.mem_Icc, mem_setOf_eq]
+    simp only [mem_compl_iff, Set.mem_Icc, mem_ofPred_eq]
     rw [← abs_le, not_le]
   rw [← hcompl, measureReal_compl measurableSet_Icc,
     probReal_univ] at htail
@@ -220,11 +225,11 @@ theorem measureReal_translatedIoc_le_tail_of_not_mem_expanded
     (hx : x ∉ Ioc (a - delta) (b + delta)) :
     kappa.real (Ioc (a - x) (b - x)) ≤ alpha := by
   have hcases : x ≤ a - delta ∨ b + delta < x := by
-    simpa only [Set.mem_Ioc, not_and_or, not_lt, not_le] using hx
+    simpa only [Set.mem_Ioc, not_and_or, not_lt, not_le] using! hx
   apply (measureReal_mono (μ := kappa) ?_).trans htail
   intro u hu
   simp only [Set.mem_Ioc] at hu
-  simp only [mem_setOf_eq]
+  simp only [mem_ofPred_eq]
   rcases hcases with hleft | hright
   · have hu0 : 0 ≤ u := by linarith [hu.1]
     rw [abs_of_nonneg hu0]
@@ -254,13 +259,13 @@ theorem cdf_product_le_expandedRectangleIndicator_add_tail
   have hq₂0 : 0 ≤ q₂ := measureReal_nonneg
   have hq₁1 : q₁ ≤ 1 := by
     dsimp only [q₁]
-    simpa only [probReal_univ] using
+    simpa only [probReal_univ] using!
       (measureReal_mono (μ := kappa)
         (show Ioc (a - x.1) (b - x.1) ⊆ (Set.univ) from
         subset_univ _))
   have hq₂1 : q₂ ≤ 1 := by
     dsimp only [q₂]
-    simpa only [probReal_univ] using
+    simpa only [probReal_univ] using!
       (measureReal_mono (μ := kappa)
         (show Ioc (c - x.2) (d - x.2) ⊆ (Set.univ) from
         subset_univ _))
@@ -273,7 +278,7 @@ theorem cdf_product_le_expandedRectangleIndicator_add_tail
     have hcoord :
         x.1 ∉ Ioc (a - delta) (b + delta) ∨
           x.2 ∉ Ioc (c - delta) (d + delta) := by
-      simpa only [Set.mem_prod, not_and_or] using hx
+      simpa only [Set.mem_prod, not_and_or] using! hx
     rcases hcoord with hx₁ | hx₂
     · have hq₁a : q₁ ≤ alpha :=
         measureReal_translatedIoc_le_tail_of_not_mem_expanded
@@ -328,123 +333,6 @@ theorem smoothRectangle_le_expandedRectangleMass_add_tail
         probReal_univ, smul_eq_mul, mul_one, one_smul]
     _ = _ := by rfl
 
-/-- Ordinary-rectangle local comparison for one scheduled tilted Rademacher
-block.  Both smoothing steps and the bivariate Fourier comparison have been
-composed; the Gaussian rectangle is enlarged by `2*delta`. -/
-theorem harperScheduledTwoHeightRectangleMass_le_gaussianExpanded
-    (y j : Nat) (t s T : Real)
-    {a b c d delta alpha : Real}
-    (hab : a ≤ b) (hcd : c ≤ d)
-    (hT : 0 < T)
-    (hfrequency :
-      4 * T ≤ Real.sqrt (Problem520.harperBlockEndpoint j : Real))
-    (hdelta : 0 ≤ delta) (halpha0 : 0 ≤ alpha)
-    (halpha1 : alpha ≤ 1)
-    (htail : (Problem520.harperFejerMeasureScaled T).real
-      {u : Real | delta < |u|} ≤ alpha) :
-    (1 - alpha) ^ (2 : Nat) *
-        (harperTwoHeightPrimeBlockVectorLaw y
-          (Problem520.harperScheduledPrimeBlock y j) t s).real
-            (Ioc a b ×ˢ Ioc c d) ≤
-      (harperTwoHeightGaussianLaw y
-        (Problem520.harperScheduledPrimeBlock y j) t s).real
-          (Ioc (a - 2 * delta) (b + 2 * delta) ×ˢ
-            Ioc (c - 2 * delta) (d + 2 * delta)) +
-        alpha +
-        (2 * Real.pi)⁻¹ ^ (2 : Nat) *
-          |(b + delta) - (a - delta)| *
-          |(d + delta) - (c - delta)| *
-          (Real.sqrt (Problem520.harperBlockEndpoint j : Real))⁻¹ *
-            (512 * T ^ (5 : Nat) + 128 * T ^ (6 : Nat)) := by
-  let kappa := Problem520.harperFejerMeasureScaled T
-  let mu := harperTwoHeightPrimeBlockVectorLaw y
-    (Problem520.harperScheduledPrimeBlock y j) t s
-  let nu := harperTwoHeightGaussianLaw y
-    (Problem520.harperScheduledPrimeBlock y j) t s
-  let E : Real :=
-    (2 * Real.pi)⁻¹ ^ (2 : Nat) *
-      |(b + delta) - (a - delta)| *
-      |(d + delta) - (c - delta)| *
-      (Real.sqrt (Problem520.harperBlockEndpoint j : Real))⁻¹ *
-        (512 * T ^ (5 : Nat) + 128 * T ^ (6 : Nat))
-  have hlower := one_sub_sq_mul_rectangleMass_le_smoothExpanded
-    kappa mu hab hcd hdelta halpha1 htail
-  have hsmooth :=
-    abs_harperScheduledTwoHeightSmoothRectangle_sub_gaussianLaw_le_unconditional
-      y j t s T (a - delta) (b + delta) (c - delta) (d + delta)
-      hT hfrequency
-  have hsmoothOne :
-      harperBivariateSmoothRectangle kappa mu
-          (a - delta) (b + delta) (c - delta) (d + delta) ≤
-        harperBivariateSmoothRectangle kappa nu
-          (a - delta) (b + delta) (c - delta) (d + delta) + E := by
-    have habs := le_abs_self
-      (harperBivariateSmoothRectangle kappa mu
-          (a - delta) (b + delta) (c - delta) (d + delta) -
-        harperBivariateSmoothRectangle kappa nu
-          (a - delta) (b + delta) (c - delta) (d + delta))
-    have hle := habs.trans (by simpa only [kappa, mu, nu, E] using hsmooth)
-    linarith
-  have hupper := smoothRectangle_le_expandedRectangleMass_add_tail
-    kappa nu
-      (a := a - delta) (b := b + delta)
-      (c := c - delta) (d := d + delta)
-      (delta := delta) (alpha := alpha)
-      (by linarith) (by linarith) hdelta halpha0 htail
-  change (1 - alpha) ^ (2 : Nat) * mu.real (Ioc a b ×ˢ Ioc c d) ≤ _
-  calc
-    _ ≤ harperBivariateSmoothRectangle kappa mu
-        (a - delta) (b + delta) (c - delta) (d + delta) := hlower
-    _ ≤ harperBivariateSmoothRectangle kappa nu
-        (a - delta) (b + delta) (c - delta) (d + delta) + E := hsmoothOne
-    _ ≤ nu.real
-          (Ioc ((a - delta) - delta) ((b + delta) + delta) ×ˢ
-            Ioc ((c - delta) - delta) ((d + delta) + delta)) +
-          alpha + E := by
-      simpa only [add_comm, add_left_comm, add_assoc] using
-        add_le_add_right hupper E
-    _ = nu.real
-          (Ioc (a - 2 * delta) (b + 2 * delta) ×ˢ
-            Ioc (c - 2 * delta) (d + 2 * delta)) + alpha + E := by
-      ring_nf
-    _ = _ := by rfl
-
-/-- Fully explicit ordinary-rectangle comparison using the tunable Fejer
-tail at `delta = r/T`, `alpha = 2/r`. -/
-theorem harperScheduledTwoHeightRectangleMass_le_gaussianExpanded_explicit
-    (y j : Nat) (t s T r : Real)
-    {a b c d : Real} (hab : a ≤ b) (hcd : c ≤ d)
-    (hT : 0 < T) (hr : 2 ≤ r)
-    (hfrequency :
-      4 * T ≤ Real.sqrt (Problem520.harperBlockEndpoint j : Real)) :
-    (1 - 2 / r) ^ (2 : Nat) *
-        (harperTwoHeightPrimeBlockVectorLaw y
-          (Problem520.harperScheduledPrimeBlock y j) t s).real
-            (Ioc a b ×ˢ Ioc c d) ≤
-      (harperTwoHeightGaussianLaw y
-        (Problem520.harperScheduledPrimeBlock y j) t s).real
-          (Ioc (a - 2 * (r / T)) (b + 2 * (r / T)) ×ˢ
-            Ioc (c - 2 * (r / T)) (d + 2 * (r / T))) +
-        2 / r +
-        (2 * Real.pi)⁻¹ ^ (2 : Nat) *
-          |(b + r / T) - (a - r / T)| *
-          |(d + r / T) - (c - r / T)| *
-          (Real.sqrt (Problem520.harperBlockEndpoint j : Real))⁻¹ *
-            (512 * T ^ (5 : Nat) + 128 * T ^ (6 : Nat)) := by
-  apply harperScheduledTwoHeightRectangleMass_le_gaussianExpanded
-    y j t s T hab hcd hT hfrequency
-  · positivity
-  · positivity
-  · rw [div_le_one (by positivity : (0 : Real) < r)]
-    linarith
-  · simpa only using harperFejerMeasureScaled_tail_le_two_div hT hr
-
 end
 end Problem1144
 end Erdos
-
-#print axioms Erdos.Problem1144.harperFejerMeasureScaled_tail_le_two_div
-#print axioms Erdos.Problem1144.one_sub_sq_le_expanded_cdf_product
-#print axioms Erdos.Problem1144.one_sub_sq_mul_rectangleMass_le_smoothExpanded
-#print axioms Erdos.Problem1144.smoothRectangle_le_expandedRectangleMass_add_tail
-#print axioms Erdos.Problem1144.harperScheduledTwoHeightRectangleMass_le_gaussianExpanded_explicit

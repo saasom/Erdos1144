@@ -1,8 +1,12 @@
-import Erdos.Problem1144.HarperCandidateEnergyGraphMoments
-import Erdos.Problem1144.RestrictedEnergyHalfMoment
-import Erdos.Problem1144.HarperCandidateEnergyBallotUniform
-import Erdos.Problem1144.HarperCandidateEnergySecondMoment
-import Erdos.Problem1144.HarperCandidateEnergyGapSchedule
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyGraphMoments
+public import Erdos.Problem1144.HarperCandidateEnergyBallotUniform
+public import Erdos.Problem1144.HarperCandidateEnergySecondMoment
+public import Erdos.Problem1144.HarperCandidateEnergyGapSchedule
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped Topology
@@ -42,7 +46,7 @@ private theorem graph_halfMoment_lower
   have hD : 0 < C * K := mul_pos hC hK
   have hsqrt : Real.sqrt B <= C * K := by
     rw [Real.sqrt_le_iff]
-    exact ⟨hD.le, by simpa only [B] using hsecond⟩
+    exact ⟨hD.le, by simpa only [B] using! hsecond⟩
   have hcoeff : 0 <= d * K ^ ((1 : Real) / 2) :=
     mul_nonneg hd.le (Real.rpow_nonneg hK.le _)
   have hscale :
@@ -73,14 +77,14 @@ private theorem graph_halfMoment_lower
       d * K ^ ((1 : Real) / 2) <=
         (integral Problem520.μ R) ^ ((3 : Real) / 2) /
           Real.sqrt B := by
-    rw [le_div_iff₀ (Real.sqrt_pos.2 (by simpa only [B] using hbase.1))]
+    rw [le_div_iff₀ (Real.sqrt_pos.2 (by simpa only [B] using! hbase.1))]
     calc
       (d * K ^ ((1 : Real) / 2)) * Real.sqrt B <=
           (d * K ^ ((1 : Real) / 2)) * (C * K) :=
         mul_le_mul_of_nonneg_left hsqrt hcoeff
       _ = (c * K) ^ ((3 : Real) / 2) := hscale
       _ <= (integral Problem520.μ R) ^ ((3 : Real) / 2) := hnum
-  exact hratio.trans (by simpa only [B, Z, d] using hbase.2)
+  exact hratio.trans (by simpa only [B, Z, d] using! hbase.2)
 
 private theorem polynomial_half_coefficient
     {b D L : ℝ} (hb : 0 < b) (hD : 0 < D) (hL : 1 ≤ L) :
@@ -88,7 +92,7 @@ private theorem polynomial_half_coefficient
       (b / L) ^ ((3 : ℝ) / 2) / (D * L ^ (36 : ℕ)) := by
   have hL0 : 0 < L := lt_of_lt_of_le zero_lt_one hL
   have hpow : L ^ ((3 : ℝ) / 2) ≤ L ^ (2 : ℕ) := by
-    simpa only [Real.rpow_two] using
+    simpa only [Real.rpow_two] using!
       Real.rpow_le_rpow_of_exponent_le hL (by norm_num : (3 : ℝ) / 2 ≤ (2 : ℝ))
   rw [Real.div_rpow hb.le hL0.le]
   have h := div_le_div_of_nonneg_left (Real.rpow_pos_of_pos hb ((3 : ℝ) / 2)).le
@@ -107,7 +111,7 @@ private theorem exists_exp_rankin_polynomial_absorption
       (tendsto_atTop_add_const_left atTop (1 / 4 : ℝ) tendsto_id)
     have hscaled := h.const_mul ((4 : ℝ) ^ (38 : ℕ) * Real.exp (1 / 4))
     simp only [mul_zero, Function.comp_def, id_eq] at hscaled
-    convert hscaled using 1
+    convert! hscaled using 1
     funext V
     have hexp : Real.exp (1 / 4 : ℝ) * Real.exp (-(1 / 4 + V)) = Real.exp (-V) := by
       rw [← Real.exp_add]
@@ -168,7 +172,7 @@ theorem candidate_exists_rankinShiftedHalfMoment_polynomial :
     have hfirst : (b / L) * K ≤
         ∫ omega, harperRankinRestrictedGraphEnergy y a G omega ∂Problem520.μ := by
       have h := hone start n y (le_max_left _ _) hn hy4 hyOne hsize
-      convert h using 1 <;> dsimp only [b, L, K, a, G] <;> field_simp
+      convert! h using 1; dsimp only [b, L, K, a, G]; field_simp
     have hsecond := htwo start n gap y (le_max_right _ _) hn (le_max_right _ _)
       hlow hupp hsize habs
     have hDsq : D ^ 2 = 3 * C * (4 : ℝ) ^ start * candidateRankinNormalizerRatioConstant ^ 72 := by
@@ -182,7 +186,7 @@ theorem candidate_exists_rankinShiftedHalfMoment_polynomial :
             (4 : ℝ) ^ start * (n : ℝ)⁻¹ := hsecond
         _ ≤ C * (candidateRankinNormalizerRatioConstant * L) ^ 72 *
             (4 : ℝ) ^ start * (3 * K ^ 2) := by
-          apply mul_le_mul_of_nonneg_left (by simpa only [one_div] using hscale)
+          apply mul_le_mul_of_nonneg_left (by simpa only [one_div] using! hscale)
           exact mul_nonneg (mul_nonneg hC.le (pow_nonneg
             (mul_nonneg candidateRankinNormalizerRatioConstant_pos.le hLpos.le) _)) (by positivity)
         _ = _ := by rw [mul_pow, mul_pow, mul_pow, hDsq]; ring
@@ -204,13 +208,6 @@ theorem candidate_rankinShiftedHalfMomentLowerStatement_unconditional :
   obtain ⟨Y, hY⟩ := hlower V hV
   refine ⟨V, d / (1 + 4 * V) ^ (38 : ℕ), hV,
     div_pos hd (pow_pos (by linarith) _), habs, Y, hY⟩
-
-/-- The original coefficient-prefix lower half moment follows from the
-actual shifted ballot graph and the previously proved localization. -/
-theorem candidate_squarefreeCoefficientHalfMomentLowerStatement_unconditional :
-    HarperSquarefreeCoefficientHalfMomentLowerStatement :=
-  harperSquarefreeCoefficientHalfMomentLowerStatement_of_rankinShifted
-    candidate_rankinShiftedHalfMomentLowerStatement_unconditional
 
 /-- The literal coefficient-prefix energy exceeds a fixed multiple of its
 critical scale with a fixed positive probability, at every sufficiently

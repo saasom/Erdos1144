@@ -1,5 +1,12 @@
-import Erdos.Problem1144.HarperCandidateCovarianceGrowingHeightMoments
-import Erdos.Problem1144.HarperCandidateCovarianceBarrierDeletion
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateCovarianceGrowingHeightMoments
+public import Erdos.Problem1144.HarperCandidateCovarianceBarrierDeletion
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal
@@ -79,7 +86,6 @@ theorem candidate_exists_growingHeight_tilted_internalBarrier_probability_le :
         (Problem520.harperTiltedCubeLaw y t).real (path ⁻¹' boxᶜ) := measureReal_union_le _ _
     _ ≤ _ := add_le_add hmod htail
 
-
 private theorem taylorAllowance_le_one (start : ℕ) :
     (4 / 3 : ℝ) * (Real.sqrt (Problem520.harperBlockEndpoint start : ℝ))⁻¹ ≤ 1 := by
   have he : (16 : ℝ) ≤ Problem520.harperBlockEndpoint start := by
@@ -129,7 +135,7 @@ private theorem euler_internalBarrier_subset
   refine ⟨lower, ?_, ?_⟩
   · intro k hk
     dsimp [lower]
-    rw [if_pos hk]
+    rw [ite_eq_left hk]
     linarith
   · intro η hη
     apply Problem520.mem_harperPartialSumBarrierSet.mpr
@@ -149,7 +155,6 @@ private theorem euler_internalBarrier_subset
           (fun ζ _ => abs_nonneg _) (Finset.mem_univ η)
       dsimp [L]
       exact (neg_le_neg habs).trans (neg_abs_le _)
-
 
 /-- Uniform approximation of actual Euler-prefix logarithms by their
 centered path over the growing frequency window. -/
@@ -190,7 +195,7 @@ theorem candidate_exists_growingHeight_euler_internalBarrier_probability_le :
     (by intro i; simp) (x + C) (r + 2 * C) (by positivity) (by positivity)
     lower (fun _ => x + C) (fun _ => le_rfl) hlower
   refine (measureReal_mono hsubset).trans ?_
-  convert h using 1 <;> unfold candidateEulerDeletionPrefactor <;> ring
+  convert! h using 1; unfold candidateEulerDeletionPrefactor; ring
 
 private theorem deletion_probability_le
     (y start N a : ℕ) (ha : 3 ≤ a) (s : Finset ℕ)
@@ -239,8 +244,6 @@ private theorem deletion_probability_le
     _ ≤ _ := add_le_add
       (mul_le_mul_of_nonneg_left (candidate_sum_internalBarrier_kernel_le N a ha s hs) hP) le_rfl
 
-
-
 /-- The complete summed Euler-weighted deletion estimate with an absolute
 threshold and the explicit growing frequency window. -/
 theorem candidate_exists_growingHeight_eulerWeighted_strongBarrier_deletion_le :
@@ -265,8 +268,8 @@ theorem candidate_exists_growingHeight_eulerWeighted_strongBarrier_deletion_le :
       have hjN := (hs j hj).2
       have hN : j + (N - j) = N := Nat.add_sub_of_le hjN.le
       have h := hp start M hstart hM j (N - j) (by have := (hs j hj).1; omega)
-        (by omega) y (by simpa only [hN] using hy) t htlo hthi x r hx hr
-      simpa only [hN] using h)
+        (by omega) y (by simpa only [hN] using! hy) t htlo hthi x r hx hr
+      simpa only [hN] using! h)
   have hdensity : (fun ω => Problem520.harperEulerDensity y ω t) =
       fun ω => Problem520.primeEnergyNormalizer y *
         Problem520.normalizedHarperEulerDensity y ω t := by

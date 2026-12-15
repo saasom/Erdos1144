@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperRankinTwoHeightBlockIndependence
-import Erdos.Problem1144.HarperRankinVarianceWindow
-import Erdos.Problem1144.HarperTwoHeightCovariance
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperRankinTwoHeightBlockIndependence
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Matrix Filter Topology
 open scoped BigOperators
@@ -29,7 +34,7 @@ theorem harperRankinTwoHeightCenteredSignVariance_eq_one_sub_sq
   rw [integral_harperRankinTwoHeightCoin]
   have hsum := harperRankinTwoHeightCoinWeight_false_add_true hp ha t s
   unfold harperRankinTwoHeightTiltBias
-  simp only [Problem520.cubeSign, Bool.false_eq_true, if_false, if_true]
+  simp only [Problem520.cubeSign, Bool.false_eq_true, ite_false, ite_true]
   nlinarith
 
 theorem abs_harperRankinTwoHeightTiltBias_le_sixteen_inv_sqrt
@@ -51,7 +56,7 @@ theorem abs_harperRankinTwoHeightTiltBias_le_sixteen_inv_sqrt
     norm_num at h ⊢
     exact h
   have hinvQuarter : (Real.sqrt (p : ℝ))⁻¹ ≤ (1 / 4 : ℝ) := by
-    simpa only [one_div] using
+    simpa only [one_div] using!
       (one_div_le_one_div_of_le (by norm_num : (0 : ℝ) < 4) hsqrtFour)
   have hrQuarter : r ≤ (1 / 4 : ℝ) := hrle.trans hinvQuarter
   have hAformula : A = 1 + r ^ 2 := by rfl
@@ -113,7 +118,7 @@ theorem harperRankinTwoHeightTiltBias_sq_le_twoFiftySix_inv
     hp hp16 ha t s
   have hsqrtSq : Real.sqrt (p : ℝ) ^ 2 = (p : ℝ) :=
     Real.sq_sqrt (by exact_mod_cast hp.pos.le)
-  have hsq := pow_le_pow_left₀ (abs_nonneg _) (by simpa using habs) 2
+  have hsq := pow_le_pow_left₀ (abs_nonneg _) (by simpa using! habs) 2
   rw [sq_abs] at hsq
   calc
     harperRankinTwoHeightTiltBias p a t s ^ 2 ≤
@@ -282,7 +287,7 @@ theorem abs_harperRankinTwoHeightPrimeCoordinateCovariance_sub_critical_le
       (abs_nonneg _) (by norm_num)).trans_eq (by norm_num)
   have hzw : |z - 1| ≤ (1 / 20 : ℝ) := by
     rw [abs_of_nonpos (sub_nonpos.mpr hz1)]
-    have hzLower : (19 / 20 : ℝ) ≤ z := by simpa only [z] using hweight
+    have hzLower : (19 / 20 : ℝ) ≤ z := by simpa only [z] using! hweight
     linarith
   have hweighted : |weighted - bare| ≤
       (1 / 20 : ℝ) * (p : ℝ)⁻¹ := by
@@ -323,7 +328,7 @@ theorem abs_harperRankinTwoHeightPrimeCoordinateCovariance_sub_critical_le
           (1 / 20 : ℝ) * (p : ℝ)⁻¹ +
           256 * (p : ℝ)⁻¹ ^ 2 := by
       exact add_le_add (add_le_add hshift hweighted)
-        (by simpa only [abs_sub_comm] using hcritical)
+        (by simpa only [abs_sub_comm] using! hcritical)
     _ = (1 / 20 : ℝ) * (p : ℝ)⁻¹ +
           512 * (p : ℝ)⁻¹ ^ 2 := by ring
 
@@ -375,121 +380,6 @@ theorem abs_harperRankinTwoHeightBlockCoordinateCovariance_sub_critical_le
     _ = (1 / 20 : ℝ) * (∑ p ∈ S, (p.1 : ℝ)⁻¹) +
           512 * ∑ p ∈ S, (p.1 : ℝ)⁻¹ ^ 2 := by
       rw [Finset.sum_add_distrib, Finset.mul_sum, Finset.mul_sum]
-
-/-- After a fixed radial gap, every sufficiently late scheduled shifted
-covariance block is within `1/16` of the critical covariance block. -/
-theorem exists_gap_eventually_harperRankinTwoHeightScheduledCovariance_close :
-    ∀ V : ℝ, 0 ≤ V →
-      ∃ gap J : ℕ, ∀ j y : ℕ, J ≤ j →
-        Problem520.harperBlockEndpoint (j + gap + 1) ≤ y →
-          ∀ ha : 0 ≤ 4 * V / Real.log (y : ℝ), ∀ t s u v : ℝ,
-            |harperRankinTwoHeightBlockCoordinateCovariance y
-                  (Problem520.harperScheduledPrimeBlock y j)
-                  (4 * V / Real.log (y : ℝ))
-                  ha
-                  t s u v -
-                harperTwoHeightBlockCoordinateCovariance y
-                  (Problem520.harperScheduledPrimeBlock y j) t s u v| <
-              (1 / 16 : ℝ) := by
-  intro V hV
-  obtain ⟨gap, hgap⟩ := exists_harperRankinStrongRadialGap V
-  obtain ⟨Jmass, hmass⟩ :=
-    Problem520.exists_eventually_harperScheduledPrimeBlock_inv_close_log_two
-      (by norm_num : (0 : ℝ) < 1 / 1000)
-  obtain ⟨c, hc, C, hC, Jerr, herr⟩ :=
-    Problem520.exists_harperScheduledSummableBlockErrorBounds 1
-  have hsquareTendsto : Tendsto Problem520.harperScheduledSquareEnvelope
-      atTop (nhds 0) :=
-    Problem520.summable_harperScheduledSquareEnvelope.tendsto_atTop_zero
-  have hsquareEventually : ∀ᶠ j : ℕ in atTop,
-      Problem520.harperScheduledSquareEnvelope j <
-        (1 / 32768 : ℝ) :=
-    (tendsto_order.mp hsquareTendsto).2 _ (by norm_num)
-  obtain ⟨Jsquare, hsquare⟩ := eventually_atTop.1 hsquareEventually
-  refine ⟨gap, max Jmass (max Jerr Jsquare), ?_⟩
-  intro j y hj hy ha t s u v
-  have hjmass : Jmass ≤ j := by omega
-  have hjerr : Jerr ≤ j := by omega
-  have hjsquare : Jsquare ≤ j := by omega
-  have hyNear : Problem520.harperBlockEndpoint (j + 1) ≤ y :=
-    (Problem520.monotone_harperBlockEndpoint (by omega)).trans hy
-  have hyOne : (1 : ℕ) < y := by
-    have hbase :=
-      Problem520.harperBlockEndpoint_ge_sixteen (j + gap + 1)
-    omega
-  have hclose :=
-    abs_harperRankinTwoHeightBlockCoordinateCovariance_sub_critical_le
-      y (Problem520.harperScheduledPrimeBlock y j) ha
-      (fun p hpS ↦ by
-        have :=
-          Problem520.sixtyFour_le_prime_of_mem_harperScheduledPrimeBlock hpS
-        omega)
-      (fun p hpS ↦
-        harperRankinScheduledPrime_radialWeight_of_strongGap
-          hgap hy p hpS)
-      t s u v
-  have hmassj := hmass j hjmass y hyNear
-  change |Problem520.harperScheduledReciprocalMass y j - Real.log 2| <
-    (1 / 1000 : ℝ) at hmassj
-  have hmassUpper :
-      Problem520.harperScheduledReciprocalMass y j <
-        (901 / 1000 : ℝ) := by
-    have := lt_of_abs_lt hmassj
-    nlinarith [Real.log_two_lt_d9]
-  have hsquareBound :
-      Problem520.harperScheduledSquareMass y j ≤
-        Problem520.harperScheduledSquareEnvelope j :=
-    (herr j hjerr y hyNear).2.2
-  have hsquareSmall := hsquare j hjsquare
-  change |harperRankinTwoHeightBlockCoordinateCovariance y
-        (Problem520.harperScheduledPrimeBlock y j)
-        (4 * V / Real.log (y : ℝ)) ha t s u v -
-      harperTwoHeightBlockCoordinateCovariance y
-        (Problem520.harperScheduledPrimeBlock y j) t s u v| ≤
-    (1 / 20 : ℝ) * Problem520.harperScheduledReciprocalMass y j +
-      512 * Problem520.harperScheduledSquareMass y j at hclose
-  nlinarith
-
-theorem harperRankinTwoHeightProjectedBlockVariance_ge_eighth_of_marginals_covariance
-    (y : ℕ) (S : Finset (Problem520.HarperPrimeIndex y))
-    (a : ℝ) (ha : 0 ≤ a) (t s v w : ℝ)
-    (ht : (1 / 4 : ℝ) ≤
-      harperRankinTwoHeightBlockCoordinateCovariance y S a ha t s t t)
-    (hs : (1 / 4 : ℝ) ≤
-      harperRankinTwoHeightBlockCoordinateCovariance y S a ha t s s s)
-    (hcov : |harperRankinTwoHeightBlockCoordinateCovariance
-      y S a ha t s t s| ≤ (1 / 8 : ℝ)) :
-    (1 / 8 : ℝ) * (v ^ 2 + w ^ 2) ≤
-      harperRankinTwoHeightProjectedBlockVariance y S a ha t s v w := by
-  let q := harperRankinTwoHeightBlockCoordinateCovariance y S a ha t s t s
-  have hamgm : 2 * |v| * |w| ≤ v ^ 2 + w ^ 2 := by
-    nlinarith [sq_nonneg (|v| - |w|), sq_abs v, sq_abs w]
-  have hcrossAbs : |2 * v * w * q| ≤
-      (1 / 8 : ℝ) * (v ^ 2 + w ^ 2) := by
-    calc
-      |2 * v * w * q| = (2 * |v| * |w|) * |q| := by
-        rw [abs_mul, abs_mul, abs_mul,
-          abs_of_pos (by norm_num : (0 : ℝ) < 2)]
-      _ ≤ (2 * |v| * |w|) * (1 / 8 : ℝ) := by gcongr
-      _ ≤ (v ^ 2 + w ^ 2) * (1 / 8 : ℝ) := by gcongr
-      _ = (1 / 8 : ℝ) * (v ^ 2 + w ^ 2) := by ring
-  have hcross := neg_le_of_abs_le hcrossAbs
-  have ht' : (1 / 4 : ℝ) * v ^ 2 ≤
-      v ^ 2 * harperRankinTwoHeightBlockCoordinateCovariance
-        y S a ha t s t t := by
-    nlinarith [mul_le_mul_of_nonneg_left ht (sq_nonneg v)]
-  have hs' : (1 / 4 : ℝ) * w ^ 2 ≤
-      w ^ 2 * harperRankinTwoHeightBlockCoordinateCovariance
-        y S a ha t s s s := by
-    nlinarith [mul_le_mul_of_nonneg_left hs (sq_nonneg w)]
-  rw [harperRankinTwoHeightProjectedBlockVariance_eq_coordinateCovariance]
-  dsimp only [q] at hcross
-  nlinarith
-
-#print axioms Erdos.Problem1144.harperRankinTwoHeightCenteredSignVariance_eq_one_sub_sq
-#print axioms Erdos.Problem1144.abs_harperRankinTwoHeightTiltBias_le_sixteen_inv_sqrt
-#print axioms Erdos.Problem1144.harperRankinTwoHeightProjectedBlockVariance_eq_coordinateCovariance
-#print axioms Erdos.Problem1144.harperRankinTwoHeightProjectedBlockVariance_ge_eighth_of_marginals_covariance
 
 end
 end Problem1144

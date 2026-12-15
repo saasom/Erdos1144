@@ -1,9 +1,15 @@
-import Erdos.Problem1144.Basic
-import Mathlib.Analysis.Normed.Ring.Basic
-import Mathlib.Data.Nat.Squarefree
-import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.Probability.Independence.InfinitePi
-import Mathlib.Probability.ProductMeasure
+module
+
+public import Mathlib.Basic.Real.Basic
+public import Mathlib.Tactic
+public import Mathlib.Analysis.Normed.Ring.Basic
+public import Mathlib.Data.Nat.Squarefree
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Probability.Independence.InfinitePi
+public import Mathlib.Probability.ProductMeasure
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory
 open ProbabilityTheory
@@ -45,7 +51,7 @@ instance mu_isProbabilityMeasure : IsProbabilityMeasure mu := by
 /-- The coordinate coin flips are independent under the infinite product law. -/
 theorem iIndepFun_coordinates :
     iIndepFun (fun p (omega : Omega) => omega p) mu := by
-  simpa [mu] using
+  simpa [mu] using!
     (iIndepFun_infinitePi
       (P := fun _ : ℕ => coin)
       (X := fun _ : ℕ => id)
@@ -54,7 +60,7 @@ theorem iIndepFun_coordinates :
 /-- Each coordinate has the fair coin law. -/
 theorem map_eval_mu (p : ℕ) :
     mu.map (fun omega : Omega => omega p) = coin := by
-  simpa [mu] using
+  simpa [mu] using!
     (Measure.infinitePi_map_eval (fun _ : ℕ => coin) p)
 
 /-- Rademacher sign attached to the coordinate `p`. -/
@@ -86,17 +92,17 @@ theorem integral_boolSign_pow (k : ℕ) :
     ∫ b : Bool, boolSign b ^ k ∂coin = if Even k then 1 else 0 := by
   rw [integral_fintype (integrable_boolSign_pow k)]
   by_cases hk : Even k
-  · rw [if_pos hk]
+  · rw [ite_eq_left hk]
     simp [boolSign, coin, measureReal_def, ENNReal.toReal_inv, hk.neg_one_pow]
     norm_num
-  · rw [if_neg hk]
+  · rw [ite_eq_right hk]
     have hok : Odd k := Nat.not_even_iff_odd.mp hk
     simp [boolSign, coin, measureReal_def, ENNReal.toReal_inv, hok.neg_one_pow]
 
 /-- The Boolean sign has mean zero. -/
 theorem integral_boolSign :
     ∫ b : Bool, boolSign b ∂coin = 0 := by
-  simpa using integral_boolSign_pow 1
+  simpa using! integral_boolSign_pow 1
 
 /-- Each coordinate sign is measurable. -/
 theorem measurable_eps (p : ℕ) :

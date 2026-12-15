@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperGaussianLogBallotFence
-import Erdos.Problem1144.HarperGaussianTerminalBallot
+module
+
+public import Erdos.Problem1144.HarperGaussianLogBallotFence
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal
@@ -38,7 +42,7 @@ theorem affine_le_exp_of_le_neg
         t * y <= t * y + 1 := by norm_num
         _ <= Real.exp (t * y) := Real.add_one_le_exp (t * y)
     rw [one_div, mul_comm]
-    exact (le_mul_inv_iff₀ ht).mpr (by simpa only [mul_comm] using hbasic)
+    exact (le_mul_inv_iff₀ ht).mpr (by simpa only [mul_comm] using! hbasic)
   have hconst : c + a <= (c + a) * Real.exp (t * y) := by
     nlinarith [add_nonneg hc ha]
   have hsum : c + a + y <=
@@ -54,7 +58,7 @@ theorem affine_le_exp_of_le_neg
   have hexp : -t * (z + a) = t * y := by
     dsimp only [y]
     ring
-  simpa only [hleft, hexp] using hsum
+  simpa only [hleft, hexp] using! hsum
 
 /-- A centered Gaussian lower tail with the affine terminal-distance weight
 needed by the suffix ballot estimate. -/
@@ -70,12 +74,12 @@ theorem integral_Iic_gaussianReal_affine_lowerTail_le
       (Set.Iic (-a)) (gaussianReal 0 v) :=
     ((integrable_const c).sub
       (memLp_one_iff_integrable.mp
-        (by simpa only [id_eq] using
+        (by simpa only [id_eq] using!
           (memLp_id_gaussianReal' (μ := (0 : Real)) (v := v) 1
             (by norm_num))))).integrableOn
   have hexpInt : Integrable (fun z : Real => Real.exp (-t * z))
       (gaussianReal 0 v) := by
-    simpa only [neg_mul] using
+    simpa only [neg_mul] using!
       (integrable_exp_mul_gaussianReal (μ := (0 : Real)) (v := v) (-t))
   have hright : IntegrableOn
       (fun z : Real => C * Real.exp (-t * a) * Real.exp (-t * z))
@@ -90,7 +94,7 @@ theorem integral_Iic_gaussianReal_affine_lowerTail_le
       rw [← Real.exp_add]
       congr 1
       ring] at hbase
-    simpa only [C, mul_assoc] using hbase
+    simpa only [C, mul_assoc] using! hbase
   calc
     (∫ z in Set.Iic (-a), (c - z) ∂gaussianReal 0 v) <=
         ∫ z in Set.Iic (-a),
@@ -111,7 +115,7 @@ theorem integral_Iic_gaussianReal_affine_lowerTail_le
       rw [mgf] at hmgf
       have hmgf' : (∫ z, Real.exp (-t * z) ∂gaussianReal 0 v) =
           Real.exp ((v : Real) * t ^ 2 / 2) := by
-        simpa only [zero_mul, zero_add, neg_sq, neg_mul] using hmgf
+        simpa only [zero_mul, zero_add, neg_sq, neg_mul] using! hmgf
       rw [hmgf']
     _ = (c + a + 1 / t) *
           Real.exp (-t * a + (v : Real) * t ^ 2 / 2) := by
@@ -133,7 +137,7 @@ theorem gaussianReal_Iic_neg_le_exp
     (μ := gaussianReal 0 v) (X := fun z : Real => z)
     (-a) (t := -t) (by linarith) hint
   rw [mgf_fun_id_gaussianReal] at hchernoff
-  simpa only [id_eq] using hchernoff.trans_eq (by
+  simpa only [id_eq] using! hchernoff.trans_eq (by
     rw [← Real.exp_add]
     congr 1
     ring)
@@ -174,9 +178,9 @@ private theorem map_split_prefix_general
         have hij : i = j := by
           apply Fin.ext
           have hval := congrArg Fin.val heq
-          simpa only [Fin.natAddEmb_apply, Fin.val_natAdd] using
+          simpa only [Fin.natAddEmb_apply, Fin.val_natAdd] using!
             Nat.add_left_cancel hval
-        simpa only [Finset.mem_Iic, hij] using hi
+        simpa only [Finset.mem_Iic, hij] using! hi
       · intro hj
         exact Finset.mem_map.mpr
           ⟨j, Finset.mem_Iic.mpr hj, rfl⟩
@@ -245,14 +249,6 @@ def gaussianWalkDeepAtSplitSet
   Problem520.gaussianWalkSurvivalSet (m + q) x ∩
     {omega | (∑ i, (harperFinSplit omega).1 i) <= -a}
 
-theorem measurableSet_gaussianWalkDeepAtSplitSet
-    (m q : Nat) {x a : Real} (hx : 0 <= x) :
-    MeasurableSet (gaussianWalkDeepAtSplitSet m q x a) := by
-  apply (Problem520.measurableSet_gaussianWalkSurvivalSet (m + q) hx).inter
-  exact measurableSet_le
-    (Finset.measurable_sum _ fun i _hi =>
-      measurable_pi_apply (Fin.castAdd q i)) measurable_const
-
 /-- The product-space event obtained after dropping all constraints on the
 first block except its terminal lower tail. -/
 def gaussianWalkDeepSuffixSet
@@ -273,7 +269,7 @@ theorem measurableSet_gaussianWalkDeepSuffixSet
           Problem520.harperPathPartialSum p.2 k <=
             x - ∑ i, p.1 i} by
     ext p
-    simp only [gaussianWalkDeepSuffixSet, Set.mem_setOf_eq,
+    simp only [gaussianWalkDeepSuffixSet, Set.mem_ofPred_eq,
       Set.mem_inter_iff, Set.mem_iInter]
     rw [gaussianWalkSurvives_iff_harperPathPartialSum_le]]
   apply MeasurableSet.inter
@@ -387,7 +383,7 @@ theorem map_pi_gaussianReal_sum_eq
       apply Measure.map_congr
       exact Filter.Eventually.of_forall fun omega => hsumE omega
     _ = gaussianReal 0 (List.ofFn variance).sum := by
-      simpa only [Q, vs] using hlist
+      simpa only [Q, vs] using! hlist
 
 /-- The product-space deep-prefix event is bounded by a one-dimensional
 weighted Gaussian tail.  The factor `64 / sqrt q` is the untouched suffix
@@ -432,12 +428,12 @@ theorem gaussianWalkDeepSuffix_probability_le_affineTail
     dsimp only [P1]
     exact integrable_eval
       (memLp_one_iff_integrable.mp
-        (by simpa only [id_eq] using
+        (by simpa only [id_eq] using!
           (memLp_id_gaussianReal' (μ := (0 : Real))
             (v := variance (Fin.castAdd q i)) 1 (by norm_num))))
   have hSint : Integrable S P1 := by
     dsimp only [S]
-    exact integrable_finset_sum Finset.univ (fun i _hi => hSid i)
+    exact integrable_finsetSum Finset.univ (fun i _hi => hSid i)
   have hweightedInt : Integrable
       (fun u => (Set.Iic (-a)).indicator
         (fun z : Real => x + 2 - z) (S u)) P1 := by
@@ -447,7 +443,7 @@ theorem gaussianWalkDeepSuffix_probability_le_affineTail
         ((S ⁻¹' Set.Iic (-a)).indicator
           (fun u => x + 2 - S u)) P1 :=
       ((integrable_const (x + 2)).sub hSint).indicator hpre
-    simpa only [Set.indicator, Set.mem_preimage] using hbase
+    simpa only [Set.indicator, Set.mem_preimage] using! hbase
   have hc : 0 <= c := by
     dsimp only [c]
     positivity
@@ -488,16 +484,16 @@ theorem gaussianWalkDeepSuffix_probability_le_affineTail
         c * (Set.Iic (-a)).indicator (fun z => x + 2 - z) (S u) := by
     by_cases hu : S u <= -a
     · have hu' : S u ∈ Set.Iic (-a) := hu
-      rw [hinner, dif_pos hu, Set.indicator_of_mem hu']
+      rw [hinner, dite_eq_left hu, Set.indicator_of_mem hu']
       have hd : 0 <= x - S u := by linarith
       have hballot :=
         Problem520.gaussianVarianceWalk_quarter_half_probability_le_fin
           q hq (fun j : Fin q => variance (Fin.natAdd m j)) hd
           (fun j => hlower _) (fun j => hupper _)
       dsimp only [P2, c] at hballot ⊢
-      convert hballot using 1 <;> ring
+      convert! hballot using 1; ring
     · have hu' : S u ∉ Set.Iic (-a) := hu
-      rw [hinner, dif_neg hu, Set.indicator_of_notMem hu']
+      rw [hinner, dite_eq_right hu, Set.indicator_of_notMem hu']
       positivity
   have hinnerInt : Integrable (fun u => ∫ v, F (u, v) ∂P2) P1 :=
     hFint.integral_prod_left
@@ -509,7 +505,7 @@ theorem gaussianWalkDeepSuffix_probability_le_affineTail
       gaussianReal 0
         (List.ofFn (fun i : Fin m =>
           variance (Fin.castAdd q i))).sum := by
-    simpa only [P1, S] using
+    simpa only [P1, S] using!
       map_pi_gaussianReal_sum_eq m
         (fun i : Fin m => variance (Fin.castAdd q i))
   have htailMap :
@@ -528,10 +524,10 @@ theorem gaussianWalkDeepSuffix_probability_le_affineTail
       hgmeas.aestronglyMeasurable (μ := P1)
     rw [hmapS] at hmap
     rw [← integral_indicator measurableSet_Iic]
-    simpa only [g] using hmap.symm
+    simpa only [g] using! hmap.symm
   calc
     (P1.prod P2).real H = ∫ p, F p ∂(P1.prod P2) := by
-      simpa only [F] using (integral_indicator_one (μ := P1.prod P2) hH).symm
+      simpa only [F] using! (integral_indicator_one (μ := P1.prod P2) hH).symm
     _ = ∫ u, ∫ v, F (u, v) ∂P2 ∂P1 := integral_prod F hFint
     _ <= ∫ u, c * (Set.Iic (-a)).indicator
           (fun z => x + 2 - z) (S u) ∂P1 := by
@@ -593,14 +589,6 @@ theorem gaussianWalkDeepAtSplit_probability_le_exp
             ((List.ofFn (fun i : Fin m =>
               variance (Fin.castAdd q i))).sum : Real) * t ^ 2 / 2) := by
       ring
-
-#print axioms Erdos.Problem1144.affine_le_exp_of_le_neg
-#print axioms Erdos.Problem1144.integral_Iic_gaussianReal_affine_lowerTail_le
-#print axioms Erdos.Problem1144.gaussianWalkSurvives_snd_of_harperFinSplit
-#print axioms Erdos.Problem1144.gaussianWalkDeepAtSplit_probability_le_product
-#print axioms Erdos.Problem1144.map_pi_gaussianReal_sum_eq
-#print axioms Erdos.Problem1144.gaussianWalkDeepSuffix_probability_le_affineTail
-#print axioms Erdos.Problem1144.gaussianWalkDeepAtSplit_probability_le_exp
 
 end
 

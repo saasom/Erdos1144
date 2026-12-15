@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateSpectralParseval
+module
+
+public import Erdos.Problem1144.HarperCandidateSpectralParseval
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped ENNReal
@@ -18,7 +23,7 @@ private theorem candidate_integrable_damped_linear_moment
   have hB : Integrable B := by
     apply (integrable_indicator_iff measurableSet_Ici).mpr
     apply (integrableOn_Ici_iff_integrableOn_Ioi (μ := volume)).mpr
-    simpa only [div_inv_eq_mul, mul_neg, neg_mul, mul_comm] using
+    simpa only [div_inv_eq_mul, mul_neg, neg_mul, mul_comm] using!
       candidate_integrable_laplace_majorant (inv_pos.mpr hσ)
   have hF : Measurable fun z : ℝ × Omega => Real.exp (-σ * z.1) * a z.2 z.1 :=
     (Real.measurable_exp.comp (measurable_const.mul measurable_fst)).mul
@@ -29,7 +34,7 @@ private theorem candidate_integrable_damped_linear_moment
   · apply hB.mono' hF.norm.aestronglyMeasurable.integral_prod_right'
     filter_upwards [] with t
     by_cases ht : 0 ≤ t
-    · simp only [B, indicator, mem_Ici, if_pos ht]
+    · simp only [B, indicator, mem_Ici, ite_eq_left ht]
       rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
       simp_rw [norm_mul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
       rw [integral_const_mul]
@@ -57,14 +62,14 @@ private theorem candidate_ae_memLp_damped_of_second_moment
     ∀ᵐ ω ∂mu, MemLp (fun t => Real.exp (-σ * t) * a ω t) 2 := by
   have hp := candidate_integrable_damped_linear_moment
     (fun ω t => a ω t ^ 2) (ha.pow_const 2) hi
-    (fun t ht => by simpa only [abs_sq] using hb t ht)
+    (fun t ht => by simpa only [abs_sq] using! hb t ht)
     (fun ω t ht => by simp [hz ω t ht]) (by positivity : 0 < 2 * σ)
   filter_upwards [hp.prod_left_ae] with ω hω
   have hm : Measurable fun t => Real.exp (-σ * t) * a ω t :=
     (Real.measurable_exp.comp (measurable_const.mul measurable_id)).mul
       (ha.comp measurable_prodMk_left)
   apply (memLp_two_iff_integrable_sq hm.aestronglyMeasurable).mpr
-  convert hω using 1
+  convert! hω using 1
   funext t
   rw [mul_pow, ← Real.exp_nat_mul]
   congr 2

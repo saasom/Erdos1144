@@ -1,10 +1,11 @@
-import Erdos.Problem520.External.Architect
-import Batteries.Tactic.Lemma
-import Mathlib.Geometry.Manifold.PartitionOfUnity
-import Mathlib.Tactic.Bound
-import Erdos.Problem520.External.PNT.Mathlib.Algebra.Notation.Support
+module
 
-set_option lang.lemmaCmd true
+public import Mathlib.Geometry.Manifold.PartitionOfUnity
+public import Mathlib.Tactic.Bound
+public import Erdos.Problem520.External.PNT.Mathlib.Algebra.Notation.Support
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Real
 open scoped ContDiff
@@ -32,32 +33,17 @@ lemma smooth_urysohn_support_Ioo {a b c d : ℝ} (h1 : a < b) (h3 : c < d) :
   · apply Set.indicator_le'
     · intro x hx
       rw [hΨ1 x |>.mp, Pi.one_apply]
-      simpa using hx
+      simpa using! hx
     · exact fun x _ ↦ (hΨrange x).1
   · intro x
     apply Set.le_indicator_apply
     · exact fun _ ↦ (hΨrange x).2
     · intro hx
       rw [← hΨ0 x |>.mp]
-      simpa [-not_and, mem_Ioo, not_and_or, not_lt] using hx
+      simpa [-not_and, mem_Ioo, not_and_or, not_lt] using! hx
   · ext x
     simp only [Function.mem_support, ne_eq, mem_Ioo, ← hΨ0, not_or, not_le]
 
-blueprint_comment /--
-Let $\nu$ be a bumpfunction.
--/
-
-@[blueprint
-  (title := "SmoothExistence")
-  (statement := /--
-  There exists a smooth (once differentiable would be enough),
-  nonnegative ``bumpfunction'' $\nu$,
-  supported in $[1/2,2]$ with total mass one:
-  $$
-  \int_0^\infty \nu(x)\frac{dx}{x} = 1.
-  $$
-  -/)
-  (proof := /-- Same idea as Urysohn-type argument. -/)]
 lemma SmoothExistence :
     ∃ (ν : ℝ → ℝ), (ContDiff ℝ ∞ ν) ∧ (∀ x, 0 ≤ ν x) ∧
     ν.support ⊆ Icc (1 / 2) 2 ∧ ∫ x in Ici 0, ν x / x = 1 := by
@@ -68,7 +54,7 @@ lemma SmoothExistence :
     use fun y ↦ ν y / c
     refine ⟨hν.div_const c, fun y ↦ div_nonneg (hνnonneg y) (le_of_lt hνpos), ?_, ?_⟩
     · rw [Function.support_div, Function.support_const (ne_of_lt hνpos).symm, inter_univ]
-      convert hνsupp
+      convert! hνsupp
     · simp only [div_right_comm _ c _, integral_div c, div_self <| ne_of_gt hνpos, c]
   have := smooth_urysohn_support_Ioo (a := 1 / 2) (b := 1) (c := 3 / 2) (d := 2)
     (by linarith) (by linarith)
@@ -105,4 +91,3 @@ lemma SmoothExistence :
       apply hνContDiff.continuous.continuousOn.div continuousOn_id ?_
       simp only [mem_Icc, ne_eq, and_imp, id_eq]
       intros; linarith
-

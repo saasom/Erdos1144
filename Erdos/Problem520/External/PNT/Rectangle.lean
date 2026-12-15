@@ -1,18 +1,18 @@
-import Erdos.Problem520.External.Architect
-import Mathlib.Analysis.Complex.Convex
-import Mathlib.Analysis.InnerProductSpace.Basic
-import Mathlib.Analysis.Normed.Order.Lattice
-import Mathlib.Order.Interval.Set.Monotone
+module
+
+public import Mathlib.Analysis.Complex.Convex
+public import Mathlib.Analysis.InnerProductSpace.Basic
+public import Mathlib.Analysis.Normed.Order.Lattice
+public import Mathlib.Order.Interval.Set.Monotone
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Complex Set Topology
 
 open scoped Interval
 
 variable {z w : ℂ} {c : ℝ}
-
-blueprint_comment /--
-This files gathers definitions and basic properties about rectangles.
--/
 
 namespace Rectangle
 
@@ -24,14 +24,8 @@ lemma symm_re : Rectangle (w.re + z.im * I) (z.re + w.im * I) = Rectangle z w :=
 
 end Rectangle
 
-blueprint_comment /--
-The border of a rectangle is the union of its four sides.
--/
 /-- A `RectangleBorder` has corners `z` and `w`. -/
-@[blueprint
-  (title := "RectangleBorder")
-  (statement := /-- A Rectangle's border, given corners $z$ and $w$ is the union of the four
-    sides. -/)]
+
 def RectangleBorder (z w : ℂ) : Set ℂ :=
   [[z.re, w.re]] ×ℂ {z.im} ∪ {z.re} ×ℂ [[z.im, w.im]] ∪
     [[z.re, w.re]] ×ℂ {w.im} ∪ {w.re} ×ℂ [[z.im, w.im]]
@@ -42,7 +36,6 @@ lemma Square_apply (p : ℂ) (cpos : c > 0) :
     Square p c = Icc (-c + p.re) (c + p.re) ×ℂ Icc (-c + p.im) (c + p.im) := by
   rw [Square, Rectangle, uIcc_of_le (by simp; linarith), uIcc_of_le (by simp; linarith)]
   simp
-
 
 @[simp]
 theorem preimage_equivRealProdCLM_reProdIm (s t : Set ℝ) :
@@ -64,7 +57,7 @@ lemma segment_reProdIm_segment_eq_convexHull (z w : ℂ) :
     [[z.re, w.re]] ×ℂ [[z.im, w.im]] =
       convexHull ℝ {z, z.re + w.im * I, w.re + z.im * I, w} := by
   simp_rw [← segment_eq_uIcc, ← convexHull_pair, ← convexHull_reProdIm, reProdIm]
-  exact congrArg _ <| Set.ext <| by simpa [Complex.ext_iff] using by tauto
+  exact congrArg _ <| Set.ext <| by simpa [Complex.ext_iff] using! by tauto
 
 /-- If the four corners of a rectangle are contained in a convex set `U`, then the whole
   rectangle is. Golfed from mathlib4\#9598. -/
@@ -81,8 +74,7 @@ lemma mem_Rect {z w : ℂ} (zRe_lt_wRe : z.re ≤ w.re) (zIm_lt_wIm : z.im ≤ w
   exact and_assoc
 
 lemma square_neg (p : ℂ) (c : ℝ) : Square p (-c) = Square p c := by
-  simpa [Square] using Rectangle.symm
-
+  simpa [Square] using! Rectangle.symm
 
 theorem Set.left_not_mem_uIoo {a b : ℝ} : a ∉ Set.uIoo a b :=
   fun ⟨h1, h2⟩ ↦ (left_lt_sup.mp h2) (le_of_not_ge (inf_lt_left.mp h1))
@@ -122,7 +114,7 @@ lemma RectSubRect {x₀ x₁ x₂ x₃ y₀ y₁ y₂ y₃ : ℝ} (x₀_le_x₁ 
       Rectangle (x₀ + y₀ * I) (x₃ + y₃ * I) := by
   rw [rect_subset_iff, mem_Rect, mem_Rect]
   refine ⟨⟨?_, ?_, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
-  all_goals simpa using by linarith
+  all_goals simpa using! by linarith
 
 lemma RectSubRect' {z₀ z₁ z₂ z₃ : ℂ} (x₀_le_x₁ : z₀.re ≤ z₁.re)
     (x₁_le_x₂ : z₁.re ≤ z₂.re) (x₂_le_x₃ : z₂.re ≤ z₃.re)
@@ -166,14 +158,14 @@ lemma rectangle_subset_punctured_rect {z₀ z₁ z₂ z₃ p : ℂ}
     (hp : (p.re < z₁.re ∧ p.re < z₂.re) ∨ (p.im < z₁.im ∧ p.im < z₂.im) ∨
       (z₁.re < p.re ∧ z₂.re < p.re) ∨ (z₁.im < p.im ∧ z₂.im < p.im)) :
     Rectangle z₁ z₂ ⊆ Rectangle z₀ z₃ \ {p} :=
-  Set.subset_diff.mpr ⟨by apply RectSubRect' <;> tauto, rectangle_disjoint_singleton hp⟩
+  Set.subset_sdiff.mpr ⟨by apply RectSubRect' <;> tauto, rectangle_disjoint_singleton hp⟩
 
 lemma rectangleBorder_subset_punctured_rect {z₀ z₁ z₂ z₃ p : ℂ}
     (hz : z₀.re ≤ z₁.re ∧ z₁.re ≤ z₂.re ∧ z₂.re ≤ z₃.re ∧
       z₀.im ≤ z₁.im ∧ z₁.im ≤ z₂.im ∧ z₂.im ≤ z₃.im)
     (hp : p.re ≠ z₁.re ∧ p.re ≠ z₂.re ∧ p.im ≠ z₁.im ∧ p.im ≠ z₂.im) :
     RectangleBorder z₁ z₂ ⊆ Rectangle z₀ z₃ \ {p} :=
-  Set.subset_diff.mpr ⟨
+  Set.subset_sdiff.mpr ⟨
     (rectangleBorder_subset_rectangle _ _).trans (by apply RectSubRect' <;> tauto),
     rectangleBorder_disjoint_singleton hp⟩
 
@@ -221,25 +213,25 @@ lemma mapsTo_rectangleBorder_right_im (z w : ℂ) :
 lemma mapsTo_rectangle_left_re_NoP (z w : ℂ) {p : ℂ}
     (pNotOnBorder : p ∉ RectangleBorder z w) :
     MapsTo (fun (y : ℝ) => ↑z.re + ↑y * I) [[z.im, w.im]] (Rectangle z w \ {p}) := by
-  refine (mapsTo_rectangleBorder_left_re z w).mono_right (Set.subset_diff.mpr ?_)
+  refine (mapsTo_rectangleBorder_left_re z w).mono_right (Set.subset_sdiff.mpr ?_)
   exact ⟨rectangleBorder_subset_rectangle z w, disjoint_singleton_right.mpr pNotOnBorder⟩
 
 lemma mapsTo_rectangle_right_re_NoP (z w : ℂ) {p : ℂ}
     (pNotOnBorder : p ∉ RectangleBorder z w) :
     MapsTo (fun (y : ℝ) => ↑w.re + ↑y * I) [[z.im, w.im]] (Rectangle z w \ {p}) := by
-  refine (mapsTo_rectangleBorder_right_re z w).mono_right (Set.subset_diff.mpr ?_)
+  refine (mapsTo_rectangleBorder_right_re z w).mono_right (Set.subset_sdiff.mpr ?_)
   exact ⟨rectangleBorder_subset_rectangle z w, disjoint_singleton_right.mpr pNotOnBorder⟩
 
 lemma mapsTo_rectangle_left_im_NoP (z w : ℂ) {p : ℂ}
     (pNotOnBorder : p ∉ RectangleBorder z w) :
     MapsTo (fun (x : ℝ) => ↑x + z.im * I) [[z.re, w.re]] (Rectangle z w \ {p}) := by
-  refine (mapsTo_rectangleBorder_left_im z w).mono_right (Set.subset_diff.mpr ?_)
+  refine (mapsTo_rectangleBorder_left_im z w).mono_right (Set.subset_sdiff.mpr ?_)
   exact ⟨rectangleBorder_subset_rectangle z w, disjoint_singleton_right.mpr pNotOnBorder⟩
 
 lemma mapsTo_rectangle_right_im_NoP (z w : ℂ) {p : ℂ}
     (pNotOnBorder : p ∉ RectangleBorder z w) :
     MapsTo (fun (x : ℝ) => ↑x + w.im * I) [[z.re, w.re]] (Rectangle z w \ {p}) := by
-  refine (mapsTo_rectangleBorder_right_im z w).mono_right (Set.subset_diff.mpr ?_)
+  refine (mapsTo_rectangleBorder_right_im z w).mono_right (Set.subset_sdiff.mpr ?_)
   exact ⟨rectangleBorder_subset_rectangle z w, disjoint_singleton_right.mpr pNotOnBorder⟩
 
 theorem not_mem_rectangleBorder_of_rectangle_mem_nhds {z w p : ℂ}
@@ -255,12 +247,12 @@ theorem Complex.nhds_hasBasis_square (p : ℂ) : (𝓝 p).HasBasis (0 < ·) (Squ
       (𝓝 p.re ×ˢ 𝓝 p.im).HasBasis (0 < ·)
         (equivRealProdCLM.symm.toHomeomorph ⁻¹' Square p ·)
     by simpa only [← nhds_prod_eq, Homeomorph.map_nhds_eq, Homeomorph.image_preimage]
-      using this.map equivRealProdCLM.symm.toHomeomorph
+      using! this.map equivRealProdCLM.symm.toHomeomorph
   apply ((nhds_basis_Icc_pos p.re).prod_same_index_mono (nhds_basis_Icc_pos p.im) ?_ ?_).congr
   · intro; rfl
   · intros
     rw [← uIcc_of_lt (by linarith), ← uIcc_of_lt (by linarith)]
-    simpa [Square, Rectangle] using by ring_nf
+    simpa [Square, Rectangle] using! by ring_nf
   all_goals exact (antitone_const_tsub.Icc (monotone_id.const_add _)).monotoneOn _
 
 lemma square_mem_nhds (p : ℂ) {c : ℝ} (hc : c ≠ 0) :
@@ -272,11 +264,10 @@ lemma square_mem_nhds (p : ℂ) {c : ℝ} (hc : c ≠ 0) :
 
 lemma square_subset_square {p : ℂ} {c₁ c₂ : ℝ} (hc₁ : 0 < c₁) (hc : c₁ ≤ c₂) :
     Square p c₁ ⊆ Square p c₂ := by
-  apply RectSubRect' <;> simpa using by linarith
+  apply RectSubRect' <;> simpa using! by linarith
 
 lemma SmallSquareInRectangle {z w p : ℂ} (pInRectInterior : Rectangle z w ∈ nhds p) :
     ∀ᶠ (c : ℝ) in 𝓝[>]0, Square p c ⊆ Rectangle z w := by
   obtain ⟨ε, hε0, hε⟩ := ((Complex.nhds_hasBasis_square p).1 _).mp pInRectInterior
   filter_upwards [Ioo_mem_nhdsGT (hε0)] with _ ⟨hε'0, hε'⟩
   exact subset_trans (square_subset_square hε'0 hε'.le) hε
-

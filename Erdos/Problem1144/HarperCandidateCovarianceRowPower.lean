@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateCovarianceRowFourier
-import Erdos.Problem1144.HarperCandidateCovariancePerronErrorWhite
-import Erdos.Problem1144.HarperCandidateCovarianceKernelRow
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceRowFourier
+public import Erdos.Problem1144.HarperCandidateCovariancePerronErrorWhite
+public import Erdos.Problem1144.HarperCandidateCovarianceKernelRow
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Finset Set
 open scoped BigOperators
@@ -64,27 +69,6 @@ private theorem row_phase (Y : ℕ) (ω : Omega) (T B u v : ℝ) (z : ℝ × ℝ
   unfold candidateEulerBandRowAmplitude
   ring
 
-/-- Exact `2k`-power expansion of a restricted literal Euler covariance row
-summed on an affine grid. The restrictions may be the actual joint frequency
-screen and a near-diagonal set. Every Fubini premise is discharged. -/
-theorem candidate_eulerBand_restricted_row_power_sum_eq (Y : ℕ) (ω : Omega)
-    (H u v h : ℝ) {T B : ℝ} (hT : 0 < T) (hTB : T ≤ B)
-    (E : Set (ℝ × ℝ)) (n k : ℕ) :
-    let ν := ((volume.restrict (Icc (-H) H)).prod (volume.restrict (Icc (-H) H))).restrict E
-    ((∑ j ∈ range n, ‖∫ z, candidateEulerAngularApprox Y 0 ω z.1 *
-      starRingEnd ℂ (candidateEulerAngularApprox Y 0 ω z.2) *
-      candidateCovariancePhase (u * z.1 - (v + j * h) * z.2) *
-      candidateCovarianceWhiteKernel T B (z.1 - z.2) ∂ν‖ ^ (2 * k) : ℝ) : ℂ) =
-    ∫ z, candidateRowPowerAmplitude (candidateEulerBandRowAmplitude Y ω T B u) z *
-      candidateCovariancePhase (-v * candidateRowPowerFrequency Prod.snd z) *
-      candidateRowFourierSum n (-h) (candidateRowPowerFrequency Prod.snd z)
-      ∂candidateRowPowerMeasure ν k := by
-  dsimp only
-  simp_rw [row_phase, show ∀ j : ℕ, -(v + j * h) = -v + j * (-h) by intro j; ring]
-  exact candidate_fourier_row_power_sum_eq _
-    (candidate_measurable_eulerBandRowAmplitude Y ω T B u)
-    (candidate_integrable_eulerBandRowAmplitude Y ω H u hT hTB E) measurable_snd (-v) (-h) n k
-
 /-- The literal discrete row mean value, with its resonance weight retained.
 The bound is independent of both the fixed row endpoint and the grid origin. -/
 theorem candidate_eulerBand_restricted_row_power_sum_le (Y : ℕ) (ω : Omega)
@@ -105,34 +89,7 @@ theorem candidate_eulerBand_restricted_row_power_sum_le (Y : ℕ) (ω : Omega)
     (candidate_measurable_eulerBandRowAmplitude Y ω T B u)
     (candidate_integrable_eulerBandRowAmplitude Y ω H u hT hTB E) measurable_snd (-v) (-h) n k
   simpa only [candidateRowPowerAmplitude, norm_mul, Complex.norm_conj, norm_prod,
-    candidate_eulerBandRowAmplitude_norm] using he
-
-/-- High row powers of the actual real Gaussian Gram matrix satisfy the
-literal Fourier bound, with the exact `(2π)^(-4k)` normalization. -/
-theorem candidate_eulerBandWhiteKernel_row_power_sum_le (Y : ℕ) (ω : Omega)
-    (H u v h : ℝ) {T B : ℝ} (hT : 0 < T) (hTB : T ≤ B) (n k : ℕ) :
-    (∑ j ∈ range n, |∫ r, candidateEulerBandWhiteKernel Y ω H T B u r *
-      candidateEulerBandWhiteKernel Y ω H T B (v + j * h) r| ^ (2 * k)) ≤
-    (2 * Real.pi)⁻¹ ^ (4 * k) *
-      ∫ z, ((∏ i, candidateEulerBandRowWeight Y ω T B (z.1 i)) *
-        ∏ i, candidateEulerBandRowWeight Y ω T B (z.2 i)) *
-        ‖candidateRowFourierSum n (-h) (candidateRowPowerFrequency Prod.snd z)‖
-        ∂candidateRowPowerMeasure
-          ((volume.restrict (Icc (-H) H)).prod (volume.restrict (Icc (-H) H))) k := by
-  have hc : 0 ≤ (2 * Real.pi)⁻¹ ^ (4 * k) := by positivity
-  have he := mul_le_mul_of_nonneg_left
-    (candidate_eulerBand_restricted_row_power_sum_le Y ω H u v h hT hTB univ n k) hc
-  simp only [Measure.restrict_univ] at he
-  refine le_trans ?_ he
-  rw [Finset.mul_sum]
-  apply Finset.sum_le_sum
-  intro j hj
-  have hg := congrArg norm (candidate_eulerBandWhiteKernel_covariance_eq
-    Y ω H B u (v + j * h) hT)
-  simp only [Complex.norm_real, Real.norm_eq_abs, norm_mul, norm_pow, norm_inv] at hg
-  norm_num [abs_of_pos Real.pi_pos] at hg
-  rw [hg, mul_pow, ← pow_mul, show 2 * (2 * k) = 4 * k by omega]
-  norm_num [mul_inv_rev]
+    candidate_eulerBandRowAmplitude_norm] using! he
 
 end
 end Erdos.Problem1144

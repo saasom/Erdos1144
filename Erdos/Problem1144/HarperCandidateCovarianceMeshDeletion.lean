@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceMesh
-import Erdos.Problem1144.HarperCandidateCovarianceMeshRatio
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceMesh
+public import Erdos.Problem1144.HarperCandidateCovarianceMeshRatio
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal
@@ -107,12 +112,12 @@ theorem candidate_covarianceMesh_DStar_weighted_deletion_le
     · rw [Set.indicator_of_notMem hω]
       exact mul_nonneg (sq_nonneg _) (Finset.sum_nonneg fun j _ => add_nonneg (hnonneg j ω).1 (hnonneg j ω).2)
   have hsumInt : Integrable (fun ω => ∑ j : Fin (N + 1), (R j ω + Q j ω)) Problem520.μ :=
-    integrable_finset_sum _ fun j _ => (hR j).add (hQ j)
+    integrable_finsetSum _ fun j _ => (hR j).add (hQ j)
   rw [← integral_indicator hS]
   have hmono := integral_mono ((Problem520.integrable_harperEulerDensity y t).indicator hS)
     (hsumInt.const_mul (W⁻¹ ^ 2)) hpoint
   apply hmono.trans
-  rw [integral_const_mul, integral_finset_sum Finset.univ
+  rw [integral_const_mul, integral_finsetSum Finset.univ
     (f := fun j ω => R j ω + Q j ω) (fun j _ => (hR j).add (hQ j))]
   calc
     _ ≤ W⁻¹ ^ 2 * ∑ _j : Fin (N + 1),

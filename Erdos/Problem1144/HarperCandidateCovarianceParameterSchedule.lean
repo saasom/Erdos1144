@@ -1,6 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceTopCutoff
-import Erdos.Problem1144.HarperCandidateCovarianceGrowingHeight
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceTopCutoff
+public import Erdos.Problem1144.HarperCandidateCovarianceGrowingHeight
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter
 open scoped Topology
@@ -77,13 +81,13 @@ theorem candidate_covarianceSchedule_lowerHeight_inv_le {T : ℝ}
   have heq : Real.log (candidateEulerTopCutoff (Real.log T ^ 2) : ℝ) =
       (2 : ℝ) ^ candidateCovarianceScheduleDepth T *
         Real.log (Problem520.harperBlockEndpoint 0 : ℝ) := by
-    simpa only [Nat.add_zero] using
+    simpa only [Nat.add_zero] using!
       candidate_schedule_log_block_add (candidateCovarianceScheduleDepth T) 0
   rw [heq] at hdepth
   have hp : (2 : ℝ) ^ candidateCovarianceScheduleDepth T ≤ Real.log T ^ 2 :=
     (le_mul_of_one_le_right (by positivity) hbase).trans hdepth
   unfold candidateCovarianceScheduleLowerHeight
-  simp only [one_div, inv_pow, inv_inv, pow_succ]
+  simp only [one_div, inv_pow, pow_succ]
   simp only [mul_inv_rev, inv_inv]
   linarith
 
@@ -103,7 +107,7 @@ theorem candidate_blockIndex_le_top_of_log_le {j : ℕ} {T : ℝ}
   have he : Real.log (Problem520.harperBlockEndpoint (candidateEulerTopIndex T + 1) : ℝ) =
       2 * Real.log (candidateEulerTopCutoff T : ℝ) := by
     rw [Nat.add_comm]
-    simpa only [pow_one] using candidate_schedule_log_block_add 1 (candidateEulerTopIndex T)
+    simpa only [pow_one] using! candidate_schedule_log_block_add 1 (candidateEulerTopIndex T)
   rw [he] at hm
   linarith
 
@@ -132,7 +136,7 @@ theorem candidate_eventually_covarianceSchedule_room (J r : ℕ) :
   have hs' : (2 : ℝ) ^ r * (2 : ℝ) ^ J * Real.log T ^ 2 ≤ T := by
     change (2 : ℝ) ^ r * (2 : ℝ) ^ J * (Real.log T ^ 2 / T) < 1 at hs
     have := (div_lt_iff₀ hT0).mp (show
-      ((2 : ℝ) ^ r * (2 : ℝ) ^ J * Real.log T ^ 2) / T < 1 by simpa [mul_div_assoc] using hs)
+      ((2 : ℝ) ^ r * (2 : ℝ) ^ J * Real.log T ^ 2) / T < 1 by simpa [mul_div_assoc] using! hs)
     linarith
   exact (mul_le_mul_of_nonneg_left hb (by positivity)).trans (by nlinarith [hs'])
 
@@ -170,10 +174,10 @@ theorem candidate_covarianceSchedule_strong_log_le_sqrt (J : ℕ) (T : ℝ)
     have haa := candidate_schedule_log_block_add a 0
     simp only [Nat.add_zero] at hs ht haa
     rw [hs, ht, haa]
-    convert hc using 1 <;> ring
+    convert! hc using 1 <;> ring
   have hl : 0 ≤ Real.log (Problem520.harperBlockEndpoint a : ℝ) :=
     zero_le_one.trans (Problem520.one_le_log_harperBlockEndpoint a)
-  simpa only [Real.sqrt_sq hl] using Real.sqrt_le_sqrt hb
+  simpa only [Real.sqrt_sq hl] using! Real.sqrt_le_sqrt hb
 
 end
 end Erdos.Problem1144

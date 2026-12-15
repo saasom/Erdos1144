@@ -1,7 +1,12 @@
-import Erdos.Problem1144.HarperCandidateLaplaceIntegrability
-import Erdos.Problem1144.HarperCandidateLogScreen
-import Erdos.Problem1144.HarperCandidateLaplaceSmooth
-import Mathlib.MeasureTheory.Function.AEEqOfIntegral
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateLaplaceSmooth
+public import Mathlib.MeasureTheory.Function.AEEqOfIntegral
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped BigOperators Topology
@@ -65,10 +70,10 @@ theorem candidate_integral_logOld_sq_le (X : ℕ) {t : ℝ} (ht : 0 ≤ t) :
       rw [integral_smoothProcess_sq_eq_smoothPairCount_div, Real.sq_sqrt (Nat.cast_nonneg N)]
     _ ≤ smoothSquareKernelWeight X N := by
       exact (div_le_iff₀ hNR).mpr
-        (by simpa only [mul_comm] using smoothPairCount_le_mul_smoothSquareKernelWeight X N)
+        (by simpa only [mul_comm] using! smoothPairCount_le_mul_smoothSquareKernelWeight X N)
     _ ≤ (harmonic N : ℝ) := candidate_smoothSquareKernelWeight_le_harmonic X N
     _ ≤ 1 + t := by
-      simpa only [Real.log_exp] using
+      simpa only [Real.log_exp] using!
         harmonic_floor_le_one_add_log (Real.exp t) (Real.one_le_exp_iff.mpr ht)
 
 theorem candidate_integral_abs_logOld_le (X : ℕ) {t : ℝ} (ht : 0 ≤ t) :
@@ -130,7 +135,7 @@ theorem candidate_tendsto_integral_smooth_laplace_error {T : ℝ} (hT : 0 < T) :
     |Real.exp (-t / T) *
       (harperCandidateLogOld ω X t - harperCandidateLogProcess ω t)| ∂mu
   have hF (X : ℕ) : Integrable (F X) ν := by
-    simpa only [F, Pi.sub_apply, ← mul_sub, Real.norm_eq_abs] using
+    simpa only [F, Pi.sub_apply, ← mul_sub, Real.norm_eq_abs] using!
       ((candidate_integrable_smooth_laplace_product X hT).sub
         (candidate_integrable_laplace_product hT)).norm.integral_prod_left
   have hbound : Integrable (fun t : ℝ => 2 * (Real.exp (-t / T) * (2 + t))) ν :=
@@ -162,7 +167,7 @@ theorem candidate_tendsto_integral_smooth_laplace_error {T : ℝ} (hT : 0 < T) :
   have h := tendsto_integral_of_dominated_convergence
     (fun t : ℝ => 2 * (Real.exp (-t / T) * (2 + t)))
     (fun X => (hF X).aestronglyMeasurable) hbound hmajor hlim
-  simpa only [integral_zero] using h
+  simpa only [integral_zero] using! h
 
 /-- The smooth Laplace transforms converge in mean absolute distance to the
 actual complete Laplace transform. -/
@@ -188,13 +193,13 @@ theorem candidate_tendsto_smooth_laplaceTransform_L1 {T : ℝ} (hT : 0 < T) :
     filter_upwards [(candidate_integrable_smooth_laplace_product X hT).prod_left_ae,
       candidate_ae_integrable_laplace hT] with ω hX hfull
     rw [← integral_sub hX hfull]
-    simpa only [Pi.sub_apply, Real.norm_eq_abs, ← mul_sub] using
+    simpa only [Pi.sub_apply, Real.norm_eq_abs, ← mul_sub] using!
       norm_integral_le_integral_norm (μ := volume.restrict (Ioi (0 : ℝ)))
         (fun t => Real.exp (-t / T) * harperCandidateLogOld ω X t -
           Real.exp (-t / T) * harperCandidateLogProcess ω t)
   have hright' : Integrable (fun ω => ∫ t in Ioi 0, |Real.exp (-t / T) *
       (harperCandidateLogOld ω X t - harperCandidateLogProcess ω t)|) mu := by
-    simpa only [Pi.sub_apply, Real.norm_eq_abs, ← mul_sub] using hright
+    simpa only [Pi.sub_apply, Real.norm_eq_abs, ← mul_sub] using! hright
   have hswap := integral_integral_swap (f := fun t ω =>
     ‖Real.exp (-t / T) * harperCandidateLogOld ω X t -
       Real.exp (-t / T) * harperCandidateLogProcess ω t‖) hprod.norm
@@ -203,7 +208,7 @@ theorem candidate_tendsto_smooth_laplaceTransform_L1 {T : ℝ} (hT : 0 < T) :
         (harperCandidateLogOld ω X t - harperCandidateLogProcess ω t)|) ∂mu :=
       integral_mono_ae hleft hright' hpoint
     _ = _ := by
-      simpa only [Pi.sub_apply, Real.norm_eq_abs, ← mul_sub] using hswap.symm
+      simpa only [Pi.sub_apply, Real.norm_eq_abs, ← mul_sub] using! hswap.symm
 
 /-- Nonnegative finite smooth transforms force the full transform to be
 nonnegative almost surely. The approximation is proved above, not assumed. -/

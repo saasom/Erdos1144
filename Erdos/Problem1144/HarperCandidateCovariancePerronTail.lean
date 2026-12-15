@@ -1,5 +1,12 @@
-import Erdos.Problem1144.HarperCandidateCovariancePerronAngular
-import Erdos.Problem1144.HarperCandidateFiniteSpectralEnergy
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateCovariancePerronAngular
+public import Erdos.Problem1144.HarperCandidateFiniteSpectralEnergy
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped Topology
@@ -71,12 +78,12 @@ theorem candidate_integral_criticalEuler_tail_le (Y : ℕ) {H : ℝ} (hH : 0 < H
   have h := integral_mono_ae hi.integral_prod_left
     ((candidate_inv_sq_absolute_tail hH).1.const_mul (harperRankinPrimeEnergyNormalizer Y 0)) hb
   rw [integral_const_mul, (candidate_inv_sq_absolute_tail hH).2] at h
-  convert h using 1 <;> ring
+  convert! h using 1; ring
 
 private theorem band_compl_eq (H : ℝ) :
     (Icc (-H) H)ᶜ = {τ : ℝ | H < |τ|} := by
   ext τ
-  simp only [mem_compl_iff, mem_Icc, mem_setOf_eq, ← abs_le, not_le]
+  simp only [mem_compl_iff, mem_Icc, mem_ofPred_eq, ← abs_le, not_le]
 
 /-- Finite Euler time-truncation errors are integrable over the signs. -/
 theorem candidate_integrable_mean_finiteEuler_cutoff_error (Y : ℕ) {H : ℝ} (hH : 0 < H) :
@@ -97,7 +104,7 @@ theorem candidate_integral_finiteEuler_cutoff_error_le (Y : ℕ) {H : ℝ} (hH :
   rw [integral_const_mul]
   have h := mul_le_mul_of_nonneg_left (candidate_integral_criticalEuler_tail_le Y hH)
     (by positivity : 0 ≤ (2 * Real.pi)⁻¹)
-  convert h using 1 <;> ring
+  convert! h using 1; ring
 
 /-- At zero shift the literal Rankin normalizer is the original critical
 Euler normalizer, so its established Mertens bound applies. -/

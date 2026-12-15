@@ -1,5 +1,10 @@
-import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+module
+
+public import Mathlib.MeasureTheory.Integral.Prod
+public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 
@@ -19,7 +24,7 @@ theorem candidate_integrable_weighted_negativePart
     {a w : τ → ℝ} (hw : ∀ t, 0 ≤ w t)
     (hwa : Integrable (fun t ↦ w t * a t) μ) :
     Integrable (fun t ↦ w t * max (-a t) 0) μ := by
-  convert hwa.neg.real_toNNReal using 1
+  convert! hwa.neg.real_toNNReal using 1
   ext t
   simp only [Real.coe_toNNReal', Pi.neg_apply]
   by_cases ha : 0 ≤ a t
@@ -105,7 +110,7 @@ private theorem candidate_integral_tail_indicator
     {a : τ → ℝ} {b : ℝ} (ha : Measurable a) :
     (∫ t, (if a t < -b then (1 : ℝ) else 0) ∂ν) =
       ν.real {t | a t < -b} := by
-  simpa only [Set.indicator, Set.mem_setOf_eq, smul_eq_mul, mul_one] using
+  simpa only [Set.indicator, Set.mem_ofPred_eq, smul_eq_mul, mul_one] using!
     (integral_indicator_const (μ := ν) (1 : ℝ)
       (measurableSet_lt ha measurable_const))
 
@@ -119,7 +124,7 @@ theorem candidate_integral_negativeTail_eq_occupation
       ∫ ω, ν.real {t | a (ω, t) < -b} ∂Q := by
   have hi : Integrable (fun z : Ω × τ ↦ if a z < -b then (1 : ℝ) else 0)
       (Q.prod ν) := by
-    simpa only [Set.indicator, Set.mem_setOf_eq] using
+    simpa only [Set.indicator, Set.mem_ofPred_eq] using!
       (integrable_const (1 : ℝ)).indicator (measurableSet_lt ha measurable_const)
   have hf := integral_integral_swap (f := fun ω t ↦
     if a (ω, t) < -b then (1 : ℝ) else 0) hi
@@ -139,7 +144,7 @@ theorem candidate_integrable_negativeTail_occupation
     Integrable (fun ω ↦ ν.real {t | a (ω, t) < -b}) Q := by
   have hi : Integrable (fun z : Ω × τ ↦ if a z < -b then (1 : ℝ) else 0)
       (Q.prod ν) := by
-    simpa only [Set.indicator, Set.mem_setOf_eq] using
+    simpa only [Set.indicator, Set.mem_ofPred_eq] using!
       (integrable_const (1 : ℝ)).indicator (measurableSet_lt ha measurable_const)
   have hl : ∀ ω, (∫ t, (if a (ω, t) < -b then (1 : ℝ) else 0) ∂ν) =
       ν.real {t | a (ω, t) < -b} := fun ω ↦
@@ -157,7 +162,7 @@ theorem candidate_integrable_negativeTail_probability
     Integrable (fun t ↦ Q.real {ω | a (ω, t) < -b}) ν := by
   have hi : Integrable (fun z : Ω × τ ↦ if a z < -b then (1 : ℝ) else 0)
       (Q.prod ν) := by
-    simpa only [Set.indicator, Set.mem_setOf_eq] using
+    simpa only [Set.indicator, Set.mem_ofPred_eq] using!
       (integrable_const (1 : ℝ)).indicator (measurableSet_lt ha measurable_const)
   have hr : ∀ t, (∫ ω, (if a (ω, t) < -b then (1 : ℝ) else 0) ∂Q) =
       Q.real {ω | a (ω, t) < -b} := fun t ↦
@@ -182,10 +187,10 @@ theorem candidate_integral_negativeTail_le_of_ae_occupation
       Eᶜ.indicator (fun _ ↦ ν.real Set.univ) ω + B := by
     filter_upwards [hbudget] with ω hωbudget
     by_cases hω : ω ∈ E
-    · simpa [hω] using hωbudget hω
+    · simpa [hω] using! hωbudget hω
     · have hmass : ν.real {t | a (ω, t) < -b} ≤ ν.real Set.univ :=
         measureReal_mono (Set.subset_univ _)
-      simpa [hω] using hmass.trans (le_add_of_nonneg_right hB)
+      simpa [hω] using! hmass.trans (le_add_of_nonneg_right hB)
   have hbound := integral_mono_ae
     (candidate_integrable_negativeTail_occupation (Q := Q) (ν := ν) (b := b) ha)
     (((integrable_const (μ := Q) (ν.real Set.univ)).indicator hE.compl).add
@@ -193,20 +198,7 @@ theorem candidate_integral_negativeTail_le_of_ae_occupation
   simpa only [Pi.add_apply,
     integral_add ((integrable_const (μ := Q) (ν.real Set.univ)).indicator hE.compl)
       (integrable_const (μ := Q) B), integral_indicator_const _ hE.compl,
-    integral_const, probReal_univ, smul_eq_mul, one_mul] using hbound
-
-/-- A pathwise occupation bound on `E` gives an averaged probability bound,
-with only the window's full mass charged on `Eᶜ`. -/
-theorem candidate_integral_negativeTail_le_of_occupation
-    {Ω τ : Type*} [MeasurableSpace Ω] [MeasurableSpace τ]
-    {Q : Measure Ω} {ν : Measure τ} [IsProbabilityMeasure Q] [IsFiniteMeasure ν]
-    {a : Ω × τ → ℝ} {b B : ℝ} {E : Set Ω}
-    (ha : Measurable a) (hE : MeasurableSet E) (hB : 0 ≤ B)
-    (hbudget : ∀ ω ∈ E, ν.real {t | a (ω, t) < -b} ≤ B) :
-    (∫ t, Q.real {ω | a (ω, t) < -b} ∂ν) ≤
-      Q.real Eᶜ * ν.real Set.univ + B := by
-  exact candidate_integral_negativeTail_le_of_ae_occupation ha hE hB
-    (ae_of_all _ hbudget)
+    integral_const, probReal_univ, smul_eq_mul, one_mul] using! hbound
 
 /-- The candidate's averaged negative-tail bound, for an arbitrary ambient
 time measure and finite observation window.  The positivity and
@@ -235,31 +227,11 @@ theorem candidate_integral_negativeTail_le_of_ae_positive_weighted_transform
     (candidate_weighted_negativePart_le hM hw hwi hweighted
       hupper hpositive)
 
-/-- The candidate's averaged negative-tail bound, for an arbitrary ambient
-time measure and finite observation window.  The positivity and
-integrability assumptions are only required on the upper-envelope event. -/
-theorem candidate_integral_negativeTail_le_of_positive_weighted_transform
-    {Ω τ : Type*} [MeasurableSpace Ω] [MeasurableSpace τ]
-    {Q : Measure Ω} {μ ν : Measure τ} [IsProbabilityMeasure Q] [IsFiniteMeasure ν]
-    {a : Ω × τ → ℝ} {w : τ → ℝ} {M b c : ℝ} {E : Set Ω}
-    (ha : Measurable a) (hE : MeasurableSet E)
-    (hM : 0 ≤ M) (hb : 0 < b) (hc : 0 < c)
-    (hw : ∀ t, 0 ≤ w t) (hwi : Integrable w μ)
-    (hν : ν ≤ μ) (hwindow : ∀ᵐ t ∂ν, c ≤ w t)
-    (hweighted : ∀ ω ∈ E, Integrable (fun t ↦ w t * a (ω, t)) μ)
-    (hupper : ∀ ω ∈ E, ∀ᵐ t ∂μ, a (ω, t) ≤ M)
-    (hpositive : ∀ ω ∈ E, 0 ≤ ∫ t, w t * a (ω, t) ∂μ) :
-    (∫ t, Q.real {ω | a (ω, t) < -b} ∂ν) ≤
-      Q.real Eᶜ * ν.real Set.univ + (M * ∫ t, w t ∂μ) / (b * c) := by
-  apply candidate_integral_negativeTail_le_of_ae_positive_weighted_transform
-    ha hE hM hb hc hw hwi hν hwindow
-  exact ae_of_all _ fun ω hω ↦ ⟨hweighted ω hω, hupper ω hω, hpositive ω hω⟩
-
 /-- The exponential weight in the candidate has total mass exactly `T`. -/
 theorem candidate_integral_exp_weight {T : ℝ} (hT : 0 < T) :
     (∫ t : ℝ in Set.Ioi 0, Real.exp (-t / T)) = T := by
   have h := integral_exp_mul_Ioi (a := -T⁻¹) (neg_lt_zero.mpr (inv_pos.mpr hT)) 0
-  simpa [div_eq_mul_inv, mul_comm] using h
+  simpa [div_eq_mul_inv, mul_comm] using! h
 
 /-- Equation (34) of the candidate, with the exact exceptional probability.
 No integrability in the random world variable is assumed: the bounded
@@ -277,7 +249,7 @@ theorem candidate_integral_negativeTail_exp_window_le_of_ae
     (∫ t in Set.Ioc (α * T) (β * T), Q.real {ω | a (ω, t) < -b}) ≤
       Q.real Eᶜ * (β - α) * T + Real.exp β * M * T / b := by
   have hwi : IntegrableOn (fun t : ℝ ↦ Real.exp (-t / T)) (Set.Ioi 0) := by
-    simpa [div_eq_mul_inv, mul_comm] using
+    simpa [div_eq_mul_inv, mul_comm] using!
       (integrableOn_exp_mul_Ioi (a := -T⁻¹) (neg_lt_zero.mpr (inv_pos.mpr hT)) 0)
   have hν : volume.restrict (Set.Ioc (α * T) (β * T)) ≤
       volume.restrict (Set.Ioi (0 : ℝ)) := by
@@ -296,25 +268,8 @@ theorem candidate_integral_negativeTail_exp_window_le_of_ae
     hwi hν hwindow hpaths
   rw [candidate_integral_exp_weight hT, measureReal_restrict_apply_univ,
     Real.volume_real_Ioc_of_le (mul_le_mul_of_nonneg_right hαβ hT.le)] at h
-  convert h using 1
+  convert! h using 1
   rw [Real.exp_neg]
   field_simp
-
-/-- Equation (34) of the candidate, with the exact exceptional probability.
-No integrability in the random world variable is assumed: the bounded
-occupation indicator is the function to which Fubini is applied. -/
-theorem candidate_integral_negativeTail_exp_window_le
-    {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω} [IsProbabilityMeasure Q]
-    {a : Ω × ℝ → ℝ} {E : Set Ω} {M b T α β : ℝ}
-    (ha : Measurable a) (hE : MeasurableSet E)
-    (hM : 0 ≤ M) (hb : 0 < b) (hT : 0 < T) (hα : 0 ≤ α) (hαβ : α ≤ β)
-    (hweighted : ∀ ω ∈ E, IntegrableOn (fun t ↦ Real.exp (-t / T) * a (ω, t))
-      (Set.Ioi 0))
-    (hupper : ∀ ω ∈ E, ∀ᵐ t ∂volume.restrict (Set.Ioi 0), a (ω, t) ≤ M)
-    (hpositive : ∀ ω ∈ E, 0 ≤ ∫ t in Set.Ioi 0, Real.exp (-t / T) * a (ω, t)) :
-    (∫ t in Set.Ioc (α * T) (β * T), Q.real {ω | a (ω, t) < -b}) ≤
-      Q.real Eᶜ * (β - α) * T + Real.exp β * M * T / b := by
-  apply candidate_integral_negativeTail_exp_window_le_of_ae ha hE hM hb hT hα hαβ
-  exact ae_of_all _ fun ω hω ↦ ⟨hweighted ω hω, hupper ω hω, hpositive ω hω⟩
 
 end Erdos.Problem1144

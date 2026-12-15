@@ -1,4 +1,9 @@
-import Erdos.Problem520.HarperEconomicalTruncation
+module
+
+public import Erdos.Problem520.HarperEconomicalTruncation
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 namespace Erdos
 namespace Problem520
@@ -7,7 +12,7 @@ namespace Problem520
 # Converting economical path length to the real log--log scale
 
 The probabilistic iteration naturally returns a negative one-third power of
-the scheduled path length.  These elementary lemmas convert that quantity to
+the scheduled path length.  These elementary lemmas convert! that quantity to
 the negative one-third power of `1 + logLogNat y`, uniformly over all retained
 unit shells and central dyadic bands.
 -/

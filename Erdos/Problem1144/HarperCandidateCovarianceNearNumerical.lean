@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceNearFactors
-import Erdos.Problem1144.HarperCandidateCovarianceNearRowMoment
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceNearFactors
+public import Erdos.Problem1144.HarperCandidateCovarianceNearRowMoment
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter
 open scoped Topology
@@ -85,7 +90,7 @@ theorem candidate_eventually_covarianceSchedule_near_scalars (J : ℕ) (β G : �
     have hm := mul_le_mul hk.2.1 hM hMn (show 0 ≤ q by positivity)
     change 4 * (k : ℝ) * M ≤ q * (2 * q ^ 2) at hm
     have hq3 : 3 ≤ q := by dsimp [q]; linarith only [hq10]
-    have hc : 2 ≤ q ^ 3 := hq.trans (by simpa using pow_le_pow_right₀ hq1' (by norm_num : 1 ≤ 3))
+    have hc : 2 ≤ q ^ 3 := hq.trans (by simpa using! pow_le_pow_right₀ hq1' (by norm_num : 1 ≤ 3))
     nlinarith only [hm, hc, mul_nonneg (pow_nonneg hq0.le 3) (show 0 ≤ q - 3 by linarith only [hq3])]
   have hqT : q ≤ Real.sqrt T := by
     apply (Real.le_sqrt hq0.le hT.le).mpr
@@ -106,7 +111,7 @@ theorem candidate_eventually_covarianceSchedule_near_scalars (J : ℕ) (β G : �
   have hslope0 : 0 ≤ 2 * (2 * k - 1 : ℕ) * (A + 2 / δ) := by positivity
   have hslope : 2 * (2 * k - 1 : ℕ) * (A + 2 / δ) ≤ q ^ 3 * Real.sqrt T := by
     have hn : ((2 * k - 1 : ℕ) : ℝ) ≤ q := by
-      exact (Nat.cast_le.mpr (Nat.sub_le (2 * k) 1)).trans (by simpa using hk2)
+      exact (Nat.cast_le.mpr (Nat.sub_le (2 * k) 1)).trans (by simpa using! hk2)
     calc
       _ ≤ 2 * q * ((P + 2 * Real.sqrt P) * q * Real.sqrt T) := by gcongr
       _ ≤ q ^ 3 * Real.sqrt T := by

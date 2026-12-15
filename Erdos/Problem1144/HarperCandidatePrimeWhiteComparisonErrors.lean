@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidatePrimeWhiteComparison
+module
+
+public import Erdos.Problem1144.HarperCandidatePrimeWhiteComparison
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Matrix
 open scoped BigOperators
@@ -11,10 +16,6 @@ noncomputable def candidateComparisonWhiteError (sf : Bool) (ω : Omega) (t T h 
 noncomputable def candidateComparisonMassError (sf : Bool) (ω : Omega) (t T h : ℝ) (n : ℕ) : ℝ :=
   ∑ j ∈ Finset.range n, (Real.sqrt (candidateComparisonBinMass T h j) - Real.sqrt h) ^ 2 *
     candidateComparisonEndpoint sf ω t T h j ^ 2
-
-noncomputable def candidateComparisonStepBound (T h L : ℝ) (n : ℕ) : ℝ :=
-  (4 / T) * h * (1 + (n : ℝ) * h * Real.exp h) * (1 + L) +
-    (h ^ 2 / T + 2 * h ^ 2 / T ^ 3) * ((n : ℝ) * h) * (1 + L)
 
 theorem candidate_memLp_finite_count {P : Type*} [Fintype P] [MeasurableSpace P]
     [MeasurableSingletonClass P] (f : P → ℝ) : MemLp f 2 Measure.count := by
@@ -108,13 +109,13 @@ theorem candidate_integrable_comparisonPrimeEnergy (sf : Bool) (t T h : ℝ) (n 
 
 theorem candidate_integrable_comparisonEndpoint_sq (sf : Bool) (t T h : ℝ) (j : ℕ) :
     Integrable (fun ω ↦ candidateComparisonEndpoint sf ω t T h j ^ 2) mu := by
-  simpa only [candidateComparisonEndpoint, div_eq_mul_inv] using
+  simpa only [candidateComparisonEndpoint, div_eq_mul_inv] using!
     ((candidate_memLp_comparisonProcess sf (t - (T + (j : ℝ) * h + h))).mul_const
       (Real.sqrt (T + (j : ℝ) * h + h))⁻¹).integrable_sq
 
 theorem candidate_integrable_comparisonMassError (sf : Bool) (t T h : ℝ) (n : ℕ) :
     Integrable (fun ω ↦ candidateComparisonMassError sf ω t T h n) mu :=
-  integrable_finset_sum _ fun j _ ↦
+  integrable_finsetSum _ fun j _ ↦
     (candidate_integrable_comparisonEndpoint_sq sf t T h j).const_mul _
 
 theorem candidate_integrable_comparisonWhiteError (sf : Bool) {t T h : ℝ} {n : ℕ}
@@ -151,52 +152,5 @@ theorem candidate_integral_comparisonEndpoint_sq_le (sf : Bool) {t T h L : ℝ}
     apply div_le_div₀ (by positivity)
       ((candidate_integral_squarefreeLog_sq_le_one _).trans (by linarith)) hT
     linarith
-
-/-- A finite quantitative normalization error, on the actual prime-bin
-masses, for the complete and squarefree processes alike. -/
-theorem candidate_integral_comparisonMassError_le (sf : Bool) {t T h L r : ℝ} {n : ℕ}
-    (hT : 0 < T) (hh : 0 < h) (hL : 0 ≤ L) (ht : t - T ≤ L)
-    (hmass : ∀ j ∈ Finset.range n, |candidateComparisonBinMass T h j / h - 1| ≤ r) :
-    (∫ ω, candidateComparisonMassError sf ω t T h n ∂mu) ≤
-      ((n : ℝ) * h) * r ^ 2 * ((1 + L) / T) := by
-  unfold candidateComparisonMassError
-  rw [integral_finset_sum _ (fun j _ ↦
-    (candidate_integrable_comparisonEndpoint_sq sf t T h j).const_mul _)]
-  simp_rw [integral_const_mul]
-  calc
-    _ ≤ ∑ _j ∈ Finset.range n, h * r ^ 2 * ((1 + L) / T) := by
-      apply Finset.sum_le_sum
-      intro j hj
-      exact mul_le_mul
-        (candidate_sqrt_mass_difference_sq_le (candidateComparisonBinMass_nonneg T h j)
-          hh (hmass j hj))
-        (candidate_integral_comparisonEndpoint_sq_le sf hT hh.le hL ht j)
-        (integral_nonneg fun _ ↦ sq_nonneg _) (by positivity)
-    _ = _ := by simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; ring
-
-theorem candidate_integral_comparisonPrimeEnergy_le (sf : Bool) {t T h L : ℝ} {n : ℕ}
-    (hT : 0 < T) (hh : 0 < h) (hL : 0 ≤ L) (ht : t - T + h ≤ L)
-    (hmass : ∀ j ∈ Finset.range n, |candidateComparisonBinMass T h j / h - 1| ≤ 1) :
-    (∫ ω, candidateComparisonPrimeEnergy sf ω t T h n ∂mu) ≤
-      2 * candidateComparisonStepBound T h L n := by
-  have hm : ∀ j ∈ Finset.range n,
-      |Problem520.weightedPrimeReciprocalBlock ⌊Real.exp (T + (j : ℝ) * h)⌋₊
-        ⌊Real.exp (T + (j : ℝ) * h + h)⌋₊ / h - 1| ≤ 1 := by
-    intro j hj
-    convert hmass j hj using 1
-  cases sf
-  · exact candidate_integral_primeStepEnergy_le hT hh hL ht hm
-  · exact candidate_integral_squarefreePrimeStepEnergy_le hT hh hL ht hm
-
-theorem candidate_integral_comparisonWhiteError_le (sf : Bool) {t T h L : ℝ} {n : ℕ}
-    (hT : 0 < T) (hh : 0 ≤ h) (hL : 0 ≤ L) (ht : t - T + h ≤ L)
-    (hcover : t ≤ T + (n : ℝ) * h) :
-    (∫ ω, candidateComparisonWhiteError sf ω t T h n ∂mu) ≤
-      candidateComparisonStepBound T h L n := by
-  unfold candidateComparisonWhiteError
-  simp_rw [sub_sq_comm]
-  cases sf
-  · exact candidate_integral_completeWhiteKernel_step_error_le hT hh ht hL hcover
-  · exact candidate_integral_squarefreeWhiteKernel_step_error_le hT hh ht hL hcover
 
 end Erdos.Problem1144

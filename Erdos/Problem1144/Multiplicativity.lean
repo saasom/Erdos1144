@@ -1,4 +1,9 @@
-import Erdos.Problem1144.Orthogonality
+module
+
+public import Erdos.Problem1144.Orthogonality
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open scoped BigOperators
 
@@ -77,13 +82,13 @@ theorem sfKernel_prime_mul
       else insert p (sfKernel m) := by
   classical
   by_cases hpmem : p ∈ sfKernel m
-  · rw [if_pos hpmem]
+  · rw [ite_eq_left hpmem]
     have hpodd : Odd (m.factorization p) :=
       (mem_sfKernel_iff_odd_factorization m p).mp hpmem
     ext q
     have hfac :
         (p * m).factorization q = p.factorization q + m.factorization q := by
-      simpa [Finsupp.add_apply] using congrFun
+      simpa [Finsupp.add_apply] using! congrFun
         (congrArg DFunLike.coe
           (Nat.factorization_mul hp.ne_zero hm.ne')) q
     rw [Finset.mem_erase, mem_sfKernel_iff_odd_factorization,
@@ -92,13 +97,13 @@ theorem sfKernel_prime_mul
     · subst q
       simp [hpodd]
     · simp [hqp]
-  · rw [if_neg hpmem]
+  · rw [ite_eq_right hpmem]
     have hpnotodd : ¬ Odd (m.factorization p) := by
-      simpa [mem_sfKernel_iff_odd_factorization] using hpmem
+      simpa [mem_sfKernel_iff_odd_factorization] using! hpmem
     ext q
     have hfac :
         (p * m).factorization q = p.factorization q + m.factorization q := by
-      simpa [Finsupp.add_apply] using congrFun
+      simpa [Finsupp.add_apply] using! congrFun
         (congrArg DFunLike.coe
           (Nat.factorization_mul hp.ne_zero hm.ne')) q
     rw [Finset.mem_insert, mem_sfKernel_iff_odd_factorization,
@@ -108,7 +113,7 @@ theorem sfKernel_prime_mul
       have heven : Even (m.factorization p) :=
         Nat.not_odd_iff_even.mp hpnotodd
       have hodd : Odd (1 + m.factorization p) := by
-        simpa [add_comm] using heven.add_one
+        simpa [add_comm] using! heven.add_one
       simp [hodd]
     · simp [hqp]
 
@@ -120,12 +125,12 @@ theorem f_prime_mul
   classical
   rw [f, sfKernel_prime_mul hp hm]
   by_cases hpmem : p ∈ sfKernel m
-  · rw [if_pos hpmem]
+  · rw [ite_eq_left hpmem]
     change (∏ q ∈ (sfKernel m).erase p, eps omega q) =
       eps omega p * ∏ q ∈ sfKernel m, eps omega q
     rw [← Finset.mul_prod_erase (sfKernel m) (eps omega) hpmem]
     rw [← mul_assoc, eps_mul_self, one_mul]
-  · rw [if_neg hpmem, Finset.prod_insert hpmem]
+  · rw [ite_eq_right hpmem, Finset.prod_insert hpmem]
     rfl
 
 /-- Swapped prime-step complete multiplicativity. -/
@@ -184,7 +189,7 @@ noncomputable def fMonoidWithZeroHom (omega : Omega) : ℕ →*₀ ℝ where
     · simp [hm]
     by_cases hn : n = 0
     · simp [hn]
-    simp only [hm, hn, mul_eq_zero, or_false, if_false]
+    simp only [hm, hn, mul_eq_zero, or_false, ite_false]
     exact f_mul_of_ne_zero omega hm hn
 
 @[simp] theorem fMonoidWithZeroHom_apply_of_pos
@@ -194,6 +199,3 @@ noncomputable def fMonoidWithZeroHom (omega : Omega) : ℕ →*₀ ℝ where
 
 end Problem1144
 end Erdos
-
-#print axioms Erdos.Problem1144.f_mul_of_pos
-#print axioms Erdos.Problem1144.fMonoidWithZeroHom

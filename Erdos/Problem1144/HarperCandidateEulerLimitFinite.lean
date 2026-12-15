@@ -1,7 +1,10 @@
-import Erdos.Problem1144.HarperCandidateGaussianVariance
-import Erdos.Problem1144.HarperCandidateSpectralTail
-import Erdos.Problem1144.HarperRankinParseval
-import Mathlib.Analysis.Convex.Integral
+module
+
+public import Erdos.Problem1144.HarperCandidateSpectralTail
+public import Erdos.Problem1144.HarperRankinParseval
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set Filter
 open scoped BigOperators Topology
@@ -15,13 +18,13 @@ def candidateEulerSupport (Y : ℕ) : Finset ℕ :=
 
 private theorem support_prime {Y : ℕ} {S : Finset ℕ}
     (hS : S ∈ (Y + 1).primesBelow.powerset) : ∀ p ∈ S, p.Prime :=
-  fun p hp => Nat.prime_of_mem_primesBelow ((Finset.mem_powerset.mp hS) hp)
+  fun _p hp => Nat.prime_of_mem_primesBelow ((Finset.mem_powerset.mp hS) hp)
 
 private theorem support_inj (Y : ℕ) :
     Set.InjOn Problem520.freshProduct (↑(Y + 1).primesBelow.powerset : Set (Finset ℕ)) := by
   intro S hS T hT he
   simpa only [Problem520.freshProduct_primeFactors (support_prime hS),
-    Problem520.freshProduct_primeFactors (support_prime hT)] using congrArg Nat.primeFactors he
+    Problem520.freshProduct_primeFactors (support_prime hT)] using! congrArg Nat.primeFactors he
 
 /-- Every Euler integer is positive and squarefree. -/
 theorem candidateEulerSupport_mem {Y n : ℕ} (hn : n ∈ candidateEulerSupport Y) :
@@ -113,18 +116,12 @@ def candidateEulerTailMass (Y : ℕ) (σ : ℝ) : ℝ :=
   (∑' n : ℕ, (n : ℝ) ^ (-(1 + 2 * σ))) -
     ∑ n ∈ Finset.range (Y + 1), (n : ℝ) ^ (-(1 + 2 * σ))
 
-theorem candidateEulerTailMass_nonneg (Y : ℕ) {σ : ℝ} (hσ : 0 < σ) :
-    0 ≤ candidateEulerTailMass Y σ := by
-  apply sub_nonneg.mpr
-  exact (Real.summable_nat_rpow.mpr (by linarith : -(1 + 2 * σ) < -1)).sum_le_tsum _
-    (fun n _ => Real.rpow_nonneg (Nat.cast_nonneg n) _)
-
 theorem candidateEulerTailMass_tendsto {σ : ℝ} (hσ : 0 < σ) :
     Tendsto (fun Y => candidateEulerTailMass Y σ) atTop (𝓝 0) := by
   have h := (Real.summable_nat_rpow.mpr (by linarith : -(1 + 2 * σ) < -1)).hasSum.tendsto_sum_nat
   have hshift : Tendsto (fun Y : ℕ => Y + 1) atTop atTop :=
     tendsto_atTop_mono (fun _ => Nat.le_add_right _ _) tendsto_id
-  simpa only [candidateEulerTailMass, Function.comp_def, sub_self] using
+  simpa only [candidateEulerTailMass, Function.comp_def, sub_self] using!
     (tendsto_const_nhds (x := ∑' n : ℕ, (n : ℝ) ^ (-(1 + 2 * σ)))).sub (h.comp hshift)
 
 /-- Orthogonality controls the prime-cutoff error by the ordinary Dirichlet
@@ -144,7 +141,7 @@ theorem candidate_integral_euler_sub_integer_sq_le (Y : ℕ) {σ : ℝ}
     apply Finset.disjoint_left.mpr
     intro n hn hnR
     have hnS := Finset.mem_sdiff.mp hn
-    exact hnS.2 (Finset.mem_Icc.mpr ⟨hpos n hn, by simpa using Finset.mem_range.mp hnR⟩)
+    exact hnS.2 (Finset.mem_Icc.mpr ⟨hpos n hn, by simpa using! Finset.mem_range.mp hnR⟩)
   have hm : (∑ n ∈ S, (n : ℝ) ^ (-(1 + 2 * σ))) ≤ candidateEulerTailMass Y σ := by
     have hb := (Real.summable_nat_rpow.mpr (by linarith : -(1 + 2 * σ) < -1)).sum_le_tsum
       (S ∪ Finset.range (Y + 1)) (fun n _ => Real.rpow_nonneg (Nat.cast_nonneg n) _)

@@ -1,4 +1,11 @@
-import Erdos.Problem1144.HarperCandidateGaussianFiber
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateGaussianFiber
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal
@@ -19,7 +26,7 @@ private theorem candidate_measurable_selected_linear_crossing {n m : ℕ}
     apply Finset.measurable_sum
     intro p _
     exact ((ha p i).comp measurable_fst).mul ((measurable_pi_apply p).comp measurable_snd)
-  constructor <;> simp only [Set.setOf_exists] <;> apply MeasurableSet.iUnion <;> intro i
+  constructor <;> simp only [Set.ofPred_exists] <;> apply MeasurableSet.iUnion <;> intro i
   · exact ((hJ i).preimage measurable_fst).inter (measurableSet_le measurable_const (hf i))
   · exact ((hJ i).preimage measurable_fst).inter (measurableSet_lt measurable_const (hf i))
 
@@ -71,7 +78,7 @@ theorem candidate_conditional_selected_fresh_max_comparison
       (candidate_measurable_selected_linear_crossing a J ha hJ K).2 (by finiteness)
   have hE : MeasurableSet {omega | ∃ i ∈ J omega,
       K < |∑ p, a omega p i * eps omega (q p)|} := by
-    simp only [Set.setOf_exists]
+    simp only [Set.ofPred_exists]
     apply MeasurableSet.iUnion
     intro i
     exact (hJ i).inter (measurableSet_lt measurable_const
@@ -94,7 +101,7 @@ theorem candidate_conditional_selected_fresh_max_comparison
     (fun omega => hcomp n m omega u q hq (J omega) T β hT hqT hu)
   simp only [Pi.add_apply] at hi
   rw [integral_add hRint (integrable_const _), hR] at hi
-  simpa only [integral_const, probReal_univ, smul_eq_mul, one_mul] using hi
+  simpa only [integral_const, probReal_univ, smul_eq_mul, one_mul] using! hi
 
 /-- Enumerating the common fresh-prime union gives the literal log-time
 fresh process at each grid point. Extra primes have quotient cutoff zero. -/
@@ -121,7 +128,7 @@ theorem candidate_fresh_linear_sum_eq_logFresh {n m : ℕ}
     simp [Nat.div_eq_of_lt hNp, S]
   have hN : 0 < ⌊Real.exp (u i)⌋₊ := by
     apply Nat.floor_pos.mpr
-    simpa only [Real.exp_zero] using Real.exp_le_exp.mpr hui
+    simpa only [Real.exp_zero] using! Real.exp_le_exp.mpr hui
   have hsqrt : Real.sqrt (⌊Real.exp (u i)⌋₊ : ℝ) ≠ 0 :=
     ne_of_gt (Real.sqrt_pos.mpr (Nat.cast_pos.mpr hN))
   calc
@@ -171,6 +178,6 @@ theorem candidate_conditional_logFresh_max_comparison
   have hsum (omega : Omega) (i : Fin m) :=
     candidate_fresh_linear_sum_eq_logFresh q hq u _ himage omega i (hcut i).1
   dsimp only at h ⊢
-  simpa only [hsum] using h
+  simpa only [hsum] using! h
 
 end Erdos.Problem1144

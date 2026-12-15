@@ -1,6 +1,11 @@
-import Erdos.Problem520.HarperFejer
-import Erdos.Problem520.HarperGaussianCDF
-import Erdos.Problem520.HarperQuarticBudget
+module
+
+public import Erdos.Problem520.HarperFejer
+public import Erdos.Problem520.HarperGaussianCDF
+public import Erdos.Problem520.HarperQuarticBudget
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators Interval
@@ -52,8 +57,8 @@ theorem norm_harperFejerCDFInversionIntegrand_le
       harperFejerTriangle_nonneg _
     have htri1 : harperFejerTriangle (T⁻¹ * t) ≤ 1 :=
       harperFejerTriangle_le_one _
-    rw [harperFejerCDFInversionIntegrand, if_neg ht,
-      harperEsseenIntegrand, if_neg ht, norm_div, norm_mul, norm_mul,
+    rw [harperFejerCDFInversionIntegrand, ite_eq_right ht,
+      harperEsseenIntegrand, ite_eq_right ht, norm_div, norm_mul, norm_mul,
       Complex.norm_exp_ofReal_mul_I, Complex.norm_real,
       Real.norm_eq_abs, abs_of_nonneg htri0, norm_neg, norm_mul,
       Complex.norm_real, Complex.norm_I, Real.norm_eq_abs, mul_one]
@@ -61,7 +66,7 @@ theorem norm_harperFejerCDFInversionIntegrand_le
     calc
       1 * ‖phi t - psi t‖ * harperFejerTriangle (T⁻¹ * t) ≤
           ‖phi t - psi t‖ * 1 := by
-        simpa only [one_mul] using
+        simpa only [one_mul] using!
           mul_le_mul_of_nonneg_left htri1 (norm_nonneg (phi t - psi t))
       _ = ‖phi t - psi t‖ := by ring
 
@@ -194,7 +199,7 @@ theorem norm_charFun_harperScheduledBlockLaw_sub_gaussian_le_explicit
       _ ≤ 1 / 2 := by
         rw [div_le_div_iff_of_pos_right (by norm_num : (0 : ℝ) < 2)]
         rw [mul_inv_le_iff₀ hpR]
-        simpa using hvSq
+        simpa using! hvSq
   have hbase :=
     norm_charFun_harperScheduledBlockLaw_sub_gaussian_le
       y j t u v hsmall hquad
@@ -278,7 +283,7 @@ theorem abs_harperScheduledBlockSmooth_sub_gaussian_le_of_identity
     exact integrableOn_harperScheduledBlockLawEsseenIntegrand
       y j t u T hT hfrequency
   have hsmooth := abs_harperSmooth_fejer_sub_le_of_identity
-    mu nu T (by simpa [mu, nu] using hidentity) hInt x
+    mu nu T (by simpa [mu, nu] using! hidentity) hInt x
   have hEsseen :
       harperEsseenIntegral (charFun mu) (charFun nu) T ≤
         (Real.sqrt (harperBlockEndpoint j : ℝ))⁻¹ *
@@ -305,7 +310,7 @@ theorem abs_harperScheduledBlockSmooth_sub_gaussian_le_of_identity
   change |harperSmooth (harperFejerMeasureScaled T) (cdf mu) x -
       harperSmooth (harperFejerMeasureScaled T) (cdf nu) x| ≤ _
   exact hsmooth.trans (by
-    simpa only [mul_assoc] using
+    simpa only [mul_assoc] using!
       mul_le_mul_of_nonneg_left hEsseen (by positivity : 0 ≤ (2 * Real.pi)⁻¹))
 
 /-- The complete deterministic one-block CDF replacement bound after Fejér

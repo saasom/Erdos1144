@@ -1,5 +1,10 @@
-import Erdos.Problem520.HarperConsecutiveBlocks
-import Erdos.Problem520.HarperFiniteSlicing
+module
+
+public import Erdos.Problem520.HarperConsecutiveBlocks
+public import Erdos.Problem520.HarperFiniteSlicing
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators
@@ -46,7 +51,7 @@ theorem integral_prod_harperFairCubeLaw
       (fun _ => aemeasurable_id)
   have hX : iIndepFun X (harperFairCubeLaw y) := by
     have hcomp := hbase.comp g (fun _ => measurable_of_finite _)
-    simpa only [X, Function.comp_apply] using hcomp
+    simpa only [X, Function.comp_apply] using! hcomp
   have hprod := hX.integral_fun_prod_eq_prod_integral
     (fun p => (measurable_of_finite (X p)).aestronglyMeasurable)
   calc
@@ -54,7 +59,7 @@ theorem integral_prod_harperFairCubeLaw
         ∏ p : HarperPrimeIndex y, g p (eta p)) =
         ∏ p : HarperPrimeIndex y,
           integral (harperFairCubeLaw y) (fun eta => g p (eta p)) := by
-      simpa only [X] using hprod
+      simpa only [X] using! hprod
     _ = ∏ p : HarperPrimeIndex y, integral coin (g p) := by
       apply Finset.prod_congr rfl
       intro p _hp
@@ -88,14 +93,6 @@ noncomputable def harperVaryingEulerEnergy
     (u : HarperPrimeIndex y -> Real) (eta : HarperPrimeCube y) : Real :=
   ∏ p ∈ S, harperCoordinateFactor p.1 (u p) (eta p)
 
-theorem harperVaryingEulerEnergy_nonneg
-    (y : Nat) (S : Finset (HarperPrimeIndex y))
-    (u : HarperPrimeIndex y -> Real) (eta : HarperPrimeCube y) :
-    0 <= harperVaryingEulerEnergy y S u eta := by
-  unfold harperVaryingEulerEnergy
-  exact Finset.prod_nonneg fun p _hp =>
-    harperCoordinateFactor_nonneg p.1 (u p) (eta p)
-
 /-- Exact fair first moment; it is independent of every chosen height. -/
 theorem integral_harperVaryingEulerEnergy
     (y : Nat) (S : Finset (HarperPrimeIndex y))
@@ -120,9 +117,9 @@ theorem integral_harperVaryingEulerEnergy
         apply Finset.prod_congr rfl
         intro p _hp
         by_cases hpS : p ∈ S
-        · simp only [g, if_pos hpS]
+        · simp only [g, ite_eq_left hpS]
           exact integral_coin_harperCoordinateFactor p.1 (u p)
-        · simp only [g, if_neg hpS]
+        · simp only [g, ite_eq_right hpS]
           rw [integral_coin_bool]
           norm_num
       _ = ∏ p ∈ S, (1 + (p.1 : Real)⁻¹) :=
@@ -148,7 +145,7 @@ theorem harperScheduledPrimeHeight_eq
   unfold harperScheduledPrimeHeight
   let h : ∃ k : Fin n,
       p ∈ harperScheduledPrimeBlock y (start + (k : Nat)) := ⟨i, hp⟩
-  rw [dif_pos h]
+  rw [dite_eq_left h]
   let k : Fin n := Classical.choose h
   have hk : p ∈ harperScheduledPrimeBlock y (start + (k : Nat)) :=
     Classical.choose_spec h
@@ -225,36 +222,7 @@ theorem harperFairCubeLaw_real_scheduledVaryingEulerEnergy_ge_le
       (harperScheduledVaryingEulerEnergy y start n u)
       (harperFairCubeLaw y)) T
   rw [integral_harperScheduledVaryingEulerEnergy] at hmarkov
-  exact (le_div_iff₀ hT).2 (by simpa [mul_comm] using hmarkov)
-
-/-- Union-bound form used after discretizing the vertical variable. -/
-theorem harperFairCubeLaw_real_iUnion_scheduledVaryingEulerEnergy_ge_le
-    {a : Type*} (s : Finset a)
-    (y start n : Nat) (u : a -> Fin n -> Real)
-    (T : a -> Real) (hT : ∀ z, z ∈ s -> 0 < T z) :
-    (harperFairCubeLaw y).real
-        (⋃ z ∈ s,
-          {eta | T z <= harperScheduledVaryingEulerEnergy
-            y start n (u z) eta}) <=
-      ∑ z ∈ s,
-        (∏ p ∈ harperScheduledPrimeRangeFrom y start n,
-          (1 + (p.1 : Real)⁻¹)) / T z := by
-  classical
-  calc
-    (harperFairCubeLaw y).real
-        (⋃ z ∈ s,
-          {eta | T z <= harperScheduledVaryingEulerEnergy
-            y start n (u z) eta}) <=
-        ∑ z ∈ s, (harperFairCubeLaw y).real
-          {eta | T z <= harperScheduledVaryingEulerEnergy
-            y start n (u z) eta} :=
-      measureReal_biUnion_finset_le s _
-    _ <= ∑ z ∈ s,
-        (∏ p ∈ harperScheduledPrimeRangeFrom y start n,
-          (1 + (p.1 : Real)⁻¹)) / T z := by
-      exact Finset.sum_le_sum fun z hz =>
-        harperFairCubeLaw_real_scheduledVaryingEulerEnergy_ge_le
-          y start n (u z) (hT z hz)
+  exact (le_div_iff₀ hT).2 (by simpa [mul_comm] using! hmarkov)
 
 end Problem520
 end Erdos

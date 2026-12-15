@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceMixedExponent
-import Erdos.Problem1144.HarperCandidateCovariancePrimeTail
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceMixedExponent
+public import Erdos.Problem1144.HarperCandidateCovariancePrimeTail
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset Set MeasureTheory
 open scoped BigOperators
@@ -156,7 +161,7 @@ theorem candidate_exists_rooted_mixedEuler_residual_bound :
     simp only [add_div, Finset.sum_add_distrib]
     have hle := add_le_add (le_abs_self _ |>.trans hd') (le_abs_self _ |>.trans hs')
     dsimp only [ell]
-    convert hle using 1 <;> ring
+    convert! hle using 1; ring
   have hmain := candidate_allPrime_mixedExponent_le_prime_tails y c t
   have hexp : Real.exp (∑ p : Problem520.HarperPrimeIndex y,
       if 4 ≤ p.1 then candidateEulerMixedExponent p.1 (univ.filter (fun i => c i < p.1)) t
@@ -172,7 +177,7 @@ theorem candidate_exists_rooted_mixedEuler_residual_bound :
   have hprod : (∏ i : Option ι, Real.exp (Problem520.freshReciprocalSum (max 3 (c i)) y)) ≤
       D ^ Fintype.card (Option ι) * (Real.log (y : ℝ) / Real.log 3) *
         ∏ i, Real.log (y : ℝ) / Real.log (Problem520.harperBlockEndpoint (j i) : ℝ) := by
-    have h := Finset.prod_le_prod (s := (univ : Finset (Option ι)))
+    have h := Finset.prod_le_prod₀ (s := (univ : Finset (Option ι)))
       (fun i _ => (Real.exp_pos _).le)
       (fun i _ => hdiag (max 3 (c i)) y (by omega) (by
         apply max_le hy

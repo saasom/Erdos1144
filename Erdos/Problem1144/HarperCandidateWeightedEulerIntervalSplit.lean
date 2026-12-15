@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateWeightedEulerInterval
+module
+
+public import Erdos.Problem1144.HarperCandidateWeightedEulerInterval
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators
@@ -36,7 +41,7 @@ private theorem cubeDensity_restrict (s : Finset ℕ) (a t : ℝ)
 private theorem integral_restrictSigns (s : Finset ℕ) (g : Cube s → ℝ) :
     (∫ ω, g (restrictSigns s ω) ∂Problem520.μ) = ∫ η, g η ∂cubeLaw s := by
   have hm : Measurable (restrictSigns s) :=
-    measurable_pi_lambda _ fun p ↦ measurable_pi_apply p.1
+    Measurable.of_eval fun p ↦ measurable_pi_apply p.1
   have hIndep : iIndepFun (fun p : s ↦ fun ω : Problem520.Omega ↦ ω p.1)
       Problem520.μ := Problem520.iIndepFun_coordinates.precomp Subtype.val_injective
   have hmap := (iIndepFun_iff_map_fun_eq_pi_map
@@ -69,7 +74,7 @@ private theorem integral_cubeDensity (s : Finset ℕ) (a t : ℝ) :
     unfold cubeLaw
     exact iIndepFun_pi (X := fun _ : s ↦ id) (fun _ ↦ aemeasurable_id)
   have hX : iIndepFun X (cubeLaw s) := by
-    simpa only [X, Function.comp_def] using
+    simpa only [X, Function.comp_def] using!
       hbase.comp (fun p b ↦ harperRankinCoordinateFactor p.1 a t b)
         (fun _ ↦ measurable_of_finite _)
   have hprod := hX.integral_fun_prod_eq_prod_integral
@@ -124,7 +129,7 @@ private theorem finite_swap {Ω : Type*} [Fintype Ω]
     (∫ ω, (∫ t in Icc u v, f ω t) ∂P) =
       ∫ t in Icc u v, ∫ ω, f ω t ∂P := by
   simp_rw [integral_fintype (Integrable.of_finite : Integrable _ P), smul_eq_mul]
-  rw [integral_finset_sum _ (fun ω _ ↦ (hf ω).const_mul _)]
+  rw [integral_finsetSum _ (fun ω _ ↦ (hf ω).const_mul _)]
   simp_rw [integral_const_mul]
 
 private theorem split_interval_moment {s z : Finset ℕ} (hsz : Disjoint s z)

@@ -1,5 +1,11 @@
-import Erdos.Problem1144.HarperCandidateCovarianceRowContractionEuler
-import Erdos.Problem1144.HarperCandidateCovarianceScreen
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateCovarianceRowContractionEuler
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Finset Set
 open scoped BigOperators
@@ -51,7 +57,7 @@ theorem candidate_mem_screenedHeightSet_neg (start N : ℕ) (W H : ℝ)
     (s : Finset ℕ) (ω : Omega) (t : ℝ) :
     -t ∈ candidateCovarianceScreenedHeightSet start N W H s ω ↔
       t ∈ candidateCovarianceScreenedHeightSet start N W H s ω := by
-  simp only [candidateCovarianceScreenedHeightSet, mem_setOf_eq, abs_neg,
+  simp only [candidateCovarianceScreenedHeightSet, mem_ofPred_eq, abs_neg,
     candidate_covarianceDStar_neg, candidate_covarianceStrongScreen_neg]
 
 /-- Coordinatewise reflection; `true` reflects the corresponding height. -/
@@ -60,8 +66,8 @@ def candidateCovarianceReflect (n : ℕ) (b : Fin n → Bool) : (Fin n → ℝ) 
   invFun x i := if b i then -x i else x i
   left_inv x := by funext i; cases hb : b i <;> simp [hb]
   right_inv x := by funext i; cases hb : b i <;> simp [hb]
-  measurable_toFun := measurable_pi_lambda _ fun i => by cases hb : b i <;> simp [hb] <;> fun_prop
-  measurable_invFun := measurable_pi_lambda _ fun i => by cases hb : b i <;> simp [hb] <;> fun_prop
+  measurable_toFun := Measurable.of_eval fun i => by cases hb : b i <;> simp [hb] <;> fun_prop
+  measurable_invFun := Measurable.of_eval fun i => by cases hb : b i <;> simp [hb] <;> fun_prop
 
 /-- The finite reflection has Jacobian of absolute value one. -/
 theorem candidate_measurePreserving_covarianceReflect (n : ℕ) (b : Fin n → Bool) :
@@ -72,8 +78,8 @@ theorem candidate_measurePreserving_covarianceReflect (n : ℕ) (b : Fin n → B
     (f := fun i t => if b i then -t else t) ?_
   intro i
   cases hb : b i
-  · simpa [hb] using MeasurePreserving.id (volume : Measure ℝ)
-  · simpa [hb] using Measure.measurePreserving_neg (volume : Measure ℝ)
+  · simpa [hb] using! MeasurePreserving.id (volume : Measure ℝ)
+  · simpa [hb] using! Measure.measurePreserving_neg (volume : Measure ℝ)
 
 /-- Signs after reflecting heights. In particular their sum need not vanish. -/
 def candidateCovarianceReflectedSigns {n : ℕ} (ε : Fin n → ℤ) (b : Fin n → Bool) : Fin n → ℤ :=
@@ -107,7 +113,7 @@ theorem candidate_measurableSet_covarianceHeightCell {n : ℕ} (start N : ℕ) (
   change MeasurableSet ({x : Fin n → ℝ | ∀ i, x i ∈ candidateCovarianceScreenedHeightSet start N W H s ω} ∩
     {x : Fin n → ℝ | |(∑ i, (ε i : ℝ) * x i) - z| ≤ δ})
   apply MeasurableSet.inter
-  · rw [setOf_forall]
+  · rw [ofPred_forall]
     exact MeasurableSet.iInter fun i : Fin n =>
       (candidate_measurableSet_screenedHeightSet start N W H s ω).preimage (measurable_pi_apply i)
   · exact measurableSet_le (by fun_prop) measurable_const
@@ -126,7 +132,7 @@ theorem candidate_covarianceHeightCell_preimage_reflect {n : ℕ} (start N : ℕ
   intro i
   cases hb : b i
   · simp [candidateCovarianceReflect, hb]
-  · simpa [candidateCovarianceReflect, hb] using candidate_mem_screenedHeightSet_neg start N W H s ω (x i)
+  · simpa [candidateCovarianceReflect, hb] using! candidate_mem_screenedHeightSet_neg start N W H s ω (x i)
 
 /-- Reflection removes every sign from the squared-density amplitude. -/
 theorem candidate_covariance_euler_product_reflect (Y : ℕ) (ω : Omega) {n : ℕ}
@@ -137,7 +143,7 @@ theorem candidate_covariance_euler_product_reflect (Y : ℕ) (ω : Omega) {n : �
   intro i hi
   cases hb : b i
   · simp [candidateCovarianceReflect, hb]
-  · simpa [candidateCovarianceReflect, hb] using candidate_eulerBandSquaredWeight_neg Y ω (x i)
+  · simpa [candidateCovarianceReflect, hb] using! candidate_eulerBandSquaredWeight_neg Y ω (x i)
 
 /-- Actual reflected-cell change of variables. Taking `E` to be the
 nonnegative orthant turns each original orthant into positive heights,
@@ -167,7 +173,7 @@ theorem candidate_integral_screened_euler_reflect (Y : ℕ) (ω : Omega) {n : �
   have h := (candidate_measurePreserving_covarianceReflect n b).restrict_preimage hA
   have hi := h.integral_comp' (fun x : Fin n → ℝ => ∏ i, candidateEulerBandSquaredWeight Y ω (x i))
   rw [hp] at hi
-  simpa only [candidate_covariance_euler_product_reflect] using hi.symm
+  simpa only [candidate_covariance_euler_product_reflect] using! hi.symm
 
 end
 end Erdos.Problem1144

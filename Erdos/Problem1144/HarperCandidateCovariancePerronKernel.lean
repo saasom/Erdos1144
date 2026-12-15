@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperCandidateEulerLimitFinite
-import Erdos.Problem1144.HarperCandidateCovariance
+module
+
+public import Erdos.Problem1144.HarperCandidateEulerLimitFinite
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set
 open scoped BigOperators
@@ -131,33 +135,6 @@ theorem candidate_continuous_criticalEulerAngularApprox (Y : ℕ) (ω : Omega) :
   · intro τ he
     have h := congrArg Complex.re he
     norm_num at h
-
-private theorem weight_integrable {T B : ℝ} (hT : 0 < T) :
-    Integrable (fun r => ((1 / r : ℝ) : ℂ)) (volume.restrict (Icc T B)) := by
-  apply ContinuousOn.integrableOn_Icc
-  apply Complex.continuous_ofReal.comp_continuousOn
-  exact continuousOn_const.div continuousOn_id fun r hr => (hT.trans_le hr.1).ne'
-
-/-- The literal finite squarefree Euler product has the expected white
-covariance double-integral representation at every finite frequency cutoff.
-The remaining approximation is solely the removal of that cutoff. -/
-theorem candidate_finiteEuler_white_band_covariance_eq
-    (Y : ℕ) (ω : Omega) (H u v B : ℝ) {T : ℝ} (hT : 0 < T) :
-    (∫ r in Icc T B, ((1 / r : ℝ) : ℂ) *
-      candidateCovarianceBandInverse (candidateEulerAngularApprox Y 0 ω) H (u - r) *
-      starRingEnd ℂ
-        (candidateCovarianceBandInverse (candidateEulerAngularApprox Y 0 ω) H (v - r))) =
-    (2 * Real.pi : ℂ)⁻¹ ^ 2 * ∫ z : ℝ × ℝ,
-      candidateEulerAngularApprox Y 0 ω z.1 *
-        starRingEnd ℂ (candidateEulerAngularApprox Y 0 ω z.2) *
-        candidateCovariancePhase (u * z.1 - v * z.2) *
-        candidateCovarianceWhiteKernel T B (z.1 - z.2)
-        ∂(volume.restrict (Icc (-H) H)).prod (volume.restrict (Icc (-H) H)) := by
-  apply candidate_band_covariance_eq_measureKernel
-  · fun_prop
-  · exact weight_integrable hT
-  · exact (candidate_continuous_criticalEulerAngularApprox Y ω).measurable
-  · exact (candidate_continuous_criticalEulerAngularApprox Y ω).integrableOn_Icc
 
 end
 end Erdos.Problem1144

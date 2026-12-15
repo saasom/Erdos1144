@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateEnergyHalfMoment
-import Erdos.Problem1144.HarperCandidateEnergyCylinder
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyHalfMoment
+public import Erdos.Problem1144.HarperCandidateEnergyCylinder
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 
@@ -34,9 +39,9 @@ theorem candidate_halfMomentLargeEvent_subset_prefixEnergy
   have hm := (le_div_iff₀ hlog).mp hs
   have hraw : (c ^ 2 * K / (2 : ℝ) ^ 2 * Real.log (y : ℝ)) / (2 * Real.pi) ≤ E :=
     (div_le_iff₀ (mul_pos (by norm_num : (0 : ℝ) < 2) Real.pi_pos)).mpr
-      (by simpa only [mul_comm E] using hm)
+      (by simpa only [mul_comm E] using! hm)
   change (c ^ 2 / (8 * Real.pi)) * Real.log (y : ℝ) * K ≤ E
-  convert hraw using 1 <;> ring
+  convert! hraw using 1; ring
 
 /-- With absolute positive probability, the actual squarefree prefix energy
 is at least an absolute positive multiple of `log y * criticalScale y`. -/
@@ -60,14 +65,14 @@ theorem candidate_exists_squarefree_prefix_energy_lower_probability :
     (candidate_halfMomentLargeEvent_subset_prefixEnergy hy4 hc.le))
 
 /-- The lower event persists in every fixed finite cylinder. The probability
-and cutoff are universal; the raw floor has exactly the proved `49^|s|`
+and cutoff are universal; the raw floor has exactly the proved `candidateFlipLoss s`
 finite-prefix loss. -/
 theorem candidate_exists_squarefree_prefix_energy_lower_probability_cylinder :
     ∃ delta : ℝ, 0 < delta ∧ ∃ d : ℝ, 0 < d ∧ ∃ Y : ℕ, 4 ≤ Y ∧
       ∀ (s : Finset ℕ) (η : s → Bool) (y : ℕ), Y ≤ y →
         delta ≤ (candidateCylinderLaw s η).real
           {ω | (d * Real.log (y : ℝ) * harperInitialCriticalScale y) /
-            (49 : ℝ) ^ s.card ≤ harperSquarefreeCoefficientPrefixEnergy y ω} := by
+            candidateFlipLoss s ≤ harperSquarefreeCoefficientPrefixEnergy y ω} := by
   obtain ⟨delta, hdelta, d, hd, Y, hY4, hY⟩ :=
     candidate_exists_squarefree_prefix_energy_lower_probability
   refine ⟨delta, hdelta, d, hd, Y, hY4, ?_⟩

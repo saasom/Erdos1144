@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceRowPairing
-import Erdos.Problem1144.HarperCandidateCovarianceKernelMass
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceRowPairing
+public import Erdos.Problem1144.HarperCandidateCovarianceKernelMass
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Finset Set
 open scoped BigOperators
@@ -54,17 +59,13 @@ theorem candidate_rowPowerMeasure_restrict (ν : Measure (ℝ × ℝ)) [SigmaFin
   unfold candidateRowPowerMeasure
   rw [← Measure.restrict_pi_pi, Measure.prod_restrict]
 
-private theorem rowProduct_nonneg {X : Type*} {k : ℕ} {f : X → ℝ}
-    (hf : ∀ x, 0 ≤ f x) (z : (Fin k → X) × (Fin k → X)) : 0 ≤ candidateRowProduct f z :=
-  mul_nonneg (Finset.prod_nonneg fun _ _ => hf _) (Finset.prod_nonneg fun _ _ => hf _)
-
 /-- Finite-dimensional Fubini contracts all partner heights simultaneously.
 The only kernel inputs are nonnegativity, a bounded measurable kernel, and
 its one-coordinate row integral; the actual kernel discharges these below. -/
 theorem candidate_integral_row_kernel_contraction (μ ν : Measure ℝ)
     [IsFiniteMeasure μ] [IsFiniteMeasure ν] (k : ℕ)
     {F : ((Fin k → ℝ) × (Fin k → ℝ)) → ℝ}
-    (hFm : Measurable F) (hFi : Integrable F (candidateRowPowerMeasure μ k))
+    (_hFm : Measurable F) (hFi : Integrable F (candidateRowPowerMeasure μ k))
     (hF : ∀ x, 0 ≤ F x) {w : ℝ × ℝ → ℝ} (hwm : Measurable w)
     (hw : ∀ z, 0 ≤ w z) {C M : ℝ} (hC : 0 ≤ C) (hM : 0 ≤ M)
     (hwC : ∀ z, w z ≤ C) (hrow : ∀ x, (∫ y, w (x, y) ∂ν) ≤ M) :
@@ -73,10 +74,10 @@ theorem candidate_integral_row_kernel_contraction (μ ν : Measure ℝ)
     (∫ z, F ((candidateRowRearrange k z).1) * candidateRowProduct w z
       ∂candidateRowPowerMeasure (μ.prod ν) k) ≤
       M ^ (2 * k) * ∫ x, F x ∂candidateRowPowerMeasure μ k := by
-  letI : IsFiniteMeasure (candidateRowPowerMeasure μ k) := by
+  let : IsFiniteMeasure (candidateRowPowerMeasure μ k) := by
     unfold candidateRowPowerMeasure
     infer_instance
-  letI : IsFiniteMeasure (candidateRowPowerMeasure ν k) := by
+  let : IsFiniteMeasure (candidateRowPowerMeasure ν k) := by
     unfold candidateRowPowerMeasure
     infer_instance
   let G := fun z : (((Fin k → ℝ) × (Fin k → ℝ)) × ((Fin k → ℝ) × (Fin k → ℝ))) =>
@@ -87,8 +88,8 @@ theorem candidate_integral_row_kernel_contraction (μ ν : Measure ℝ)
       (Finset.prod_nonneg fun _ _ => hw _) (Finset.prod_nonneg fun _ _ => hw _))]
     calc
       _ ≤ (∏ _ : Fin k, C) * ∏ _ : Fin k, C := mul_le_mul
-        (Finset.prod_le_prod (fun _ _ => hw _) (fun _ _ => hwC _))
-        (Finset.prod_le_prod (fun _ _ => hw _) (fun _ _ => hwC _))
+        (Finset.prod_le_prod₀ (fun _ _ => hw _) (fun _ _ => hwC _))
+        (Finset.prod_le_prod₀ (fun _ _ => hw _) (fun _ _ => hwC _))
         (Finset.prod_nonneg fun _ _ => hw _) (Finset.prod_nonneg fun _ _ => hC)
       _ = _ := by simp [← pow_add]; congr 1; omega
   have hGi : Integrable G ((candidateRowPowerMeasure μ k).prod (candidateRowPowerMeasure ν k)) := by
@@ -107,8 +108,8 @@ theorem candidate_integral_row_kernel_contraction (μ ν : Measure ℝ)
           (integral_fintype_prod_eq_prod (μ := fun _ => ν) (fun i y => w (x.1 i, y)))
           (integral_fintype_prod_eq_prod (μ := fun _ => ν) (fun i y => w (x.2 i, y)))
       _ ≤ (∏ _ : Fin k, M) * ∏ _ : Fin k, M := mul_le_mul
-        (Finset.prod_le_prod (fun _ _ => integral_nonneg fun _ => hw _) (fun _ _ => hrow _))
-        (Finset.prod_le_prod (fun _ _ => integral_nonneg fun _ => hw _) (fun _ _ => hrow _))
+        (Finset.prod_le_prod₀ (fun _ _ => integral_nonneg fun _ => hw _) (fun _ _ => hrow _))
+        (Finset.prod_le_prod₀ (fun _ _ => integral_nonneg fun _ => hw _) (fun _ _ => hrow _))
         (Finset.prod_nonneg fun _ _ => integral_nonneg fun _ => hw _)
         (Finset.prod_nonneg fun _ _ => hM)
       _ = _ := by simp [← pow_add]; congr 1; omega

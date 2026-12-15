@@ -1,6 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovariancePerronKernel
-import Mathlib.MeasureTheory.Integral.Pi
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+module
+
+public import Erdos.Problem1144.HarperCandidateCovariancePerronKernel
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Finset
 open scoped BigOperators
@@ -129,7 +132,7 @@ theorem candidate_fourier_row_power_sum_eq {X : Type*} [MeasurableSpace X]
         ∂candidateRowPowerMeasure ν k := by
   simp only [Complex.ofReal_sum]
   simp_rw [candidate_fourier_even_power_eq ν f b _ k]
-  rw [← integral_finset_sum _ (fun j _ => amplitude_phase_integrable hfm hf hb k _)]
+  rw [← integral_finsetSum _ (fun j _ => amplitude_phase_integrable hfm hf hb k _)]
   apply integral_congr_ae
   exact ae_of_all _ fun z => by
     unfold candidateRowFourierSum
@@ -155,7 +158,7 @@ theorem candidate_fourier_row_power_sum_le {X : Type*} [MeasurableSpace X]
     Finset.sum_nonneg fun _ _ => by positivity
   rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hn] at he
   refine he.le.trans ?_
-  convert norm_integral_le_integral_norm _ using 1
+  convert! norm_integral_le_integral_norm _ using 1
   apply integral_congr_ae
   exact ae_of_all _ fun z => by simp only [norm_mul, phase_norm, mul_one]
 
@@ -190,24 +193,6 @@ theorem candidate_rowFourierSum_norm_le_of_chord_ge (n : ℕ) (h x : ℝ)
   apply (le_div_iff₀ hε).mpr
   exact (mul_le_mul_of_nonneg_left hx (norm_nonneg _)).trans
     (candidate_rowFourierSum_norm_mul_chord_le n h x)
-
-/-- The retained resonance-weighted product is integrable; subsequent
-restrictions and Fubini steps do not require another analytic hypothesis. -/
-theorem candidate_integrable_fourier_row_power_weight {X : Type*} [MeasurableSpace X]
-    {ν : Measure X} [SigmaFinite ν] {f : X → ℂ} (hfm : Measurable f)
-    (hf : Integrable f ν) {b : X → ℝ} (hb : Measurable b) (h : ℝ) (n k : ℕ) :
-    Integrable (fun z => ‖candidateRowPowerAmplitude f z‖ *
-      ‖candidateRowFourierSum n h (candidateRowPowerFrequency b z)‖)
-      (candidateRowPowerMeasure ν k) := by
-  apply ((amplitude_integrable hf k).norm.mul_const (n : ℝ)).mono'
-  · apply Measurable.aestronglyMeasurable
-    unfold candidateRowPowerAmplitude candidateRowFourierSum
-      candidateRowPowerFrequency candidateCovariancePhase
-    fun_prop
-  · exact ae_of_all _ fun z => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (norm_nonneg _) (norm_nonneg _))]
-      exact mul_le_mul_of_nonneg_left (candidate_rowFourierSum_norm_le_card n h _)
-        (norm_nonneg _)
 
 end
 end Erdos.Problem1144

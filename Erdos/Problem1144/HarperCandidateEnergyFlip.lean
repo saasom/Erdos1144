@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperCandidateEnergyFlipArithmetic
-import Mathlib.MeasureTheory.Function.L2Space
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyFlipArithmetic
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped ENNReal
@@ -17,14 +21,14 @@ theorem measurable_candidateSquarefreePrefixPath (ω : Omega) (B : ℝ) :
 
 theorem candidateSquarefreePrefixPath_memLp (ω : Omega) (B : ℝ) :
     MemLp (candidateSquarefreePrefixPath ω B) 2 := by
-  apply (memLp_indicator_const (μ := volume) (s := Icc (0 : ℝ) B) 2 measurableSet_Icc (Real.exp (B / 2))
+  apply (memLp_indicator_const (μ := volume) (s := Icc (0 : ℝ) B) 2 measurableSet_Icc.nullMeasurableSet (Real.exp (B / 2))
     (Or.inr isCompact_Icc.measure_lt_top.ne)).mono'
       (measurable_candidateSquarefreePrefixPath ω B).aestronglyMeasurable
   exact ae_of_all _ fun t => by
     by_cases htB : t ≤ B
     · by_cases ht : 0 ≤ t
       · simpa [candidateSquarefreePrefixPath, htB, ht, Real.norm_eq_abs]
-          using candidate_squarefree_log_abs_le_exp_half ω htB
+          using! candidate_squarefree_log_abs_le_exp_half ω htB
       · simp [candidateSquarefreePrefixPath, htB, harperCandidateSquarefreeLogProcess, ht]
     · simp [candidateSquarefreePrefixPath, htB]
 
@@ -34,7 +38,7 @@ private theorem candidate_norm_toLp_sq {α : Type*} [MeasurableSpace α]
   rw [← real_inner_self_eq_norm_sq, L2.inner_def]
   apply integral_congr_ae
   filter_upwards [hf.coeFn_toLp] with t ht
-  simp [ht, real_inner_self_eq_norm_sq]
+  simp [ht]
 
 /-- The L² norm of the literal cutoff path is exactly the established
 squarefree coefficient-prefix energy. -/
@@ -74,7 +78,7 @@ private theorem candidate_cutoff_translation_memLp
   rw [candidate_cutoff_translation_eq ω B d hd]
   have h := (candidateSquarefreePrefixPath_memLp ω B).comp_measurePreserving
     (measurePreserving_add_right volume (-d))
-  simpa only [Function.comp_apply, sub_eq_add_neg] using h.indicator measurableSet_Iic
+  simpa only [Function.comp_apply, sub_eq_add_neg] using! h.indicator measurableSet_Iic.nullMeasurableSet
 
 private theorem candidate_cutoff_translation_norm_le
     (ω : Omega) (B d : ℝ) (hd : 0 ≤ d) :
@@ -82,20 +86,20 @@ private theorem candidate_cutoff_translation_norm_le
       ((Iic B).indicator (fun t => harperCandidateSquarefreeLogProcess ω (t - d)))‖ ≤
     ‖(candidateSquarefreePrefixPath_memLp ω B).toLp (candidateSquarefreePrefixPath ω B)‖ := by
   rw [Lp.norm_toLp, Lp.norm_toLp]
-  apply ENNReal.toReal_mono (candidateSquarefreePrefixPath_memLp ω B).2.ne
+  apply ENNReal.toReal_mono (candidateSquarefreePrefixPath_memLp ω B).eLpNorm_lt_top.ne
   rw [candidate_cutoff_translation_eq ω B d hd]
-  apply (eLpNorm_indicator_le _).trans
+  apply (eLpNorm_indicator_le _ measurableSet_Iic.nullMeasurableSet).trans
   have h := eLpNorm_comp_measurePreserving
-    (p := (2 : ℝ≥0∞)) (candidateSquarefreePrefixPath_memLp ω B).1
+    (p := (2 : ℝ≥0∞)) (candidateSquarefreePrefixPath_memLp ω B).aestronglyMeasurable
     (measurePreserving_add_right volume (-d))
-  simpa only [Function.comp_apply, sub_eq_add_neg] using h.le
+  simpa only [Function.comp_apply, sub_eq_add_neg] using! h.le
 
 /-- Each single prime flip changes the literal coefficient-prefix energy
-by a factor at most `49`, uniformly in the prefix cutoff and the sample. -/
+by a prime-dependent factor, uniformly in the prefix cutoff and the sample. -/
 theorem candidate_squarefree_prefix_energy_flip_singleton_le
     (ω : Omega) {p y : ℕ} (hp : p.Prime) (hy : 1 ≤ y) :
     harperSquarefreeCoefficientPrefixEnergy y (freshSignFlip {p} ω) ≤
-      49 * harperSquarefreeCoefficientPrefixEnergy y ω := by
+      candidateFlipFactor p * harperSquarefreeCoefficientPrefixEnergy y ω := by
   let B := Real.log (y : ℝ)
   let d := Real.log (p : ℝ)
   have hd : 0 ≤ d := Real.log_nonneg (by exact_mod_cast hp.one_le)
@@ -124,28 +128,29 @@ theorem candidate_squarefree_prefix_energy_flip_singleton_le
     rw [hF, hG, hDF, hDG]
     by_cases ht : t ≤ B
     · simpa [candidateSquarefreePrefixPath, ht, smul_eq_mul, a, d]
-        using candidate_squarefree_log_flip_recurrence ω hp t
+        using! candidate_squarefree_log_flip_recurrence ω hp t
     · simp [candidateSquarefreePrefixPath, ht]
   have hDF : ‖DF‖ ≤ ‖F‖ := candidate_cutoff_translation_norm_le ω B d hd
   have hDG : ‖DG‖ ≤ ‖G‖ :=
     candidate_cutoff_translation_norm_le (freshSignFlip {p} ω) B d hd
-  have ha : ‖a‖ ≤ 3 / 4 := by
-    simpa only [a, Real.norm_eq_abs, abs_mul, abs_eps,
-      abs_of_pos (Real.exp_pos _), one_mul] using
-        candidate_prime_log_translation_coefficient_le hp
+  have ha : ‖a‖ = candidateFlipWeight p := by
+    simp only [a, Real.norm_eq_abs, abs_mul, abs_eps, candidateFlipWeight,
+      abs_of_pos (Real.exp_pos _), one_mul]
   have hg : ‖G‖ ≤ ‖F‖ + ‖a‖ * ‖DF‖ + ‖a‖ * ‖DG‖ := by
     have he : G = (F - a • DF) - a • DG := by rw [← heq]; abel
     rw [he]
     exact (norm_sub_le _ _).trans (add_le_add (norm_sub_le _ _) le_rfl) |>.trans_eq
       (by simp only [norm_smul])
-  have h7 : ‖G‖ ≤ 7 * ‖F‖ := by
-    have hF0 := norm_nonneg F
-    have hG0 := norm_nonneg G
-    have h1 := mul_le_mul ha hDF (norm_nonneg DF) (by norm_num : (0 : ℝ) ≤ 3 / 4)
-    have h2 := mul_le_mul ha hDG (norm_nonneg DG) (by norm_num : (0 : ℝ) ≤ 3 / 4)
+  have h1 := mul_le_mul_of_nonneg_left hDF (norm_nonneg a)
+  have h2 := mul_le_mul_of_nonneg_left hDG (norm_nonneg a)
+  have hd' : 0 < 1 - candidateFlipWeight p := sub_pos.mpr (candidateFlipWeight_lt_one hp)
+  have hnorm : ‖G‖ ≤ ((1 + candidateFlipWeight p) / (1 - candidateFlipWeight p)) * ‖F‖ := by
+    rw [div_mul_eq_mul_div, le_div_iff₀ hd', ← ha]
     linarith
-  have hsq : ‖G‖ ^ 2 ≤ 49 * ‖F‖ ^ 2 := by nlinarith [norm_nonneg F, norm_nonneg G]
-  simpa only [F, G, B, candidateSquarefreePrefixPath_norm_sq_eq _ hy] using hsq
+  have hsq : ‖G‖ ^ 2 ≤ candidateFlipFactor p * ‖F‖ ^ 2 := by
+    rw [candidateFlipFactor, ite_eq_left hp, ← mul_pow]
+    exact pow_le_pow_left₀ (norm_nonneg _) hnorm _
+  simpa only [F, G, B, candidateSquarefreePrefixPath_norm_sq_eq _ hy] using! hsq
 
 /-- Non-prime coordinate flips leave the prefix energy unchanged. -/
 theorem candidate_squarefree_prefix_energy_flip_nonprime
@@ -166,35 +171,35 @@ theorem candidate_squarefree_prefix_energy_flip_nonprime
   · simp [gSquarefree, hsq]
 
 /-- Finite coordinate changes have a cutoff-independent multiplicative
-energy cost. The constant is `49` per changed coordinate, including harmless
-non-prime coordinates so it applies to arbitrary conditioning cylinders. -/
+energy cost given by the product of the individual prime factors. -/
 theorem candidate_squarefree_prefix_energy_flip_le
     (s : Finset ℕ) (ω : Omega) {y : ℕ} (hy : 1 ≤ y) :
     harperSquarefreeCoefficientPrefixEnergy y (freshSignFlip s ω) ≤
-      (49 : ℝ) ^ s.card * harperSquarefreeCoefficientPrefixEnergy y ω := by
+      candidateFlipLoss s * harperSquarefreeCoefficientPrefixEnergy y ω := by
   classical
   induction s using Finset.induction_on generalizing ω with
   | empty =>
     have h : freshSignFlip ∅ ω = ω := by funext n; simp [freshSignFlip]
-    simp only [h, Finset.card_empty, pow_zero, one_mul, le_refl]
+    simp [candidateFlipLoss, h]
   | @insert p s hp ih =>
-    rw [freshSignFlip_insert_of_notMem p s hp, Finset.card_insert_of_notMem hp, pow_succ]
+    rw [freshSignFlip_insert_of_notMem p s hp, candidateFlipLoss, Finset.prod_insert hp]
     have hone : harperSquarefreeCoefficientPrefixEnergy y
         (freshSignFlip {p} (freshSignFlip s ω)) ≤
-        49 * harperSquarefreeCoefficientPrefixEnergy y (freshSignFlip s ω) := by
+        candidateFlipFactor p * harperSquarefreeCoefficientPrefixEnergy y (freshSignFlip s ω) := by
       by_cases hprime : p.Prime
       · exact candidate_squarefree_prefix_energy_flip_singleton_le _ hprime hy
       · rw [candidate_squarefree_prefix_energy_flip_nonprime _ hprime hy]
-        nlinarith [harperSquarefreeCoefficientPrefixEnergy_nonneg y (freshSignFlip s ω)]
-    exact hone.trans ((mul_le_mul_of_nonneg_left (ih ω) (by norm_num)).trans_eq (by ring))
+        simp [candidateFlipFactor, hprime]
+    rw [mul_assoc]
+    exact hone.trans (mul_le_mul_of_nonneg_left (ih ω) (zero_le_one.trans (candidateFlipFactor_ge_one p)))
 
 /-- The reverse bound uses the same constant, because a finite flip is an
 involution. This is the direction needed to transport a lower energy event. -/
 theorem candidate_squarefree_prefix_energy_le_flip
     (s : Finset ℕ) (ω : Omega) {y : ℕ} (hy : 1 ≤ y) :
     harperSquarefreeCoefficientPrefixEnergy y ω ≤
-      (49 : ℝ) ^ s.card * harperSquarefreeCoefficientPrefixEnergy y (freshSignFlip s ω) := by
-  simpa only [freshSignFlip_freshSignFlip] using
+      candidateFlipLoss s * harperSquarefreeCoefficientPrefixEnergy y (freshSignFlip s ω) := by
+  simpa only [freshSignFlip_freshSignFlip] using!
     candidate_squarefree_prefix_energy_flip_le s (freshSignFlip s ω) hy
 
 end Erdos.Problem1144

@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperRankinTwoHeightTilt
-import Erdos.Problem1144.HarperTwoHeightCharacteristic
+module
+
+public import Erdos.Problem1144.HarperRankinTwoHeightTilt
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ComplexConjugate ENNReal NNReal
@@ -114,7 +118,7 @@ theorem harperRankinTwoHeightProjectedCubeCharacteristic_eq_block
           (((harperRankinTwoHeightProjectedPrimeIncrement
             p.1.1 a t s v w (eta p.1) : ℝ) : ℂ) * Complex.I)
           ∂harperRankinTwoHeightCubeLaw y a ha t s := by
-      simpa only [g, coord, Function.comp_apply] using hprod
+      simpa only [g, coord, Function.comp_apply] using! hprod
     _ = ∏ p : S,
         harperRankinTwoHeightProjectedPrimeCharacteristic p.1.1
           (Nat.prime_of_mem_primesBelow p.1.property)
@@ -214,7 +218,7 @@ theorem norm_harperRankinTwoHeightProjectedBlockCharacteristic_sub_gaussian_le
           (2 * (|v| + |w|) *
             (Real.sqrt (p.1 : ℝ))⁻¹) ^ 3 := by
     exact hfirst.trans (Finset.sum_le_sum fun p hpS ↦ by
-      simpa only [phi, linear, q] using
+      simpa only [phi, linear, q] using!
         norm_harperRankinTwoHeightProjectedPrimeCharacteristic_sub_quadratic_le
           (Nat.prime_of_mem_primesBelow p.property) ha t s v w
           (hsmall p hpS))
@@ -222,7 +226,7 @@ theorem norm_harperRankinTwoHeightProjectedBlockCharacteristic_sub_gaussian_le
       ‖(∏ p ∈ S, linear p) - ∏ p ∈ S, gaussian p‖ ≤
         ∑ p ∈ S, (q p) ^ 2 := by
     exact hsecond.trans (Finset.sum_le_sum fun p hpS ↦ by
-      simpa only [linear, gaussian] using
+      simpa only [linear, gaussian] using!
         Problem520.norm_one_sub_sub_exp_neg_le_sq
           (hqNonneg p) ((hquad p hpS).trans (by norm_num)))
   have hprodGaussian :
@@ -314,7 +318,7 @@ theorem norm_harperRankinTwoHeightScheduledProjectedCubeCharacteristic_sub_gauss
     have hnum : 2 * R ≤ Real.sqrt (p.1 : ℝ) :=
       hfrequency.trans hsqrtOrder
     rw [mul_inv_le_iff₀ hsqrtPos]
-    simpa only [one_mul] using hnum
+    simpa only [one_mul] using! hnum
   have hquad : ∀ p ∈ S,
       harperRankinTwoHeightProjectedPrimeVariance p.1
           (Nat.prime_of_mem_primesBelow p.property) a ha t s v w / 2 ≤
@@ -331,12 +335,12 @@ theorem norm_harperRankinTwoHeightScheduledProjectedCubeCharacteristic_sub_gauss
         harperRankinTwoHeightProjectedPrimeVariance p.1
             (Nat.prime_of_mem_primesBelow p.property) a ha t s v w ≤
           B ^ 2 := by
-      simpa only [B, R] using hvar
+      simpa only [B, R] using! hvar
     nlinarith
   have hbase :=
     norm_harperRankinTwoHeightProjectedCubeCharacteristic_sub_gaussian_le
       y S a ha t s v w
-      (by simpa only [R] using hsmall) hquad
+      (by simpa only [R] using! hsmall) hquad
   have hcubicEq :
       (∑ p ∈ S,
         (2 * R * (Real.sqrt (p.1 : ℝ))⁻¹) ^ 3) =
@@ -367,7 +371,7 @@ theorem norm_harperRankinTwoHeightScheduledProjectedCubeCharacteristic_sub_gauss
       exact h
     have hzQuarter : z ≤ (1 / 4 : ℝ) := by
       dsimp only [z]
-      simpa only [one_div] using
+      simpa only [one_div] using!
         (one_div_le_one_div_of_le (by norm_num : (0 : ℝ) < 4)
           hsqrtFour)
     have hq0 : 0 ≤ q := by
@@ -424,7 +428,7 @@ theorem norm_harperRankinTwoHeightScheduledProjectedCubeCharacteristic_sub_gauss
           (harperRankinTwoHeightProjectedPrimeVariance p.1
             (Nat.prime_of_mem_primesBelow p.property)
               a ha t s v w / 2) ^ 2 := by
-      simpa only [R] using hbase
+      simpa only [R] using! hbase
     _ ≤ 12 * R ^ 3 * Problem520.harperBlockCubicRemainder y S +
         (3 / 2 : ℝ) * R ^ 4 *
           Problem520.harperBlockCubicRemainder y S := by
@@ -441,13 +445,7 @@ theorem norm_harperRankinTwoHeightScheduledProjectedCubeCharacteristic_sub_gauss
         (16 * R ^ 3 + 2 * R ^ 4) := by ring
     _ = _ := by rfl
 
-#print axioms Erdos.Problem1144.harperRankinTwoHeightProjectedCubeCharacteristic_eq_block
-#print axioms Erdos.Problem1144.harperRankinTwoHeightProjectedBlockVariance_nonneg
-#print axioms Erdos.Problem1144.norm_harperRankinTwoHeightProjectedCubeCharacteristic_sub_gaussian_le
-#print axioms Erdos.Problem1144.norm_harperRankinTwoHeightScheduledProjectedCubeCharacteristic_sub_gaussian_le
-
 end
-
 
 end Problem1144
 end Erdos

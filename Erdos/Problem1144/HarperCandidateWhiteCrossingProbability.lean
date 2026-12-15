@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidatePrimeWhiteComparisonCrossing
+module
+
+public import Erdos.Problem1144.HarperCandidatePrimeWhiteComparisonCrossing
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory
 
@@ -21,7 +26,7 @@ theorem candidate_integrable_comparisonWhiteCrossing
       (fun i j => by
         have hi := candidate_memLp_comparisonWhite sf ω (u i) hT
         have hj := candidate_memLp_comparisonWhite sf ω (u j) hT
-        simpa only [one_mul] using hi.integrable_mul hj)
+        simpa only [one_mul] using! hi.integrable_mul hj)
       (ae_of_all _ fun _ => Or.inl zero_le_one)) J hJ K
 
 /-- Increasing the threshold decreases the actual averaged selected white

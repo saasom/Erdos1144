@@ -1,6 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceMixedCutoffs
-import Erdos.Problem520.HarperCubicTail
-import Erdos.Problem520.MertensProduct
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceMixedSpacing
+public import Erdos.Problem1144.HarperCandidateCovarianceScreen
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset Set MeasureTheory
 open scoped BigOperators
@@ -62,7 +66,7 @@ theorem candidate_sum_mixedEulerExponent_eq_prime_tails
 private theorem freshPrimes_eq_filter_Ioc (a b : ℕ) :
     Problem520.freshPrimes a b = (Finset.Ioc a b).filter Nat.Prime := by
   ext p
-  simp [Problem520.mem_freshPrimes, and_comm, and_left_comm]
+  simp [Problem520.mem_freshPrimes, and_comm]
 
 /-- The cubic Taylor remainder is uniformly bounded in the upper prime
 cutoff, retaining the inverse-square-root gain at the removed prefix. -/
@@ -107,7 +111,7 @@ theorem candidate_exp_freshReciprocalSum_le_normalizer (a y : ℕ) :
         (f := fun p : ℕ => ((p : ℝ)⁻¹) ^ 2) (fun p _ _ => sq_nonneg _)
       have hb := sum_Ioo_inv_sq_le (α := ℝ) 0 (y + 1)
       norm_num at hb
-      simpa only [inv_pow] using hle.trans (by simpa using hb)
+      simpa only [inv_pow] using! hle.trans (by simpa using! hb)
     linarith
   calc
     _ ≤ Real.exp (Real.log (Problem520.freshPrimeEnergyNormalizer a y) + 2) :=

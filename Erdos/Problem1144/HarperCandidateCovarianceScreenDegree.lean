@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceNormalizedDegree
-import Erdos.Problem1144.HarperCandidateCovarianceScreenGram
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceNormalizedDegree
+public import Erdos.Problem1144.HarperCandidateCovarianceScreenGram
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Finset Set
 open scoped BigOperators
@@ -23,7 +28,7 @@ theorem candidate_screenWhiteKernel_covariance_eq_normalized_raw
     rfl
   rw [hc] at h
   have hr := congrArg Complex.re h
-  simpa only [Complex.ofReal_re, Complex.mul_re, Complex.ofReal_im, zero_mul, sub_zero] using hr
+  simpa only [Complex.ofReal_re, Complex.mul_re, Complex.ofReal_im, zero_mul, sub_zero] using! hr
 
 /-- The one common near/far event controls the actual screened white Gram
 bad degree, including its exact Fourier normalization. The result holds

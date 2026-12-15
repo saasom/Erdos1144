@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceNearRowControl
-import Erdos.Problem1144.HarperCandidateCovarianceFarMoment
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceNearRowControl
+public import Erdos.Problem1144.HarperCandidateCovarianceFarMoment
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Finset Set
 open scoped BigOperators
@@ -66,7 +71,7 @@ theorem candidate_rawCovariance_eq_near_add_far (Y : ℕ) (ω : Problem520.Omega
   have hbox : S ×ˢ S ⊆ Icc (-M) M ×ˢ Icc (-M) M :=
     fun z hz => ⟨abs_le.mp (hSM _ hz.1), abs_le.mp (hSM _ hz.2)⟩
   have hi := integrand_integrable Y ω M u v hT hTB (hS.prod hS) hbox
-  have h := integral_inter_add_diff hE hi
+  have h := integral_inter_add_sdiff hE hi
   rw [inter_eq_right.mpr hsub] at h
   exact h.symm
 

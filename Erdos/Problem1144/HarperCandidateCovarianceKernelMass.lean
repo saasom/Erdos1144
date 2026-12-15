@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceKernelRow
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceKernelRow
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped Interval
@@ -38,9 +43,9 @@ private theorem reciprocal_integral {T d : ℝ} (hT : 0 < T) (hd : 0 ≤ d) :
         HasDerivAt (fun t => Real.log (1 + T * t) / T) ((1 + T * x)⁻¹) x := by
       have hx0 : 0 ≤ x := (uIcc_of_le hd ▸ hx).1
       have hxpos : 0 < 1 + T * x := by positivity
-      convert (((hasDerivAt_const x (1 : ℝ)).add
-        ((hasDerivAt_id x).const_mul T)).log hxpos.ne').div_const T using 1 <;>
-        dsimp <;> field_simp <;> ring
+      convert! (((hasDerivAt_const x (1 : ℝ)).add
+        ((hasDerivAt_id x).const_mul T)).log hxpos.ne').div_const T using 1;
+        dsimp; field_simp; ring
     have hi : IntervalIntegrable (fun x : ℝ => (1 + T * x)⁻¹) volume 0 d := by
       apply ContinuousOn.intervalIntegrable
       apply ContinuousOn.inv₀
@@ -49,7 +54,7 @@ private theorem reciprocal_integral {T d : ℝ} (hT : 0 < T) (hd : 0 ≤ d) :
         have hx0 : 0 ≤ x := (uIcc_of_le hd ▸ hx).1
         positivity
     have he := intervalIntegral.integral_eq_sub_of_hasDerivAt hder hi
-    simpa using he
+    simpa using! he
   have hp' : (∫ h in (0 : ℝ)..d, f h) = Real.log (1 + T * d) / T := by
     rw [← hp]
     apply intervalIntegral.integral_congr
@@ -58,7 +63,7 @@ private theorem reciprocal_integral {T d : ℝ} (hT : 0 < T) (hd : 0 ≤ d) :
     simp only [f, abs_of_nonneg hx0]
   have hn : (∫ h in (-d)..(0 : ℝ), f h) = ∫ h in (0 : ℝ)..d, f h := by
     have he := intervalIntegral.integral_comp_neg (f := f) (a := (0 : ℝ)) (b := d)
-    simpa only [f, abs_neg, neg_zero] using he.symm
+    simpa only [f, abs_neg, neg_zero] using! he.symm
   rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le (by linarith : -d ≤ d)]
   change (∫ h in (-d)..d, f h) = _
   rw [← intervalIntegral.integral_add_adjacent_intervals

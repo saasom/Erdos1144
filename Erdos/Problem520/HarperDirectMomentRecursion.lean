@@ -1,4 +1,9 @@
-import Erdos.Problem520.HarperAbstractMomentRecursion
+module
+
+public import Erdos.Problem520.HarperAbstractMomentRecursion
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal
@@ -110,7 +115,7 @@ theorem integral_rpow_twoThird_le_of_harperDyadicRecurrences
       M m ≤ A * harperDyadicMomentWeight N m +
         badCoefficient m * (M (m + 1)) ^ theta m := by
     intro m hm
-    simpa only [M, theta, badCoefficient] using hrec m hm
+    simpa only [M, theta, badCoefficient] using! hrec m hm
   have htransfer : ∀ m, m < L →
       badCoefficient m *
           harperDyadicMomentWeight N (m + 1) ^ theta m ≤
@@ -124,7 +129,7 @@ theorem integral_rpow_twoThird_le_of_harperDyadicRecurrences
       (ν := ν) (Z := Z) (G := Set.univ)
       (q := harperDyadicMomentExponent L)
       MeasurableSet.univ (hq0 L) (hq1 L) hZ hZnonneg
-    simpa only [M, Measure.restrict_univ] using h
+    simpa only [M, Measure.restrict_univ] using! h
   have hintegral0 : 0 ≤ ∫ omega, Z omega ∂ν :=
     integral_nonneg hZnonneg
   have hterminalT : M L ≤ max 1 T := by
@@ -145,7 +150,7 @@ theorem integral_rpow_twoThird_le_of_harperDyadicRecurrences
       M L ≤ max 1 T := hterminalT
       _ ≤ max 1 T *
           (2 * harperDyadicMomentWeight N L) :=
-        (by simpa only [mul_one] using
+        (by simpa only [mul_one] using!
           mul_le_mul_of_nonneg_left hterminalWeight hmax0)
       _ = B * harperDyadicMomentWeight N L := by
         dsimp only [B]
@@ -159,7 +164,7 @@ theorem integral_rpow_twoThird_le_of_harperDyadicRecurrences
       hM0 htheta0 htheta1 hbadCoefficient0 hrecM htransfer
       hbase (by dsimp only [B]; positivity)
   simpa only [M, rho, B,
-    harperDyadicMomentExponent_zero] using hweighted
+    harperDyadicMomentExponent_zero] using! hweighted
 
 /-- Small-first-moment-preserving version of the direct Harper iteration.
 
@@ -241,7 +246,7 @@ theorem
       M m ≤ A * harperDyadicMomentWeight N m +
         badCoefficient m * (M (m + 1)) ^ theta m := by
     intro m hm
-    simpa only [M, theta, badCoefficient] using hrec m hm
+    simpa only [M, theta, badCoefficient] using! hrec m hm
   have htransfer : ∀ m, m < L →
       badCoefficient m *
           harperDyadicMomentWeight N (m + 1) ^ theta m ≤
@@ -255,7 +260,7 @@ theorem
       (ν := nu) (Z := Z) (G := Set.univ)
       (q := harperDyadicMomentExponent L)
       MeasurableSet.univ (hq0 L) (hq1 L) hZ hZnonneg
-    simpa only [M, Measure.restrict_univ] using h
+    simpa only [M, Measure.restrict_univ] using! h
   have hintegral0 : 0 ≤ ∫ omega, Z omega ∂nu :=
     integral_nonneg hZnonneg
   have hterminalT :
@@ -277,7 +282,7 @@ theorem
       M L ≤ T ^ harperTwoThird + T := hterminalT
       _ ≤ (T ^ harperTwoThird + T) *
           (2 * harperDyadicMomentWeight N L) :=
-        (by simpa only [mul_one] using
+        (by simpa only [mul_one] using!
           mul_le_mul_of_nonneg_left hterminalWeight hterminal0)
       _ = B * harperDyadicMomentWeight N L := by
         dsimp only [B]
@@ -291,10 +296,7 @@ theorem
       hM0 htheta0 htheta1 hbadCoefficient0 hrecM htransfer
       hbase (by dsimp only [B]; positivity)
   simpa only [M, rho, B,
-    harperDyadicMomentExponent_zero] using hweighted
+    harperDyadicMomentExponent_zero] using! hweighted
 
 end Problem520
 end Erdos
-
-#print axioms Erdos.Problem520.rpow_le_harperTwoThird_add_self
-#print axioms Erdos.Problem520.integral_rpow_twoThird_le_of_harperDyadicRecurrences_preserving_first

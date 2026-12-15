@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovariancePairedCellMoment
-import Erdos.Problem1144.HarperCandidateCovarianceResonanceAveraging
+module
+
+public import Erdos.Problem1144.HarperCandidateCovariancePairedCellMoment
+public import Erdos.Problem1144.HarperCandidateCovarianceResonanceAveraging
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Finset Set
 open scoped BigOperators
@@ -38,7 +43,7 @@ theorem candidate_integrable_screened_pairedEuler_rowProduct (Y : ℕ)
   let ν := ((volume.restrict (Icc (-M) M)).prod (volume.restrict (Icc (-M) M))).restrict
     (candidateRowPairDomain (candidateCovarianceScreenedHeightSet start N W M s ω) d)
   have hi : Integrable (candidateEulerBandRowWeight Y ω T B) ν := by
-    simpa only [candidate_eulerBandRowAmplitude_norm] using
+    simpa only [candidate_eulerBandRowAmplitude_norm] using!
       (candidate_integrable_eulerBandRowAmplitude Y ω M 0 hT hTB
         (candidateRowPairDomain (candidateCovarianceScreenedHeightSet start N W M s ω) d)).norm
   have hp : Integrable (fun z : Fin k → ℝ × ℝ =>
@@ -67,7 +72,7 @@ theorem candidate_integrable_screened_pairedEuler_nearInteger_mass
       measurable_const
   have hi := candidate_integrable_screened_pairedEuler_frequency_weight
     start stop a hst W M T B d k (fun t => if candidateIntegerDistance t ≤ e then 1 else 0)
-  convert hi using 1
+  convert! hi using 1
   funext ω
   rw [← integral_indicator hE]
   apply integral_congr_ae
@@ -75,10 +80,10 @@ theorem candidate_integrable_screened_pairedEuler_nearInteger_mass
     by_cases hz : candidateIntegerDistance (X z) ≤ e
     · rw [indicator_of_mem (show z ∈ {z | candidateIntegerDistance (X z) ≤ e} from hz)]
       simp only [X] at hz
-      simp only [if_pos hz, mul_one]
+      simp only [ite_eq_left hz, mul_one]
     · rw [indicator_of_notMem (show z ∉ {z | candidateIntegerDistance (X z) ≤ e} from hz)]
       simp only [X] at hz
-      simp only [if_neg hz, mul_zero]
+      simp only [ite_eq_right hz, mul_zero]
 
 /-- The actual screened near-pair nearest-integer sublevel has a numerical
 averaged mass bound. Its label count is derived on the original frequency
@@ -138,7 +143,7 @@ theorem candidate_exists_screened_pairedEuler_nearInteger_bound :
   have havg := integral_mono
     (candidate_integrable_screened_pairedEuler_nearInteger_mass
       start stop a (by omega) W M T B d k e)
-    (integrable_finset_sum labels fun m _ => hci m) hpoint
+    (integrable_finsetSum labels fun m _ => hci m) hpoint
   have hbound (m : ℤ) : (∫ ω, cell m ω ∂Problem520.μ) ≤ Q :=
     hcell k hk start stop a hJ hsa has W hW M hM hwindow T B d hT hTB hd e he m
   have hR : 0 ≤ R := (candidateCovarianceLocalKernelMass_nonneg T B d).trans
@@ -152,7 +157,7 @@ theorem candidate_exists_screened_pairedEuler_nearInteger_bound :
     dsimp only [labels]
     nlinarith
   apply havg.trans
-  rw [integral_finset_sum _ (fun m _ => hci m)]
+  rw [integral_finsetSum _ (fun m _ => hci m)]
   calc
     _ ≤ ∑ _m ∈ labels, Q := Finset.sum_le_sum fun m _ => hbound m
     _ = (labels.card : ℝ) * Q := by simp

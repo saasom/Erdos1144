@@ -1,4 +1,9 @@
-import Erdos.Problem520.HarperTiltedLaw
+module
+
+public import Erdos.Problem520.HarperTiltedLaw
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal NNReal
@@ -40,7 +45,7 @@ theorem map_harperPrimeRestriction_mu (y : ℕ) :
   have hIndep : iIndepFun X μ := by
     exact iIndepFun_coordinates.precomp Subtype.val_injective
   have hXmeas (p : HarperPrimeIndex y) : AEMeasurable (X p) μ := by
-    simpa [X] using
+    simpa [X] using!
       (measurable_pi_apply p.1 :
         Measurable (fun omega : Omega ↦ omega p.1)).aemeasurable
   have hmap := (iIndepFun_iff_map_fun_eq_pi_map
@@ -53,7 +58,7 @@ theorem map_harperPrimeRestriction_mu (y : ℕ) :
     _ = Measure.pi (fun _ : HarperPrimeIndex y ↦ coin) := by
       congr 1
       funext p
-      simpa [μ, X] using
+      simpa [μ, X] using!
         (Measure.infinitePi_map_eval (fun _ : ℕ ↦ coin) p.1)
 
 /-- Pullback integration from the finite fair prime cube to the fair infinite
@@ -88,7 +93,7 @@ theorem harperCubeDensity_harperPrimeRestriction
         ∏ p : HarperPrimeIndex y, harperEulerFactor omega p.1 t := by
       apply Finset.prod_congr rfl
       intro p hp
-      simp [harperEulerFactor, ε, harperPrimeRestriction]
+      rfl
     _ = ∏ p ∈ (y + 1).primesBelow,
         harperEulerFactor omega p t :=
       Finset.prod_coe_sort ((y + 1).primesBelow)

@@ -1,4 +1,9 @@
-import Erdos.Problem520.HarperScheduledOffDiagonalBarrier
+module
+
+public import Erdos.Problem520.HarperScheduledOffDiagonalBarrier
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators Topology NNReal
@@ -47,7 +52,7 @@ theorem harperScheduledOffDiagonalCDFDistance_le_strong_of_variance_quarter
       (harperScheduledPrimeBlock y j) t u ≠ 0 := by
     intro hzero
     have hcoezero : V = 0 := by
-      simpa only [V, coe_harperLinearBlockVarianceNNReal] using
+      simpa only [V, coe_harperLinearBlockVarianceNNReal] using!
         congrArg ((↑·) : NNReal → ℝ) hzero
     linarith
   have hT : 0 < T := harperScheduledStrongComparisonFrequency_pos j
@@ -55,12 +60,12 @@ theorem harperScheduledOffDiagonalCDFDistance_le_strong_of_variance_quarter
     harperScheduledStrongComparisonFrequency_condition j
   have hbase := harperCDFDistance_scheduledBlock_le_of_fejer_identity
     y j t u T hT hfrequency hVnn
-      (by simpa only [T] using
+      (by simpa only [T] using!
         harperScheduledStrongFejerSmoothedCDFIdentity y j t u)
   have hkernel :
       (Real.sqrt (harperBlockEndpoint j : ℝ))⁻¹ *
           (32 * T ^ 3 + T ^ 4) ≤ 33 / T := by
-    simpa only [T] using
+    simpa only [T] using!
       harperScheduledStrongComparisonFrequency_kernel_budget j
   have hkernel' :
       (2 * Real.pi)⁻¹ *
@@ -93,7 +98,7 @@ theorem harperScheduledOffDiagonalCDFDistance_le_strong_of_variance_quarter
             (Real.sqrt (harperBlockEndpoint j : ℝ))⁻¹ *
               (32 * T ^ 3 + T ^ 4) +
           16 * (Real.sqrt V)⁻¹ / T) := by
-      simpa only [T, V, coe_harperLinearBlockVarianceNNReal] using hbase
+      simpa only [T, V, coe_harperLinearBlockVarianceNNReal] using! hbase
     _ ≤ 2 * (33 / T + 32 / T) := by gcongr
     _ = 130 / T := by ring
     _ = 130 / harperScheduledStrongComparisonFrequency j := rfl
@@ -142,10 +147,10 @@ theorem eventually_harperScheduledOffDiagonalRelativeIntervalProbability_le_one_
     exact gaussianReal_real_Ioc_ge_of_variance_quarter_half
       (v := harperLinearBlockVarianceNNReal y
         (harperScheduledPrimeBlock y j) t u)
-      (by simpa only [coe_harperLinearBlockVarianceNNReal] using hvarLower.le)
-      (by simpa only [coe_harperLinearBlockVarianceNNReal] using hvarUpper.le)
-      (by simpa only [delta] using harperScheduledRelativeIntervalWidth_pos j)
-      (by simpa only [delta] using harperScheduledRelativeIntervalWidth_le_one j)
+      (by simpa only [coe_harperLinearBlockVarianceNNReal] using! hvarLower.le)
+      (by simpa only [coe_harperLinearBlockVarianceNNReal] using! hvarUpper.le)
+      (by simpa only [delta] using! harperScheduledRelativeIntervalWidth_pos j)
+      (by simpa only [delta] using! harperScheduledRelativeIntervalWidth_le_one j)
   have hbudget' := hbudget a ha
   have herr : rho.real (Ioc a (a + delta)) -
       nu.real (Ioc a (a + delta)) ≤
@@ -160,7 +165,7 @@ theorem eventually_harperScheduledOffDiagonalRelativeIntervalProbability_le_one_
       _ = 260 / harperScheduledStrongComparisonFrequency j := by ring
       _ ≤ delta * ((delta / 2) *
           Real.exp (-2 * (|a| + 1) ^ 2)) := by
-        simpa only [delta] using hbudget'
+        simpa only [delta] using! hbudget'
       _ ≤ delta * nu.real (Ioc a (a + delta)) := by
         gcongr
         exact (harperScheduledRelativeIntervalWidth_pos j).le
@@ -227,17 +232,17 @@ theorem eventually_harperScheduledOffDiagonalModerateCoordinateCell_le_exp_two_m
     exact hJ (start + (i : ℕ))
       (hstart.trans (Nat.le_add_right start (i : ℕ))) y t (u i)
       ((z i : ℝ) * delta i) (hvar i).1 (hvar i).2
-      (by simpa only [delta] using hz i)
+      (by simpa only [delta] using! hz i)
   have hprod := measureReal_pi_coordinateCell_le_prod_mul rho nu C
     (fun i ↦ (z i : ℝ) * delta i) delta hcoord
   have hCprod : (∏ i, C i) ≤ Real.exp 2 := by
-    simpa only [C, delta] using
+    simpa only [C, delta] using!
       prod_one_add_harperScheduledRelativeIntervalWidth_le_exp_two start n
   calc
     (Measure.pi rho).real (harperLatticeIocCell delta z) ≤
         (∏ i, C i) *
           (Measure.pi nu).real (harperLatticeIocCell delta z) := by
-      simpa only [harperLatticeIocCell] using hprod
+      simpa only [harperLatticeIocCell] using! hprod
     _ ≤ Real.exp 2 *
         (Measure.pi nu).real (harperLatticeIocCell delta z) := by
       exact mul_le_mul_of_nonneg_right hCprod (by positivity)
@@ -292,119 +297,13 @@ theorem eventually_harperScheduledOffDiagonalModerateBoxBarrierProbability_le_ex
           Real.sqrt (((2 ^ (start + (i : ℕ)) : ℕ) : ℝ)) := by
     intro i
     simpa only [harperScheduledRelativeCellWidth,
-      harperScheduledModerateThreshold] using
+      harperScheduledModerateThreshold] using!
         abs_scheduledLatticeCell_lowerCorner_add_one_le_of_mem_activeSlice
           hz i
-  simpa only [harperScheduledRelativeCellWidth] using
+  simpa only [harperScheduledRelativeCellWidth] using!
     hcell n y t u hvar z hmoderate
 
 /-! ## The variance-explicit reverse-log ballot endpoint -/
-
-/-- The entire Gaussian walk part of the argument, with no height-window or
-eventual arithmetic hypothesis. -/
-theorem harperScheduledOffDiagonalGaussianWalk_expandedReverseLogBarrier_probability_le_of_variance
-    {y start n : ℕ} (hn : 0 < n) (t : ℝ) (u : Fin n → ℝ)
-    (hvar : ∀ i : Fin n,
-      (1 / 4 : ℝ) <
-          harperLinearBlockVariance y
-            (harperScheduledPrimeBlock y (start + (i : ℕ))) t (u i) ∧
-        harperLinearBlockVariance y
-            (harperScheduledPrimeBlock y (start + (i : ℕ))) t (u i) <
-          (1 / 2 : ℝ))
-    {x c : ℝ} (hx : 0 ≤ x) (hc : 0 ≤ c) (lower : Fin n → ℝ) :
-    (harperScheduledOffDiagonalGaussianProductMeasure
-      y start n t u).real
-        (harperExpandedPartialSumBarrierSet lower
-          (harperNormalizedReverseLogBarrier n x c)
-          (harperScheduledRelativeCellWidth start n)) ≤
-      64 * (x + 4) / Real.sqrt (n : ℝ) := by
-  have hvariance : ∀ i : Fin n,
-      (1 / 4 : ℝ≥0) ≤
-          harperScheduledOffDiagonalGaussianVariance y start n t u i ∧
-        harperScheduledOffDiagonalGaussianVariance y start n t u i ≤
-          (1 / 2 : ℝ≥0) := by
-    intro i
-    constructor
-    · exact_mod_cast (hvar i).1.le
-    · exact_mod_cast (hvar i).2.le
-  have hbarrier : ∀ k : Fin n,
-      harperNormalizedReverseLogBarrier n x c k +
-          harperCumulativeCellWidth
-            (harperScheduledRelativeCellWidth start n) k ≤ x + 2 := by
-    intro k
-    have hreverse := harperNormalizedReverseLogBarrier_le n x hc k
-    have hwidth := harperCumulativeScheduledRelativeCellWidth_le_two start n k
-    linarith
-  have hsubset :
-      harperExpandedPartialSumBarrierSet lower
-          (harperNormalizedReverseLogBarrier n x c)
-          (harperScheduledRelativeCellWidth start n) ⊆
-        gaussianWalkSurvivalSet n (x + 2) :=
-    harperExpandedPartialSumBarrierSet_subset_gaussianWalkSurvivalSet
-      (lower := lower) hbarrier
-  have hwalk := gaussianVarianceWalk_quarter_half_probability_le_fin
-    n hn (harperScheduledOffDiagonalGaussianVariance y start n t u)
-      (by linarith : 0 ≤ x + 2)
-      (fun i ↦ (hvariance i).1) (fun i ↦ (hvariance i).2)
-  calc
-    (harperScheduledOffDiagonalGaussianProductMeasure
-        y start n t u).real
-          (harperExpandedPartialSumBarrierSet lower
-            (harperNormalizedReverseLogBarrier n x c)
-            (harperScheduledRelativeCellWidth start n)) ≤
-        (harperScheduledOffDiagonalGaussianProductMeasure
-          y start n t u).real (gaussianWalkSurvivalSet n (x + 2)) :=
-      measureReal_mono hsubset
-    _ ≤ 64 * (x + 2 + 2) / Real.sqrt (n : ℝ) := by
-      simpa only [harperScheduledOffDiagonalGaussianProductMeasure] using hwalk
-    _ = 64 * (x + 4) / Real.sqrt (n : ℝ) := by ring
-
-/-- Variance-explicit moderate-box reverse-log probability.  Its eventual
-threshold is universal and independent of every vertical cutoff. -/
-theorem eventually_harperScheduledOffDiagonalModerateBoxReverseLogBarrier_probability_le_of_variance :
-    ∀ᶠ start : ℕ in atTop, ∀ n : ℕ, 0 < n → ∀ y : ℕ,
-      ∀ t : ℝ, ∀ u : Fin n → ℝ,
-      (∀ i : Fin n,
-        (1 / 4 : ℝ) <
-            harperLinearBlockVariance y
-              (harperScheduledPrimeBlock y (start + (i : ℕ))) t (u i) ∧
-          harperLinearBlockVariance y
-              (harperScheduledPrimeBlock y (start + (i : ℕ))) t (u i) <
-            (1 / 2 : ℝ)) →
-      ∀ x c : ℝ, 0 ≤ x → 0 ≤ c → ∀ lower : Fin n → ℝ,
-        (Measure.pi (fun i : Fin n ↦
-          harperCenteredLinearBlockLaw y
-            (harperScheduledPrimeBlock y
-              (start + (i : ℕ))) t (u i))).real
-            (harperPartialSumBarrierSet lower
-                (harperNormalizedReverseLogBarrier n x c) ∩
-              harperCoordinateBox
-                (harperScheduledModerateRadius start n)) ≤
-          Real.exp 2 *
-            (64 * (x + 4) / Real.sqrt (n : ℝ)) := by
-  filter_upwards
-    [eventually_harperScheduledOffDiagonalModerateBoxBarrierProbability_le_exp_two_mul_gaussian_of_variance]
-      with start hslice
-  intro n hn y t u hvar x c hx hc lower
-  have hslice' := hslice n y t u hvar lower
-    (harperNormalizedReverseLogBarrier n x c)
-  have hwalk :=
-    harperScheduledOffDiagonalGaussianWalk_expandedReverseLogBarrier_probability_le_of_variance
-      hn t u hvar hx hc lower
-  have hgaussian :
-      (Measure.pi (fun i : Fin n ↦
-        harperGaussianBlockLaw y
-          (harperScheduledPrimeBlock y
-            (start + (i : ℕ))) t (u i))).real
-        (harperExpandedPartialSumBarrierSet lower
-          (harperNormalizedReverseLogBarrier n x c)
-          (harperScheduledRelativeCellWidth start n)) ≤
-        64 * (x + 4) / Real.sqrt (n : ℝ) := by
-    simpa only [harperScheduledOffDiagonalGaussianProductMeasure,
-      harperScheduledOffDiagonalGaussianVariance,
-      harperGaussianBlockLaw] using hwalk
-  exact hslice'.trans
-    (mul_le_mul_of_nonneg_left hgaussian (by positivity))
 
 end
 end Problem520

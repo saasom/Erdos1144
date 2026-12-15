@@ -1,5 +1,10 @@
-import Erdos.Problem520.HarperPrefixGoodEvent
-import Erdos.Problem520.HarperTiltedVaryingBarrier
+module
+
+public import Erdos.Problem520.HarperPrefixGoodEvent
+public import Erdos.Problem520.HarperTiltedVaryingBarrier
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators
@@ -223,87 +228,5 @@ theorem harperScheduledCenteredBlockVectorVarying_mem_prefixEnergyBarrier_of_goo
     linarith
   · unfold harperPrefixEnergyRelaxedUpperBarrier
     linarith
-
-/-- A directly consumable version of the bridge.  The two displayed
-hypotheses are precisely the remaining analytic comparisons: they compare
-the chosen prefix-energy windows, cumulative tilted drift, and the desired
-barriers.  No probabilistic or mesh argument is hidden in them. -/
-theorem harperScheduledCenteredBlockVectorVarying_mem_barrier_of_prefixGood
-    (y start n M : ℕ) (t x c : ℝ) (eta : HarperPrimeCube y)
-    (lowerEnergy upperEnergy : (m : ℕ) → (Fin m → ℝ) → ℝ)
-    (lowerBarrier : Fin n → ℝ)
-    (ht : |t| ≤ M)
-    (hgood : eta ∈ harperPrefixEnergyWindowGoodSet
-      y start n M lowerEnergy upperEnergy)
-    (hlowerPos : ∀ k : Fin n,
-      0 < lowerEnergy (k.val + 1)
-        (harperScheduledVerticalPrefixAt start n t k))
-    (hlower : ∀ k : Fin n,
-      lowerBarrier k +
-          harperScheduledVerticalCumulativeDrift y start n t k +
-          harperScheduledLogTaylorAllowance start ≤
-        Real.log
-          (lowerEnergy (k.val + 1)
-            (harperScheduledVerticalPrefixAt start n t k)) / 2)
-    (hupper : ∀ k : Fin n,
-      Real.log
-          (upperEnergy (k.val + 1)
-            (harperScheduledVerticalPrefixAt start n t k)) / 2 ≤
-        harperNormalizedReverseLogBarrier n x c k +
-          harperScheduledVerticalCumulativeDrift y start n t k -
-          harperScheduledLogTaylorAllowance start) :
-    harperScheduledCenteredBlockVectorVarying y start n t
-        (harperScheduledVerticalCheckpoint start n t) eta ∈
-      harperPartialSumBarrierSet lowerBarrier
-        (harperNormalizedReverseLogBarrier n x c) := by
-  have hrelaxed :=
-    harperScheduledCenteredBlockVectorVarying_mem_prefixEnergyBarrier_of_good
-      y start n M t eta lowerEnergy upperEnergy ht hgood hlowerPos
-  rw [mem_harperPartialSumBarrierSet] at hrelaxed ⊢
-  intro k
-  have hk := hrelaxed k
-  constructor
-  · unfold harperPrefixEnergyRelaxedLowerBarrier at hk
-    linarith [hlower k]
-  · unfold harperPrefixEnergyRelaxedUpperBarrier at hk
-    linarith [hupper k]
-
-/-- After intersecting with the literal moderate-coordinate box, the prefix
-good event is contained in the tilted varying-height event used by the
-restricted first-moment estimate. -/
-theorem inter_harperPrefixGood_moderateBox_subset_tiltedVaryingEvent
-    (y start n M : ℕ) (t x c : ℝ)
-    (lowerEnergy upperEnergy : (m : ℕ) → (Fin m → ℝ) → ℝ)
-    (lowerBarrier : Fin n → ℝ)
-    (ht : |t| ≤ M)
-    (hlowerPos : ∀ k : Fin n,
-      0 < lowerEnergy (k.val + 1)
-        (harperScheduledVerticalPrefixAt start n t k))
-    (hlower : ∀ k : Fin n,
-      lowerBarrier k +
-          harperScheduledVerticalCumulativeDrift y start n t k +
-          harperScheduledLogTaylorAllowance start ≤
-        Real.log
-          (lowerEnergy (k.val + 1)
-            (harperScheduledVerticalPrefixAt start n t k)) / 2)
-    (hupper : ∀ k : Fin n,
-      Real.log
-          (upperEnergy (k.val + 1)
-            (harperScheduledVerticalPrefixAt start n t k)) / 2 ≤
-        harperNormalizedReverseLogBarrier n x c k +
-          harperScheduledVerticalCumulativeDrift y start n t k -
-          harperScheduledLogTaylorAllowance start) :
-    harperPrefixEnergyWindowGoodSet
-          y start n M lowerEnergy upperEnergy ∩
-        (harperScheduledCenteredBlockVectorVarying y start n t
-          (harperScheduledVerticalCheckpoint start n t)) ⁻¹'
-            harperCoordinateBox (harperScheduledModerateRadius start n) ⊆
-      harperTiltedVaryingModerateReverseLogBarrierEvent y start n t
-        (harperScheduledVerticalCheckpoint start n t) x c lowerBarrier := by
-  intro eta heta
-  unfold harperTiltedVaryingModerateReverseLogBarrierEvent
-  exact ⟨harperScheduledCenteredBlockVectorVarying_mem_barrier_of_prefixGood
-    y start n M t x c eta lowerEnergy upperEnergy lowerBarrier ht heta.1
-      hlowerPos hlower hupper, heta.2⟩
 
 end Erdos.Problem520

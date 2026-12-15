@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperLogBallotCertificate
-import Erdos.Problem1144.HarperCandidateEnergyTerminalIntegral
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyTerminalIntegral
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter
 open scoped Topology
@@ -49,7 +53,7 @@ theorem candidate_energyGapPathLength_inv_le_three_criticalScale_sq
   change (1 : ℝ) / (n : ℝ) ≤ 3 * (1 + Problem520.logLogNat y)⁻¹
   calc
     _ = 3 * (1 / (3 * (n : ℝ))) := by field_simp
-    _ ≤ _ := by simpa only [one_div] using mul_le_mul_of_nonneg_left hrecip (by norm_num : (0 : ℝ) ≤ 3)
+    _ ≤ _ := by simpa only [one_div] using! mul_le_mul_of_nonneg_left hrecip (by norm_num : (0 : ℝ) ≤ 3)
 
 /-- Every fixed parameter choice eventually satisfies all literal cutoff,
 path, shift, and scale conditions used by the first- and second-moment
@@ -85,7 +89,7 @@ theorem candidate_eventually_energyGapSchedule_geometry
   refine ⟨hy, hnpos, ?_, ?_, hg, hl, div_nonneg (by positivity) hlogpos.le,
     (div_le_one hlogpos).mpr ha,
     candidate_energyGapPathLength_inv_le_three_criticalScale_sq start gap y hy hlarge⟩
-  · convert hlow using 1 <;> congr 1 <;> omega
-  · convert hupp using 1 <;> congr 1 <;> omega
+  · convert! hlow using 1; congr 1; omega
+  · convert! hupp using 1; congr 1; omega
 
 end Erdos.Problem1144

@@ -1,5 +1,10 @@
-import Erdos.Problem520.HarperCDFProduct
-import Mathlib.Probability.Distributions.Gaussian.Real
+module
+
+public import Erdos.Problem520.HarperCDFProduct
+public import Mathlib.Probability.Distributions.Gaussian.Real
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory
 open scoped BigOperators
@@ -26,8 +31,7 @@ instance harperCenteredLinearBlockLaw_isProbabilityMeasure
     (y : ℕ) (S : Finset (HarperPrimeIndex y)) (t u : ℝ) :
     IsProbabilityMeasure (harperCenteredLinearBlockLaw y S t u) := by
   unfold harperCenteredLinearBlockLaw
-  exact Measure.isProbabilityMeasure_map
-    (measurable_of_finite _).aemeasurable
+  infer_instance
 
 /-- The nonnegative-real version of the exact block variance. -/
 noncomputable def harperLinearBlockVarianceNNReal
@@ -83,25 +87,6 @@ theorem charFun_harperGaussianBlockLaw
   congr 1
   push_cast
   ring_nf
-
-/-- Law-level form of the arbitrary-block characteristic comparison. -/
-theorem norm_charFun_harperCenteredLinearBlockLaw_sub_gaussian_le
-    (y : ℕ) (S : Finset (HarperPrimeIndex y))
-    (h4 : ∀ p ∈ S, 4 ≤ p.1)
-    (t u v : ℝ)
-    (hsmall : ∀ p ∈ S,
-      |v| * (2 * (Real.sqrt (p.1 : ℝ))⁻¹) ≤ 1)
-    (hquad : ∀ p ∈ S,
-      harperPrimeGaussianQuadratic p.1 t u v ≤ 1 / 2) :
-    ‖charFun (harperCenteredLinearBlockLaw y S t u) v -
-        charFun (harperGaussianBlockLaw y S t u) v‖ ≤
-      (∑ p ∈ S,
-        8 * |v| ^ 3 * (Real.sqrt (p.1 : ℝ))⁻¹ ^ 3) +
-      ∑ p ∈ S, harperPrimeGaussianQuadratic p.1 t u v ^ 2 := by
-  rw [charFun_harperCenteredLinearBlockLaw,
-    charFun_harperGaussianBlockLaw]
-  exact norm_harperTiltedLinearPrimeBlockCharacteristic_sub_gaussian_le
-    y S h4 t u v hsmall hquad
 
 /-- Scheduled law-level cubic-plus-quartic characteristic estimate. -/
 theorem norm_charFun_harperScheduledBlockLaw_sub_gaussian_le

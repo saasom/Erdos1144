@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateStationaryTailGaussian
+module
+
+public import Erdos.Problem1144.HarperCandidateStationaryTailGaussian
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped NNReal
@@ -36,7 +41,7 @@ theorem candidateCylinderLaw_ae_stationaryTailVariance_le_dampedEnergy
   have hf : Integrable (fun t => Real.exp (-2 * W * t / T) *
       harperCandidateLogProcess ω t ^ 2) := by
     have h := hfull.1.2.integrable_sq
-    convert h using 1
+    convert! h using 1
     funext t
     rw [mul_pow, ← Real.exp_nat_mul]
     congr 2
@@ -44,7 +49,7 @@ theorem candidateCylinderLaw_ae_stationaryTailVariance_le_dampedEnergy
   have hh : Integrable (fun t => Real.exp (-W * t / T) *
       harperCandidateLogProcess ω t ^ 2) := by
     have h := hhalfpath.1.2.integrable_sq
-    convert h using 1
+    convert! h using 1
     funext t
     rw [mul_pow, ← Real.exp_nat_mul]
     congr 2
@@ -59,7 +64,7 @@ theorem candidateCylinderLaw_ae_stationaryTailVariance_le_dampedEnergy
       linear_combination h
     have he := Real.exp_le_exp.mpr hx
     rw [Real.exp_add] at he
-    simpa only [mul_assoc] using mul_le_mul_of_nonneg_right he
+    simpa only [mul_assoc] using! mul_le_mul_of_nonneg_right he
       (sq_nonneg (harperCandidateLogProcess ω t))
   have hi := setIntegral_mono_on hf.integrableOn
     (hh.const_mul (Real.exp (-c * W))).integrableOn measurableSet_Ioi hbound
@@ -73,8 +78,9 @@ theorem candidateCylinderLaw_ae_stationaryTailVariance_le_dampedEnergy
   unfold candidateCompleteStationaryTailVariance candidateDampedCompleteEnergy
   have hexp (t : ℝ) : -2 * (W / (2 * T)) * t = -W * t / T := by ring
   simp_rw [hexp]
-  convert hscaled using 1
+  convert! hscaled using 1
   field_simp
+  rfl
 
 /-- A cap on the actual integrated energy controls the omitted Gaussian
 maximum under every fixed cylinder, without a pathwise weighted-sum bound. -/
@@ -104,9 +110,9 @@ theorem candidate_stationary_gaussian_maximum_on_energy_cap_le
         with ω hω htail
       intro hcap i
       exact (hω i).trans (htail.trans (by
-        simpa using mul_le_mul_of_nonneg_left hcap
+        simpa using! mul_le_mul_of_nonneg_left hcap
           (by positivity : 0 ≤ 2 * Real.exp (-c * W) / W)))) hr
-  simpa using h
+  simpa using! h
 
 /-- Fractional moments control the actual integrated-energy cap failure. -/
 theorem candidate_dampedEnergy_cap_probability_le

@@ -1,5 +1,11 @@
-import Erdos.Problem1144.HarperRankinTwoHeightLaw
-import Erdos.Problem1144.HarperRankinCharacteristic
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperRankinTwoHeightLaw
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal NNReal
@@ -42,7 +48,7 @@ theorem abs_cubeSign_sub_harperRankinTwoHeightTiltBias_le_two
   have hlower := neg_one_le_harperRankinTwoHeightTiltBias hp ha t s
   have hupper := harperRankinTwoHeightTiltBias_le_one hp ha t s
   cases b <;> simp only [Problem520.cubeSign, Bool.false_eq_true,
-    if_false, if_true] <;> rw [abs_le] <;> constructor <;> linarith
+    ite_false, ite_true] <;> rw [abs_le] <;> constructor <;> linarith
 
 /-- The fluctuation at height `u`, centered under the shifted two-height
 coin. -/
@@ -158,8 +164,8 @@ theorem harperRankinTwoHeightProjectedPrimeVariance_le_envelope
       have habs := abs_harperRankinTwoHeightProjectedPrimeIncrement_le
         hp ha t s v w b
       have hsq := pow_le_pow_left₀ (abs_nonneg _) (by
-        simpa only [B] using habs) 2
-      simpa only [sq_abs] using hsq
+        simpa only [B] using! habs) 2
+      simpa only [sq_abs] using! hsq
     _ = B ^ 2 := by
       rw [integral_const, probReal_univ, smul_eq_mul, one_mul]
 
@@ -169,13 +175,6 @@ noncomputable def harperRankinTwoHeightProjectedCharacteristicExponent
     (p : ℕ) (a t s v w : ℝ) (b : Bool) : ℂ :=
   ((harperRankinTwoHeightProjectedPrimeIncrement p a t s v w b : ℝ) : ℂ) *
     Complex.I
-
-theorem norm_harperRankinTwoHeightProjectedCharacteristicExponent
-    (p : ℕ) (a t s v w : ℝ) (b : Bool) :
-    ‖harperRankinTwoHeightProjectedCharacteristicExponent p a t s v w b‖ =
-      |harperRankinTwoHeightProjectedPrimeIncrement p a t s v w b| := by
-  rw [harperRankinTwoHeightProjectedCharacteristicExponent, norm_mul,
-    Complex.norm_real, Real.norm_eq_abs, Complex.norm_I, mul_one]
 
 noncomputable def harperRankinTwoHeightProjectedPrimeCharacteristic
     (p : ℕ) (hp : p.Prime) (a : ℝ) (ha : 0 ≤ a)
@@ -259,7 +258,7 @@ theorem norm_harperRankinTwoHeightProjectedPrimeCharacteristic_sub_quadratic_le
       _ = |X b| ^ 3 := by rw [hnorm]
       _ ≤ B ^ 3 := by
         exact pow_le_pow_left₀ (abs_nonneg _) (by
-          simpa only [X, B] using
+          simpa only [X, B] using!
             abs_harperRankinTwoHeightProjectedPrimeIncrement_le
               hp ha t s v w b) 3
   have hmeanZ :
@@ -284,7 +283,7 @@ theorem norm_harperRankinTwoHeightProjectedPrimeCharacteristic_sub_quadratic_le
       _ = 0 := by
         rw [show (∫ b, X b
             ∂harperRankinTwoHeightCoin p hp a ha t s) = 0 by
-          simpa only [X] using
+          simpa only [X] using!
             integral_harperRankinTwoHeightProjectedPrimeIncrement
               p hp a ha t s v w]
         simp
@@ -357,7 +356,7 @@ theorem norm_harperRankinTwoHeightProjectedPrimeCharacteristic_sub_quadratic_le
         ∂harperRankinTwoHeightCoin p hp a ha t s := by
       apply integral_mono Integrable.of_finite Integrable.of_finite
       intro b
-      simpa only [R] using hTaylor b
+      simpa only [R] using! hTaylor b
     _ = B ^ 3 := by
       rw [integral_const, probReal_univ, smul_eq_mul, one_mul]
 
@@ -370,50 +369,11 @@ noncomputable def harperRankinTwoHeightCenteredPrimeDrift
     harperRankinEulerRadius p a *
       Real.cos (u * Real.log (p : ℝ))
 
-theorem integral_harperRankinCenteredLinearPrimeIncrement_twoHeightCoin
-    (p : ℕ) (hp : p.Prime) (a : ℝ) (ha : 0 ≤ a)
-    (t s u : ℝ) :
-    (∫ b, harperRankinCenteredLinearPrimeIncrement p a t u b
-        ∂harperRankinTwoHeightCoin p hp a ha t s) =
-      harperRankinTwoHeightCenteredPrimeDrift p a t s u := by
-  rw [integral_harperRankinTwoHeightCoin]
-  unfold harperRankinCenteredLinearPrimeIncrement
-    harperRankinLinearPrimeIncrement
-    harperRankinTwoHeightCenteredPrimeDrift
-  have hsum := harperRankinTwoHeightCoinWeight_false_add_true hp ha t s
-  unfold harperRankinTwoHeightTiltBias
-  simp only [Problem520.cubeSign, Bool.false_eq_true, if_false, if_true]
-  calc
-    _ = (harperRankinTwoHeightCoinWeight p a t s true -
-          harperRankinTwoHeightCoinWeight p a t s false) *
-            harperRankinEulerRadius p a *
-              Real.cos (u * Real.log (p : ℝ)) -
-        (harperRankinTwoHeightCoinWeight p a t s false +
-          harperRankinTwoHeightCoinWeight p a t s true) *
-            harperRankinTiltBias p a t *
-              harperRankinEulerRadius p a *
-                Real.cos (u * Real.log (p : ℝ)) := by ring
-    _ = _ := by rw [hsum]; ring
-
 /-- Exact drift of a finite shifted prime block. -/
 noncomputable def harperRankinTwoHeightCenteredBlockDrift
     (y : ℕ) (S : Finset (Problem520.HarperPrimeIndex y))
     (a t s u : ℝ) : ℝ :=
   ∑ p ∈ S, harperRankinTwoHeightCenteredPrimeDrift p.1 a t s u
-
-theorem integral_harperRankinCenteredLinearPrimeBlockSum_twoHeightCube
-    (y : ℕ) (S : Finset (Problem520.HarperPrimeIndex y))
-    (a : ℝ) (ha : 0 ≤ a) (t s u : ℝ) :
-    (∫ eta, harperRankinCenteredLinearPrimeBlockSum y S a t u eta
-        ∂harperRankinTwoHeightCubeLaw y a ha t s) =
-      harperRankinTwoHeightCenteredBlockDrift y S a t s u := by
-  unfold harperRankinCenteredLinearPrimeBlockSum
-    harperRankinTwoHeightCenteredBlockDrift
-  rw [integral_finset_sum S fun _ _ ↦ Integrable.of_finite]
-  apply Finset.sum_congr rfl
-  intro p hpS
-  rw [integral_harperRankinTwoHeightCube_eval,
-    integral_harperRankinCenteredLinearPrimeIncrement_twoHeightCoin]
 
 theorem harperRankinTwoHeightTiltBias_comm
     (p : ℕ) (a t s : ℝ) :
@@ -428,12 +388,6 @@ theorem harperRankinTwoHeightTiltBias_comm
   unfold harperRankinTwoHeightTiltBias harperRankinTwoHeightCoinWeight
   rw [hnormalizer]
   ring
-
-#print axioms Erdos.Problem1144.abs_harperRankinTwoHeightPrimeFluctuation_le
-#print axioms Erdos.Problem1144.integral_harperRankinTwoHeightPrimeFluctuation
-#print axioms Erdos.Problem1144.harperRankinTwoHeightProjectedPrimeVariance_le_envelope
-#print axioms Erdos.Problem1144.norm_harperRankinTwoHeightProjectedPrimeCharacteristic_sub_quadratic_le
-#print axioms Erdos.Problem1144.integral_harperRankinCenteredLinearPrimeBlockSum_twoHeightCube
 
 end
 

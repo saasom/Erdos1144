@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceNearRowMoment
-import Erdos.Problem1144.HarperCandidateSpectralTail
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceNearRowMoment
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Finset Set
 open scoped BigOperators
@@ -54,24 +58,6 @@ theorem candidate_retained_near_row_power_sum_le
   have h := candidate_eulerBand_restricted_row_power_sum_le Y ω M u v
     (2 * Real.pi) hT hTB (candidateRowPairDomain S d) N k
   exact h.trans (integral_mono_measure hmeasure (ae_of_all _ hn) hwi)
-
-/-- The original actual screened near Fourier row is bounded by the same
-nonnegative envelope for every fixed row endpoint and affine grid origin. -/
-theorem candidate_screened_near_row_power_sum_le
-    (start stop a : ℕ) (ω : Problem520.Omega) (W M d u v : ℝ)
-    {T B : ℝ} (hT : 0 < T) (hTB : T ≤ B) (N k : ℕ) :
-    (∑ j ∈ range N, ‖∫ z, candidateEulerAngularApprox
-        (Problem520.harperBlockEndpoint stop) 0 ω z.1 *
-      starRingEnd ℂ (candidateEulerAngularApprox (Problem520.harperBlockEndpoint stop) 0 ω z.2) *
-      candidateCovariancePhase (u * z.1 - (v + j * (2 * Real.pi)) * z.2) *
-      candidateCovarianceWhiteKernel T B (z.1 - z.2)
-      ∂(((volume.restrict (Icc (-M) M)).prod (volume.restrict (Icc (-M) M))).restrict
-        (candidateRowPairDomain
-          (candidateCovarianceScreenedHeightSet start (stop - start) W M
-            (Finset.Icc (a - start) (stop - start)) ω) d))‖ ^ (2 * k)) ≤
-      candidateEulerBandNearRowEnvelope start stop a W M T B d k N ω :=
-  candidate_retained_near_row_power_sum_le start stop a ω W M d u v hT hTB N k _
-    (fun _ h => h)
 
 /-- One Markov event under any fixed cylinder controls the common near-row
 envelope. The conditioning cost is exactly the reciprocal cylinder probability. -/

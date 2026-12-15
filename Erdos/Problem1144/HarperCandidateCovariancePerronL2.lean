@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovariancePerronKernel
-import Erdos.Problem1144.HarperCandidateSpectralParseval
+module
+
+public import Erdos.Problem1144.HarperCandidateCovariancePerronKernel
+public import Erdos.Problem1144.HarperCandidateSpectralParseval
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory FourierTransform
 open scoped ComplexInnerProductSpace Topology
@@ -17,7 +22,7 @@ theorem candidate_literal_fourierInv_eq_L2_ae {f : ℝ → ℂ}
         (innerₗ ℝ) f)
       exact VectorFourier.fourierIntegral_continuous Real.continuous_fourierChar
         continuous_inner hf
-    simpa only [Function.comp_def, ← Real.fourierInv_eq_fourier_neg] using hc.comp continuous_neg
+    simpa only [Function.comp_def, ← Real.fourierInv_eq_fourier_neg] using! hc.comp continuous_neg
   apply ae_eq_of_integral_contDiff_smul_eq hcont.locallyIntegrable
     ((Lp.memLp (𝓕⁻ hf₂.toLp)).locallyIntegrable (by norm_num))
   intro g hg hc
@@ -34,7 +39,7 @@ theorem candidate_literal_fourierInv_eq_L2_ae {f : ℝ → ℂ}
     ∫ x, φ x • (∫ v, Real.fourierChar (-(-(x * v))) • f v) at hp
   have hp' : (∫ ξ, (𝓕⁻ φ) ξ • f ξ) = ∫ x, φ x • (𝓕⁻ f) x := by
     simpa only [SchwartzMap.fourierInv_coe, Real.fourierInv_eq_fourier_neg, Real.fourier_real_eq,
-      neg_mul, mul_neg, neg_neg, mul_comm] using hp
+      neg_mul, mul_neg, neg_neg, mul_comm] using! hp
   have he : (∫ ξ, (𝓕⁻ φ) ξ • (hf₂.toLp : ℝ → ℂ) ξ) =
       ∫ ξ, (𝓕⁻ φ) ξ • f ξ := by
     apply integral_congr_ae
@@ -42,7 +47,7 @@ theorem candidate_literal_fourierInv_eq_L2_ae {f : ℝ → ℂ}
     rw [hx]
   rw [he, hp'] at h
   simpa only [φ, Function.comp_apply,
-    Complex.ofRealCLM_apply, Complex.real_smul] using h
+    Complex.ofRealCLM_apply, Complex.real_smul] using! h
 
 /-- Squared integral norm of an actual `L²` function equals the Hilbert norm. -/
 theorem candidate_integral_norm_sq_eq_toLp_norm_sq {f : ℝ → ℂ} (hf : MemLp f 2) :
@@ -76,7 +81,7 @@ theorem candidate_inverse_fourier_error_integral_eq {f g : ℝ → ℂ}
   have hnorm (W : Lp ℂ 2 (volume : Measure ℝ)) :
       (∫ x, ‖W x‖ ^ 2) = ‖W‖ ^ 2 := by
     have h := candidate_integral_norm_sq_eq_toLp_norm_sq (Lp.memLp W)
-    simpa only [Lp.toLp_coeFn] using h
+    simpa only [Lp.toLp_coeFn] using! h
   calc
     _ = ∫ x, ‖U x‖ ^ 2 := integral_congr_ae (hU.fun_comp fun z => ‖z‖ ^ 2)
     _ = ‖U‖ ^ 2 := hnorm U
@@ -105,7 +110,7 @@ theorem candidate_hard_fourier_cutoff_error_eq {f : ℝ → ℂ}
     (integrable_indicator_iff measurableSet_Icc).mpr
     (hF.continuousOn.integrableOn_compact isCompact_Icc)
   have h₂ : MemLp ((Set.Icc (-H) H).indicator (𝓕 f)) 2 :=
-    (candidate_literal_fourier_memLp_two hf hf₂).indicator measurableSet_Icc
+    (candidate_literal_fourier_memLp_two hf hf₂).indicator measurableSet_Icc.nullMeasurableSet
   rw [candidate_inverse_fourier_error_integral_eq hf hf₂ hi h₂,
     ← integral_indicator measurableSet_Icc.compl]
   apply integral_congr_ae

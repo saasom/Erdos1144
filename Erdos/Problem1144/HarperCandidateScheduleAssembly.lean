@@ -1,7 +1,11 @@
-import Erdos.Problem1144.HarperCandidateSchedule
-import Erdos.Problem1144.HarperCandidatePositiveScreen
-import Erdos.Problem1144.HarperCandidateLaplaceIntegrability
-import Erdos.Problem1144.HarperCandidateLaplaceApproximation
+module
+
+public import Erdos.Problem1144.HarperCandidateSchedule
+public import Erdos.Problem1144.HarperCandidatePositiveScreen
+public import Erdos.Problem1144.HarperCandidateLaplaceApproximation
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Filter Set
 open scoped BigOperators Topology
@@ -89,7 +93,7 @@ theorem candidateLogCylinderScreenStatement_of_scheduledInputs
   obtain ⟨k, hk, shift, hshift, hmem, havg⟩ :=
     candidate_exists_log_grid_old_negative_average_le M s η (candidateScheduleX T) hs
       hT (by linarith : 0 ≤ α) hαβ.le hb hm hn (by positivity : 0 < 2 * Real.pi)
-      (by simpa only [candidateScheduleL] using hcover)
+      (by simpa only [candidateScheduleL] using! hcover)
       (fun t ht => hcut t ht.2) hpaths
   refine ⟨candidateScheduleX T, candidateScheduleM κ T,
     (fun i => candidateSchedulePoint α κ T k i shift), b, hm, hs, ?_, ?_, ?_⟩
@@ -103,9 +107,9 @@ theorem candidateLogCylinderScreenStatement_of_scheduledInputs
           {ω | harperCandidateLogOld ω (candidateScheduleX T)
             (candidateSchedulePoint α κ T k i shift) < -b}) / candidateScheduleM κ T ≤
           2 * (1 - q) + ε := by
-      have hh := havg.trans (by simpa only [candidateScheduleL, mul_assoc] using hbudgetT)
+      have hh := havg.trans (by simpa only [candidateScheduleL, mul_assoc] using! hbudgetT)
       rw [Finset.sum_range] at hh
-      simpa only [candidateSchedulePoint, candidateScheduleL] using hh
+      simpa only [candidateSchedulePoint, candidateScheduleL] using! hh
     exact (div_le_iff₀ (Nat.cast_pos.mpr hm)).mp hmean
   · exact hcrossT k hk shift hshift
 
@@ -149,8 +153,3 @@ theorem erdos1144_of_candidateScheduledRobustCrossing
     candidateScheduledLaplacePositivity hCross
 
 end Erdos.Problem1144
-
-#print axioms Erdos.Problem1144.candidateLogCylinderScreenStatement_of_scheduledInputs
-#print axioms Erdos.Problem1144.erdos1144_of_candidateScheduledInputs
-
-#print axioms Erdos.Problem1144.erdos1144_of_candidateScheduledPositivityAndCrossing

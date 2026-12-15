@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateEnergyMatchedDrift
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyMatchedDrift
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal Topology
@@ -124,7 +129,7 @@ theorem candidate_exists_gap_rankinLogBallotSuffix_natural_le :
         (Measure.pi G).real
           (harperPairedPartialSumBarrierSet lower₁ upper₁) := by
     rw [hlaw]
-    simpa only [lower₁, upper₁] using hremoveRaw
+    simpa only [lower₁, upper₁] using! hremoveRaw
   have hcoordinate :
       ∀ x ∈ harperPairedPartialSumBarrierSet lower₁ upper₁,
         ∀ i, |(x i).1| ≤ R i ∧ |(x i).2| ≤ R i := by
@@ -132,8 +137,8 @@ theorem candidate_exists_gap_rankinLogBallotSuffix_natural_le :
     have hxRelaxed : x ∈
         harperPairedRelaxedPartialSumBarrierSet lower upper := by
       simpa only [harperPairedRelaxedPartialSumBarrierSet, lower₁, upper₁]
-        using hx
-    simpa only [lower, upper, R] using
+        using! hx
+    simpa only [lower, upper, R] using!
       abs_coordinates_le_of_mem_harperPairedRelaxedSuffix_logBallot
         hdPos u v hfull x hxRelaxed i
   have hmoderate : ∀ i, 2 * R i + 5 ≤
@@ -146,9 +151,9 @@ theorem candidate_exists_gap_rankinLogBallotSuffix_natural_le :
     rw [show
       2 * (128 * ((d + i.val + 1 : Nat) : Real) + 6) + 5 =
         256 * ((d + i.val + 1 : Nat) : Real) + 17 by ring]
-    simpa only [add_assoc] using hmod
+    simpa only [add_assoc] using! hmod
   have hcenterCompare := hpath shell (baseStart + d) m y hJpath
-    (by simpa only [add_assoc] using hyPath) hσ t ht s hs hsep
+    (by simpa only [add_assoc] using! hyPath) hσ t ht s hs hsep
     lower₁ upper₁ R hcoordinate hmoderate
   have hlower₁ (k : Fin m) :
       -64 * ((d + k.val + 1 : Nat) : Real) - 2 ≤ lower₁ k := by
@@ -170,7 +175,7 @@ theorem candidate_exists_gap_rankinLogBallotSuffix_natural_le :
         Ggauss.real (harperPairedRelaxedSuffixGuardPathEvent d m) :=
     measureReal_mono hsubset
   have hgaussBound := hgauss shell (baseStart + d) d m y hm hJgauss
-    (by simpa only [add_assoc] using hyGauss) hσ t ht s hs hsep
+    (by simpa only [add_assoc] using! hyGauss) hσ t ht s hs hsep
   dsimp only [G, Ggauss] at hremove hcenterCompare hmono ⊢
   calc
     (Measure.pi (fun i : Fin m ↦
@@ -201,7 +206,6 @@ theorem candidate_exists_gap_rankinLogBallotSuffix_natural_le :
         ((4096 * 68 * (536 * L + 68)) *
           (((d + 1 : Nat) : Real) ^ (2 : Nat)) * (m : Real)⁻¹) := by
       exact mul_le_mul_of_nonneg_left hgaussBound (by positivity)
-
 
 /-- Fubini separates the actual exposed prefix from its uniformly bounded suffix. -/
 theorem candidate_exists_gap_rankinLogBallotProduct_natural_le_prefix_mul :
@@ -271,7 +275,7 @@ theorem candidate_exists_gap_rankinLogBallotProduct_natural_le_prefix_mul :
       have hsuffixBound := hsuffix shell start d m y hm hstart hd hy
         hσ t ht s hs hsep u v hv
       exact (measureReal_mono hsubset (measure_ne_top _ _)).trans (by
-        simpa only [M, C, Fin.val_natAdd, add_assoc] using hsuffixBound)
+        simpa only [M, C, Fin.val_natAdd, add_assoc] using! hsuffixBound)
     · have hempty :
           {w : Fin m → Real × Real | Fin.addCases u w ∈
             harperPairedPartialSumBarrierSet
@@ -286,6 +290,5 @@ theorem candidate_exists_gap_rankinLogBallotProduct_natural_le_prefix_mul :
       rw [hempty, measureReal_empty]
       dsimp only [C]
       positivity
-
 
 end Erdos.Problem1144

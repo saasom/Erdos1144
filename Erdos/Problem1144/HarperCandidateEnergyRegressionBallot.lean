@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperCandidateEnergyRelativeSuffix
-import Erdos.Problem1144.HarperGaussianSuffixBallot
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyRelativeSuffix
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal Topology

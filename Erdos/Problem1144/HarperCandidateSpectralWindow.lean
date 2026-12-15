@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateSpectralIntegrability
-import Erdos.Problem1144.HarperCandidateZetaWindow
+module
+
+public import Erdos.Problem1144.HarperCandidateSpectralIntegrability
+public import Erdos.Problem1144.HarperCandidateZetaWindow
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped Topology
@@ -87,13 +92,9 @@ theorem exists_candidate_complete_spectralDensity_window_domination :
   apply hwin
   · constructor
     · linarith [hσ]
-    · dsimp
-      ring_nf
+    · ring_nf
       exact le_rfl
   · rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
     linarith
 
 end Erdos.Problem1144
-
-#print axioms Erdos.Problem1144.candidate_complete_spectralDensity_ge_squarefree
-#print axioms Erdos.Problem1144.exists_candidate_complete_spectralDensity_window_domination

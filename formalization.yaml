@@ -1,0 +1,119 @@
+version: "v0.4"
+result_origin: source-based
+
+project:
+  name: "Erdős problem 1144 on completely multiplicative random signs"
+  description: >-
+    Give each prime an independent fair sign and extend completely
+    multiplicatively. Almost surely the signed partial sums through N
+    divided by the square root of N have limsup positive infinity.
+    The theorem applies to any probability space realizing the prime law.
+    The proof also gives a prime-dependent cost of conditioning the
+    squarefree prefix energy and a uniform Gaussian crossing certificate
+    over the admissible schedules.
+  authors: ["Sigurd Høystad"]
+  responsible_maintainers: ["Sigurd Høystad"]
+  license: "Apache-2.0"
+
+sources:
+  - title: "Erdős Problem #1144: A Lean 4 proof of almost-sure positive unboundedness"
+    authors: ["Sigurd Høystad"]
+    id: "https://github.com/saasom/Erdos1144/tree/d0caf964b7c0a740cab8840d60c0b7b43097f1c6"
+    type: formalization
+    relationship: adapts
+    location: "Erdos/Problem1144/Final.lean and notes/1144/complete_proof.md"
+    license: "Apache-2.0"
+    note: >-
+      The September 2026 development supplies the analytic proof on the fair
+      product space. This port adapts that proof and transfers it to an
+      arbitrary realization using equality of joint prime laws.
+  - title: "Erdős problem 1144"
+    id: "https://www.erdosproblems.com/1144"
+    type: problem
+    relationship: formalizes
+    location: "Question on the completely multiplicative model"
+    note: "The problem page credits Adam Harper for additional help."
+  - title: "Erdős problem 1144 — a complete proof candidate"
+    authors: ["Sigurd Høystad"]
+    id: "https://github.com/saasom/Erdos1144/blob/d0caf964b7c0a740cab8840d60c0b7b43097f1c6/paper/erdos1144_proof_candidate.md"
+    type: exposition
+    relationship: background
+    location: "Statement (T) and sections 1–6"
+    note: "Dated informal account. The Lean argument proves its own analytic inputs."
+  - title: "Almost sure large fluctuations of random multiplicative functions"
+    authors: ["Adam J. Harper"]
+    id: "https://arxiv.org/abs/2012.15809"
+    type: paper
+    relationship: background
+    location: "Propositions 1–2 and Normal Comparison Result 1, cited in the exposition"
+  - title: "Almost sure bounds for weighted sums of Rademacher random multiplicative functions"
+    authors: ["Christopher Atherfold"]
+    id: "https://arxiv.org/abs/2501.11076v4"
+    type: paper
+    relationship: background
+    location: "Theorem 1, cited in the exposition"
+  - title: "Explicit estimates for the logarithmic derivative and the reciprocal of the Riemann zeta function"
+    authors: ["Nicol Leong"]
+    id: "https://arxiv.org/abs/2405.04869v5"
+    type: paper
+    relationship: background
+    location: "Corollary 4, cited in the exposition"
+  - title: "Large fluctuations of extended Rademacher random multiplicative functions"
+    authors: ["Haozhe Gou", "Max Wenqiang Xu"]
+    id: "https://arxiv.org/abs/2609.12940"
+    type: paper
+    relationship: background
+    note: "Related work with stronger quantitative conclusions for both signs. This package proves the positive limsup question only."
+
+related_formalizations:
+  - id: "https://github.com/saasom/Erdos1144/tree/d0caf964b7c0a740cab8840d60c0b7b43097f1c6"
+    relationship: adapts
+    note: "Original Lean 4.30.0-rc2 development of problem 1144."
+  - id: "https://github.com/saasom/Erdos520"
+    relationship: builds-on
+    note: "Shared analytic machinery as packaged in the pinned problem 1144 source."
+  - id: "https://github.com/google-deepmind/formal-conjectures/pull/8086"
+    relationship: independent
+    note: "Draft statement reviewed for scope. The formulation and transfer proof here were written separately."
+
+classification:
+  arxiv: ["math.NT", "math.PR"]
+  msc2020: ["11K65", "60F15"]
+
+automation:
+  methods:
+    - method: agent
+      models: ["Gemini Neon", "GPT 6.3 Astra"]
+      tool_setup: "Lean 4.35.0, Mathlib, Lake Comparator, Lean kernel and con-ron"
+      prompting_notes: "Assistance with the development, port, proof improvements, packaging and local checks."
+    - method: manual
+      prompting_notes: "Sigurd Høystad directs the project and is responsible for human verification."
+  notes: >-
+    Automated checks and agent review are distinct from an independent human
+    review of this release.
+
+status:
+  scope: >-
+    The main result uses exactly the complete multiplicativity and independent
+    fair prime law in the problem. It requires no analytic hypothesis.
+    The private specification in Challenge is isolated from the proof.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: Erdos1144.erdos_1144
+      file: Solution.lean
+      comparator_config: comparator.json
+      sorry_count: 0
+
+fidelity:
+  divergences: >-
+    The source uses a canonical countable product, a shifted positive cutoff
+    and frequent exceedances of every real threshold. Here the probability
+    measure is arbitrary, multiplicativity holds almost surely on the positive
+    integers, the sum is over 1 through N and the limsup is in EReal. The
+    value at zero has no effect.
+
+review:
+  status: agent-reviewed
+  notes: "No claim of priority, independent peer review or registry acceptance."

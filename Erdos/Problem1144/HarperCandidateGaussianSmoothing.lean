@@ -1,8 +1,15 @@
-import Erdos.Problem1144.HarperCandidateGaussianIteration
-import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
-import Mathlib.Analysis.Calculus.Deriv.Support
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.Analysis.Normed.Group.Bounded
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateGaussianIteration
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
+public import Mathlib.Analysis.Calculus.Deriv.Support
+public import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
+public import Mathlib.Analysis.Normed.Group.Bounded
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal
@@ -57,8 +64,8 @@ private theorem candidate_compactSupport_iteratedDeriv
     {f : ℝ → ℝ} (hf : HasCompactSupport f) (k : ℕ) :
     HasCompactSupport (iteratedDeriv k f) := by
   induction k with
-  | zero => simpa only [iteratedDeriv_zero] using hf
-  | succ k ih => simpa only [iteratedDeriv_succ] using ih.deriv
+  | zero => simpa only [iteratedDeriv_zero] using! hf
+  | succ k ih => simpa only [iteratedDeriv_succ] using! ih.deriv
 
 /-- A fixed smooth bump has one constant controlling its first three
 derivatives. This constant depends only on the two radii. -/
@@ -68,7 +75,7 @@ theorem candidate_bump_derivative_power_bound (b : ContDiffBump (0 : ℝ)) :
     intro k
     have hc : Continuous (iteratedDeriv (k : ℕ) b) :=
       (b.contDiff : ContDiff ℝ (k : ℕ) b).continuous_iteratedDeriv' _
-    simpa only [Real.norm_eq_abs] using
+    simpa only [Real.norm_eq_abs] using!
       (candidate_compactSupport_iteratedDeriv b.hasCompactSupport (k : ℕ)).exists_bound_of_continuous hc
   choose C hC using hex
   let B : ℝ := 1 + ∑ k : Fin 4, max 0 (C k)
@@ -80,7 +87,7 @@ theorem candidate_bump_derivative_power_bound (b : ContDiffBump (0 : ℝ)) :
   intro k hk t
   by_cases hk0 : k = 0
   · subst k
-    simpa only [iteratedDeriv_zero, pow_zero, abs_of_nonneg b.nonneg] using b.le_one (x := t)
+    simpa only [iteratedDeriv_zero, pow_zero, abs_of_nonneg b.nonneg] using! b.le_one (x := t)
   · let j : Fin 4 := ⟨k, by omega⟩
     have hj : C j ≤ B := by
       have hsum := Finset.single_le_sum (fun l (_ : l ∈ (Finset.univ : Finset (Fin 4))) =>
@@ -99,7 +106,7 @@ theorem candidateAbsoluteMaxSmooth_mem_Icc {ι : Type*}
     (b : ContDiffBump (0 : ℝ)) (J : Finset ι) (x : ι → ℝ) :
     candidateAbsoluteMaxSmooth b J x ∈ Icc 0 1 := by
   have h0 : 0 ≤ ∏ i ∈ J, b (x i) := Finset.prod_nonneg fun _ _ => b.nonneg
-  have h1 : (∏ i ∈ J, b (x i)) ≤ 1 := Finset.prod_le_one
+  have h1 : (∏ i ∈ J, b (x i)) ≤ 1 := Finset.prod_le_one₀
     (fun _ _ => b.nonneg) (fun _ _ => b.le_one)
   constructor <;> dsimp [candidateAbsoluteMaxSmooth] <;> linarith
 
@@ -109,14 +116,14 @@ theorem candidateAbsoluteMaxSmooth_eq_zero {ι : Type*}
   have hb : ∀ i ∈ J, b (x i) = 1 := by
     intro i hi
     apply b.one_of_mem_closedBall
-    simpa only [Metric.mem_closedBall, Real.dist_eq, sub_zero] using hx i hi
+    simpa only [Metric.mem_closedBall, Real.dist_eq, sub_zero] using! hx i hi
   simp [candidateAbsoluteMaxSmooth, Finset.prod_eq_one hb]
 
 theorem candidateAbsoluteMaxSmooth_eq_one {ι : Type*}
     (b : ContDiffBump (0 : ℝ)) (J : Finset ι) (x : ι → ℝ)
     (hx : ∃ i ∈ J, b.rOut ≤ |x i|) : candidateAbsoluteMaxSmooth b J x = 1 := by
   obtain ⟨i, hi, hx⟩ := hx
-  have hb : b (x i) = 0 := b.zero_of_le_dist (by simpa only [Real.dist_eq, sub_zero] using hx)
+  have hb : b (x i) = 0 := b.zero_of_le_dist (by simpa only [Real.dist_eq, sub_zero] using! hx)
   simp [candidateAbsoluteMaxSmooth, Finset.prod_eq_zero (f := fun i => b (x i)) hi hb]
 
 /-- The third derivative in any affine direction has a cubic `l¹` bound.
@@ -142,7 +149,7 @@ theorem candidateAbsoluteMaxSmooth_affine_third_bound {ι : Type*}
     (fun i _ => hf i) (fun i _ => hd i) 3 le_rfl t
   change |iteratedDeriv 3 (fun s => 1 - ∏ i ∈ J, b (z i + a i * s)) t| ≤ _
   rw [iteratedDeriv_const_sub (by norm_num), iteratedDeriv_neg, abs_neg]
-  simpa only [← Finset.mul_sum, mul_pow] using h
+  simpa only [← Finset.mul_sum, mul_pow] using! h
 
 private theorem candidate_linearForm_update {n : ℕ}
     (a v : Fin n → ℝ) (j : Fin n) (t : ℝ) :
@@ -232,12 +239,12 @@ private theorem candidate_selected_linear_max_comparison_of_bump
   have hlin (i : ι) : Measurable fun v : Fin n → ℝ => ∑ p, a p i * v p :=
     Finset.measurable_sum _ fun p _ => measurable_const.mul (measurable_pi_apply p)
   have hER : MeasurableSet ER := by
-    convert J.measurableSet_biUnion (fun i _ => measurableSet_lt
+    convert! J.measurableSet_biUnion (fun i _ => measurableSet_lt
       (measurable_const : Measurable (fun _ : Fin n → ℝ => b.rIn)) (hlin i).abs) using 1
     ext v
     simp [ER]
   have hEG : MeasurableSet EG := by
-    convert J.measurableSet_biUnion (fun i _ => measurableSet_le
+    convert! J.measurableSet_biUnion (fun i _ => measurableSet_le
       (measurable_const : Measurable (fun _ : Fin n → ℝ => b.rOut)) (hlin i).abs) using 1
     ext v
     simp [EG]

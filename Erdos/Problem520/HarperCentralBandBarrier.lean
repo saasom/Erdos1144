@@ -1,5 +1,10 @@
-import Erdos.Problem520.HarperCentralBandMoments
-import Erdos.Problem520.HarperVarianceExplicitBarrier
+module
+
+public import Erdos.Problem520.HarperCentralBandMoments
+public import Erdos.Problem520.HarperVarianceExplicitBarrier
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators Topology NNReal
@@ -17,31 +22,6 @@ scheduled-block variance lies in `(1/4,1/2)`.  The variance-explicit CDF,
 finite-slicing, and Gaussian-ballot theorems then apply with universal
 constants and no residual height-window hypothesis.
 -/
-
-/-- Central-band specialization of the variance-explicit one-block CDF
-comparison. -/
-theorem exists_harperScheduledCentralBandCDFDistance_le_strong :
-    ∃ J : ℕ, ∀ d j y : ℕ, J + d ≤ j →
-      harperBlockEndpoint (j + 1) ≤ y →
-        ∀ t : ℝ,
-          (1 / 2 : ℝ) ^ (d + 1) < |t| →
-          |t| ≤ (1 / 2 : ℝ) ^ d →
-            ∀ u : ℝ,
-              |u - t| *
-                  Real.log (harperBlockEndpoint (j + 1) : ℝ) ≤
-                    (1 / 64 : ℝ) →
-                harperCDFDistance
-                    (harperCenteredLinearBlockLaw y
-                      (harperScheduledPrimeBlock y j) t u)
-                    (harperGaussianBlockLaw y
-                      (harperScheduledPrimeBlock y j) t u) ≤
-                  130 / harperScheduledStrongComparisonFrequency j := by
-  obtain ⟨J, hJ⟩ :=
-    exists_harperScheduledCentralBandOffDiagonalVariance_quarter_half
-  refine ⟨J, ?_⟩
-  intro d j y hj hy t htLower htUpper u hscale
-  exact harperScheduledOffDiagonalCDFDistance_le_strong_of_variance_quarter
-    (hJ d j y hj hy t htLower htUpper u hscale).1
 
 /-- Central-band relative-cell replacement, with the same universal
 summable loss as in the noncentral window. -/
@@ -143,91 +123,6 @@ theorem exists_harperScheduledCentralBandModerateBoxBarrierProbability_le_exp_tw
   have hvar := hJvar d start (by omega) n y hy t htLower htUpper u hscale
   exact hJslice start (by omega) n y t u hvar lower upper
 
-/-- The expanded reverse-log barrier has the universal Gaussian ballot
-bound on every central band. -/
-theorem exists_harperScheduledCentralBandGaussianWalk_expandedReverseLogBarrier_probability_le :
-    ∃ J : ℕ, ∀ d start : ℕ, J + d ≤ start →
-      ∀ n : ℕ, 0 < n → ∀ y : ℕ,
-        harperBlockEndpoint (start + n) ≤ y →
-          ∀ t : ℝ,
-            (1 / 2 : ℝ) ^ (d + 1) < |t| →
-            |t| ≤ (1 / 2 : ℝ) ^ d →
-              ∀ u : Fin n → ℝ,
-                (∀ i : Fin n,
-                  |u i - t| *
-                      Real.log (harperBlockEndpoint
-                        (start + (i : ℕ) + 1) : ℝ) ≤ (1 / 64 : ℝ)) →
-                  ∀ x c : ℝ, 0 ≤ x → 0 ≤ c → ∀ lower : Fin n → ℝ,
-                    (harperScheduledOffDiagonalGaussianProductMeasure
-                      y start n t u).real
-                        (harperExpandedPartialSumBarrierSet lower
-                          (harperNormalizedReverseLogBarrier n x c)
-                          (harperScheduledRelativeCellWidth start n)) ≤
-                      64 * (x + 4) / Real.sqrt (n : ℝ) := by
-  obtain ⟨J, hJ⟩ :=
-    exists_harperScheduledCentralBandVarianceVector_quarter_half
-  refine ⟨J, ?_⟩
-  intro d start hstart n hn y hy t htLower htUpper u hscale
-    x c hx hc lower
-  have hvar := hJ d start hstart n y hy t htLower htUpper u hscale
-  exact
-    harperScheduledOffDiagonalGaussianWalk_expandedReverseLogBarrier_probability_le_of_variance
-      hn t u hvar hx hc lower
-
-/-- Unconditional central-band tilted-event endpoint: after the explicit
-`J + d` shift, the moderate centered Harper path obeys the normalized
-reverse-log upper barrier with probability `O((x+1)/sqrt n)`, uniformly in
-the band depth and prefix length. -/
-theorem exists_harperScheduledCentralBandModerateBoxReverseLogBarrier_probability_le :
-    ∃ J : ℕ, ∀ d start : ℕ, J + d ≤ start →
-      ∀ n : ℕ, 0 < n → ∀ y : ℕ,
-        harperBlockEndpoint (start + n) ≤ y →
-          ∀ t : ℝ,
-            (1 / 2 : ℝ) ^ (d + 1) < |t| →
-            |t| ≤ (1 / 2 : ℝ) ^ d →
-              ∀ u : Fin n → ℝ,
-                (∀ i : Fin n,
-                  |u i - t| *
-                      Real.log (harperBlockEndpoint
-                        (start + (i : ℕ) + 1) : ℝ) ≤ (1 / 64 : ℝ)) →
-                  ∀ x c : ℝ, 0 ≤ x → 0 ≤ c → ∀ lower : Fin n → ℝ,
-                    (Measure.pi (fun i : Fin n ↦
-                      harperCenteredLinearBlockLaw y
-                        (harperScheduledPrimeBlock y
-                          (start + (i : ℕ))) t (u i))).real
-                        (harperPartialSumBarrierSet lower
-                            (harperNormalizedReverseLogBarrier n x c) ∩
-                          harperCoordinateBox
-                            (harperScheduledModerateRadius start n)) ≤
-                      Real.exp 2 *
-                        (64 * (x + 4) / Real.sqrt (n : ℝ)) := by
-  obtain ⟨Jslice, hJslice⟩ :=
-    exists_harperScheduledCentralBandModerateBoxBarrierProbability_le_exp_two_mul_gaussian
-  obtain ⟨Jwalk, hJwalk⟩ :=
-    exists_harperScheduledCentralBandGaussianWalk_expandedReverseLogBarrier_probability_le
-  refine ⟨max Jslice Jwalk, ?_⟩
-  intro d start hstart n hn y hy t htLower htUpper u hscale
-    x c hx hc lower
-  have hslice := hJslice d start (by omega) n y hy t htLower htUpper
-    u hscale lower (harperNormalizedReverseLogBarrier n x c)
-  have hwalk := hJwalk d start (by omega) n hn y hy t htLower htUpper
-    u hscale x c hx hc lower
-  have hgaussian :
-      (Measure.pi (fun i : Fin n ↦
-        harperGaussianBlockLaw y
-          (harperScheduledPrimeBlock y
-            (start + (i : ℕ))) t (u i))).real
-          (harperExpandedPartialSumBarrierSet lower
-            (harperNormalizedReverseLogBarrier n x c)
-            (harperScheduledRelativeCellWidth start n)) ≤
-        64 * (x + 4) / Real.sqrt (n : ℝ) := by
-    simpa only [harperScheduledOffDiagonalGaussianProductMeasure,
-      harperScheduledOffDiagonalGaussianVariance,
-      harperGaussianBlockLaw] using hwalk
-  exact hslice.trans
-    (mul_le_mul_of_nonneg_left hgaussian (by positivity))
-
 end
 end Problem520
 end Erdos
-

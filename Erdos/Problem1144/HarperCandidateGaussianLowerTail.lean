@@ -1,5 +1,10 @@
-import Mathlib.Probability.Distributions.Gaussian.Real
-import Mathlib.MeasureTheory.Measure.Real
+module
+
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.MeasureTheory.Measure.Real
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
 
@@ -40,7 +45,7 @@ theorem candidate_gaussianReal_Iic_pow_le_exp (x : ℝ) (hx : 0 ≤ x) (m : ℕ)
     ((gaussianReal 0 1).real (Iic x)) ^ m ≤
       Real.exp (-(m : ℝ) * gaussianPDFReal 0 1 (x + 1)) := by
   have hsum : (gaussianReal 0 1).real (Iic x) + (gaussianReal 0 1).real (Ioi x) = 1 := by
-    simpa only [compl_Iic, probReal_univ] using
+    simpa only [compl_Iic, probReal_univ] using!
       (measureReal_add_measureReal_compl (μ := gaussianReal 0 1) (s := Iic x) measurableSet_Iic)
   have hbase : (gaussianReal 0 1).real (Iic x) ≤
       Real.exp (-gaussianPDFReal 0 1 (x + 1)) := by
@@ -49,6 +54,6 @@ theorem candidate_gaussianReal_Iic_pow_le_exp (x : ℝ) (hx : 0 ≤ x) (m : ℕ)
     linarith
   have h := pow_le_pow_left₀ (show 0 ≤ (gaussianReal 0 1).real (Iic x) from measureReal_nonneg)
     hbase m
-  simpa only [← Real.exp_nat_mul, mul_neg, neg_mul] using h
+  simpa only [← Real.exp_nat_mul, mul_neg, neg_mul] using! h
 
 end Erdos.Problem1144

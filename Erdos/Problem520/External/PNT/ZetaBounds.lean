@@ -1,16 +1,19 @@
-import Erdos.Problem520.External.Architect
-import Batteries.Tactic.Lemma
-import Mathlib.MeasureTheory.Function.Floor
-import Mathlib.MeasureTheory.Order.Group.Lattice
-import Mathlib.NumberTheory.Harmonic.Bounds
-import Mathlib.NumberTheory.LSeries.Nonvanishing
-import Erdos.Problem520.External.PNT.Auxiliary
-import Erdos.Problem520.External.PNT.Fourier
-import Erdos.Problem520.External.PNT.Mathlib.Analysis.SpecialFunctions.Log.Basic
-import Erdos.Problem520.External.PNT.ResidueCalcOnRectangles
-import Mathlib.NumberTheory.AbelSummation
+module
 
-set_option lang.lemmaCmd true
+public import Mathlib.Analysis.PSeriesComplex
+
+public import Mathlib.MeasureTheory.Function.Floor
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+public import Mathlib.NumberTheory.Harmonic.Bounds
+public import Mathlib.NumberTheory.LSeries.Nonvanishing
+public import Erdos.Problem520.External.PNT.Auxiliary
+public import Erdos.Problem520.External.PNT.Fourier
+public import Erdos.Problem520.External.PNT.Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Erdos.Problem520.External.PNT.ResidueCalcOnRectangles
+public import Mathlib.NumberTheory.AbelSummation
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Complex Topology Filter Interval Set Asymptotics
 
@@ -18,7 +21,7 @@ lemma div_cpow_eq_cpow_neg (a x s : ℂ) : a / x ^ s = a * x ^ (-s) := by
   rw [div_eq_mul_inv, cpow_neg]
 
 lemma one_div_cpow_eq_cpow_neg (x s : ℂ) : 1 / x ^ s = x ^ (-s) := by
-  convert div_cpow_eq_cpow_neg 1 x s using 1; simp
+  convert! div_cpow_eq_cpow_neg 1 x s using 1; simp
 
 lemma div_rpow_eq_rpow_neg (a x s : ℝ) (hx : 0 ≤ x) : a / x ^ s = a * x ^ (-s) := by
   rw [div_eq_mul_inv, Real.rpow_neg hx]
@@ -29,29 +32,11 @@ lemma div_rpow_neg_eq_rpow_div {x y s : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
 
 lemma div_rpow_eq_rpow_div_neg {x y s : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
     x ^ s / y ^ s = (y / x) ^ (-s) := by
-  convert div_rpow_neg_eq_rpow_div (s := -s) hx hy using 1; simp only [neg_neg]
+  convert! div_rpow_neg_eq_rpow_div (s := -s) hx hy using 1; simp only [neg_neg]
 
 local notation (name := riemannzeta) "ζ" => riemannZeta
 local notation (name := derivriemannzeta) "ζ'" => deriv riemannZeta
 
-blueprint_comment /--
-We record here some prelimiaries about the zeta function and general
-holomorphic functions.
--/
-@[blueprint
-  (title := "ResidueOfTendsTo")
-  (statement := /--
-  If a function $f$ is holomorphic in a neighborhood of $p$ and
-  $\lim_{s\to p} (s-p)f(s) = A$, then
-  $f(s) = \frac{A}{s-p} + O(1)$ near $p$.
-  -/)
-  (proof := /--
-  The function $(s - p)\cdot f(s)$ bounded, so by Theorem
-  \ref{existsDifferentiableOn_of_bddAbove}, there is a holomorphic function, $g$, say, so that
-  $(s-p)f(s) = g(s)$ in a neighborhood of $s=p$, and $g(p)=A$. Now because $g$ is holomorphic,
-  near $s=p$, we have $g(s)=A+O(s-p)$. Then when you divide by $(s-p)$, you get
-  $f(s) = A/(s-p) + O(1)$.
-  -/)]
 theorem ResidueOfTendsTo {f : ℂ → ℂ} {p : ℂ} {U : Set ℂ}
     (hU : U ∈ 𝓝 p)
     (hf : HolomorphicOn f (U \ {p}))
@@ -91,8 +76,8 @@ theorem ResidueOfTendsTo {f : ℂ → ℂ} {p : ℂ} {U : Set ℂ}
       Differentiable.differentiableOn (Differentiable.sub_const differentiable_fun_id p)
     have hfW : HolomorphicOn f (W \ {p}) := by
       apply hf.mono
-      exact diff_subset_diff_left inter_subset_right
-    simpa using h_id.mul hfW
+      exact sdiff_subset_sdiff_left inter_subset_right
+    simpa using! h_id.mul hfW
   have h_bdd_W : BddAbove (norm ∘ (fun s ↦ (s - p) * f s) '' (W \ {p})) :=
     h_bdd.mono (image_mono h_subset_V₀)
   -- Step 2.  Extend the product across `p`; obtain holomorphic `g`.
@@ -101,7 +86,7 @@ theorem ResidueOfTendsTo {f : ℂ → ℂ} {p : ℂ} {U : Set ℂ}
   have h_event_eq :
       (fun z ↦ g z) =ᶠ[𝓝[≠] p] fun z ↦ (z - p) * f z := by
     have hW_diff_mem : (W \ {p} : Set ℂ) ∈ 𝓝[≠] p :=
-      diff_mem_nhdsWithin_compl hW_mem {p}
+      sdiff_mem_nhdsWithin_compl hW_mem {p}
     exact (hg_eq.eventuallyEq_of_mem hW_diff_mem).symm
   have h_tendsto_gA : Tendsto g (𝓝[≠] p) (𝓝 A) :=
       h_limit.congr' (id (EventuallyEq.symm h_event_eq))
@@ -125,7 +110,7 @@ theorem ResidueOfTendsTo {f : ℂ → ℂ} {p : ℂ} {U : Set ℂ}
     simp_rw [← dist_eq_norm_sub]
     exact h_q_limit.eventually (Metric.ball_mem_nhds _ (by norm_num))
   have h_event_q_nhds : ∀ᶠ z in 𝓝 p, z ≠ p → ‖q z - deriv g p‖ < 1 := by
-    simpa using (eventually_nhdsWithin_iff).1 h_event_q
+    simpa using! (eventually_nhdsWithin_iff).1 h_event_q
   rcases (eventually_nhds_iff.1 h_event_q_nhds) with
     ⟨V₁, hV₁_mem, hV₁_prop⟩
   have h_q_bound :
@@ -158,9 +143,6 @@ theorem ResidueOfTendsTo {f : ℂ → ℂ} {p : ℂ} {U : Set ℂ}
   rw [h_eq_diff]
   exact h_q_bound _ ⟨hV₁, z_ne_p⟩
 
-
-
-
 theorem analyticAt_riemannZeta {s : ℂ} (s_ne_one : s ≠ 1) :
   AnalyticAt ℂ riemannZeta s := by
   apply Complex.analyticAt_iff_eventually_differentiableAt.mpr
@@ -171,27 +153,13 @@ theorem differentiableAt_deriv_riemannZeta {s : ℂ} (s_ne_one : s ≠ 1) :
     DifferentiableAt ℂ ζ' s := by
   exact (analyticAt_riemannZeta s_ne_one).deriv.differentiableAt
 
-
-@[blueprint
-  (title := "riemannZetaResidue")
-  (statement := /--
-  The Riemann zeta function $\zeta(s)$ has a simple pole at $s=1$ with residue $1$. In particular,
-  the function $\zeta(s) - \frac{1}{s-1}$ is bounded in a neighborhood of $s=1$.
-  -/)
-  (proof := /--
-  From \texttt{riemannZeta\_residue\_one} (in Mathlib), we know that
-  $(s-1)\zeta(s)$ goes to $1$ as $s\to1$. Now apply Theorem \ref{ResidueOfTendsTo}.
-  (This can also be done using $\zeta_0$ below, which is expressed as
-  $1/(s-1)$ plus things that are holomorphic for $\Re(s)>0$...)
-  -/)]
 theorem riemannZetaResidue :
     ∃ U ∈ 𝓝 1, BddAbove (norm ∘ (ζ - (fun s ↦ (s - 1)⁻¹)) '' (U \ {1})) := by
   have zeta_holc : HolomorphicOn ζ (univ \ {1}) := by
     intro y hy
     exact DifferentiableAt.differentiableWithinAt <| differentiableAt_riemannZeta hy.2
-  convert ResidueOfTendsTo univ_mem zeta_holc riemannZeta_residue_one using 6
+  convert! ResidueOfTendsTo univ_mem zeta_holc riemannZeta_residue_one using 6
   simp
-
 
 -- Main theorem: if functions agree on a punctured set, their derivatives agree there too
 theorem deriv_eqOn_of_eqOn_punctured (f g : ℂ → ℂ) (U : Set ℂ) (p : ℂ)
@@ -244,12 +212,9 @@ theorem derivative_const_plus_product {g : ℂ → ℂ} (A p x : ℂ) (hg : Diff
       deriv_fun_mul hg (differentiableAt_fun_id.fun_sub (differentiableAt_const p))]
     simp
 
-
-
 theorem diff_translation (p : ℂ) : deriv (fun x => x - p) = fun _ => 1 := by
   ext x
   simp [deriv_id'', deriv_const]
-
 
 -- Key lemma: derivative of (x - p)⁻¹
 lemma deriv_inv_sub {x p : ℂ} (hp : x ≠ p) :
@@ -276,19 +241,6 @@ theorem deriv_f_minus_A_inv_sub_clean (f : ℂ → ℂ) (A x p : ℂ)
   rw [deriv_sub hf (DifferentiableAt.const_mul h1 A), deriv_const_mul A h1, deriv_inv_sub hp]
   ring
 
-@[blueprint
-  (title := "nonZeroOfBddAbove")
-  (statement := /--
-  If a function $f$ has a simple pole at a point $p$ with residue $A \neq 0$, then
-  $f$ is nonzero in a punctured neighborhood of $p$.
-  -/)
-  (proof := /--
-  We know that $f(s) = \frac{A}{s-p} + O(1)$ near $p$, so we can write
-  $$f(s) = \left(f(s) - \frac{A}{s-p}\right) + \frac{A}{s-p}.$$
-  The first term is bounded, say by $M$, and the second term goes to $\infty$ as $s \to p$.
-  Therefore, there exists a neighborhood $V$ of $p$ such that for all $s \in V \setminus \{p\}$,
-  we have $f(s) \neq 0$.
-  -/)]
 theorem nonZeroOfBddAbove {f : ℂ → ℂ} {p : ℂ} {U : Set ℂ}
     (U_in_nhds : U ∈ 𝓝 p) {A : ℂ} (A_ne_zero : A ≠ 0)
     (f_near_p : BddAbove (norm ∘ (f - fun s ↦ A * (s - p)⁻¹) '' (U \ {p}))) :
@@ -355,7 +307,6 @@ theorem logDerivResidue' {f : ℂ → ℂ} {p : ℂ} {U : Set ℂ}
     (f_near_p : BddAbove (norm ∘ (f - fun s ↦ A * (s - p)⁻¹) '' (U \ {p}))) :
     (deriv f * f⁻¹ + (fun s ↦ (s - p)⁻¹)) =O[𝓝[≠] p] (1 : ℂ → ℂ) := by
 
-
   have simpleHolo : HolomorphicOn (fun s ↦ A / (s - p)) (U \ {p}) := by
     apply DifferentiableOn.mono (t := {p}ᶜ)
     · apply DifferentiableOn.div
@@ -374,7 +325,6 @@ theorem logDerivResidue' {f : ℂ → ℂ} {p : ℂ} {U : Set ℂ}
 
   let h := (fun _ ↦ A) + g * (fun (s : ℂ) ↦ (s - p))
 
-
   have linear_is_holomorphic : HolomorphicOn (fun (s : ℂ ) ↦ (s - p)) U := by
     exact DifferentiableOn.sub_const differentiableOn_id p
 
@@ -387,9 +337,9 @@ theorem logDerivResidue' {f : ℂ → ℂ} {p : ℂ} {U : Set ℂ}
 
   have deriv_h_identity : ∀x ∈ (U \ {p}), (deriv h) x = f x + (deriv f x) * (x - p) := by
     intro x x_in_u_not_p
-    have x_in_u : x ∈ U := by exact mem_of_mem_diff x_in_u_not_p
+    have x_in_u : x ∈ U := by exact mem_of_mem_sdiff x_in_u_not_p
     have x_not_p : x ≠ p := by
-      exact ((Set.mem_diff x).mp x_in_u_not_p).2
+      exact ((Set.mem_sdiff x).mp x_in_u_not_p).2
 
     have weird : U ∈ 𝓝 x := by
       exact IsOpen.mem_nhds (U_is_open) (x_in_u)
@@ -408,20 +358,20 @@ theorem logDerivResidue' {f : ℂ → ℂ} {p : ℂ} {U : Set ℂ}
   have h_identity : ∀x ∈ (U \ {p}), h x = (f x) * (x - p)  := by
     intro x x_in_u_not_p
     have hyp_x_not_p : x ≠ p := by
-      exact ((Set.mem_diff x).mp x_in_u_not_p).2
+      exact ((Set.mem_sdiff x).mp x_in_u_not_p).2
     simp only [h, Pi.add_apply, Pi.mul_apply]
     rw [← g_is_f_minus_pole x_in_u_not_p]
     simp only [Pi.sub_apply]
     field [sub_ne_zero.mpr hyp_x_not_p]
   have log_deriv_f_plus_pole_equal_log_deriv_h :
       EqOn (deriv f * f⁻¹ + fun s ↦ (s - p)⁻¹) ((deriv h) * h⁻¹) (U \ {p}) := by
-    simp only [mem_diff, mem_singleton_iff, ne_eq, and_imp, Function.comp_apply, Pi.sub_apply,
+    simp only [Set.mem_sdiff, mem_singleton_iff, ne_eq, and_imp, Function.comp_apply, Pi.sub_apply,
       DifferentiableOn.sub_iff_right, differentiableOn_const, DifferentiableOn.fun_sub_iff_left,
       holc] at *
     intro x hyp_x
     have x_not_p : x ≠ p := by
-      exact ((Set.mem_diff x).mp hyp_x).2
-    have x_in_u : x ∈ U := by exact mem_of_mem_diff hyp_x
+      exact ((Set.mem_sdiff x).mp hyp_x).2
+    have x_in_u : x ∈ U := by exact mem_of_mem_sdiff hyp_x
     simp only [Pi.add_apply, Pi.mul_apply, Pi.inv_apply]
     rw [deriv_h_identity _ x_in_u x_not_p, h_identity _ x_in_u x_not_p]
 
@@ -441,37 +391,16 @@ theorem logDerivResidue' {f : ℂ → ℂ} {p : ℂ} {U : Set ℂ}
           analytic_deriv_bounded_near_point h U_is_open
             (by exact mem_of_mem_nhds U_in_nhds) h_is_holomorphic
 
-
   have h_log_deriv_bounded :
     ((deriv h) * h⁻¹) =O[𝓝[≠] p] (1 : ℂ → ℂ)  := by
       have T := Asymptotics.IsBigO.mul h_deriv_bounded h_inv_bounded
       exact IsBigO.of_const_mul_right T
 
   have u_not_p_in_filter : U \ {p} ∈ 𝓝[≠] p := by
-    exact diff_mem_nhdsWithin_compl U_in_nhds {p}
+    exact sdiff_mem_nhdsWithin_compl U_in_nhds {p}
   have T := Set.EqOn.eventuallyEq_of_mem log_deriv_f_plus_pole_equal_log_deriv_h u_not_p_in_filter
   exact EventuallyEq.trans_isBigO T h_log_deriv_bounded
 
-
-@[blueprint
-  (title := "logDerivResidue")
-  (statement := /--
-  If $f$ is holomorphic in a neighborhood of $p$, and there is a simple pole at $p$, then $f'/
-  f$ has a simple pole at $p$ with residue $-1$:
-  $$ \frac{f'(s)}{f(s)} = \frac{-1}{s - p} + O(1).$$
-  -/)
-  (proof := /--
-  Using Theorem \ref{existsDifferentiableOn_of_bddAbove}, there is a function $g$ holomorphic
-  near $p$, for which $f(s) = A/(s-p) + g(s) = h(s)/ (s-p)$. Here $h(s):= A + g(s)(s-p)$ which
-  is nonzero in a neighborhood of $p$ (since $h$ goes to $A$ which is nonzero).
-  Then $f'(s) = (h'(s)(s-p) - h(s))/(s-p)^2$, and we can compute the quotient:
-  $$
-  \frac{f'(s)}{f(s)}+1/(s-p) = \frac{h'(s)(s-p) - h(s)}{h(s)} \cdot \frac{1}{(s-p)}+1/(s-p)
-  =
-  \frac{h'(s)}{h(s)}.
-  $$
-  Since $h$ is nonvanishing near $p$, this remains bounded in a neighborhood of $p$.
-  -/)]
 theorem logDerivResidue {f : ℂ → ℂ} {p : ℂ} {U : Set ℂ}
     (non_zero : ∀ x ∈ U \ {p}, f x ≠ 0)
     (holc : HolomorphicOn f (U \ {p}))
@@ -481,27 +410,17 @@ theorem logDerivResidue {f : ℂ → ℂ} {p : ℂ} {U : Set ℂ}
     by
       let ⟨U', ⟨a,b,c⟩⟩ := mem_nhds_iff.mp U_in_nhds
       have W : (U' \ {p}) ⊆ U' := by
-        exact diff_subset
+        exact sdiff_subset
 
       have T : (U' \ {p}) ⊆ (U \ {p}) := by
-        exact diff_subset_diff a (subset_refl _)
-
+        exact sdiff_subset_sdiff a (subset_refl _)
 
       refine logDerivResidue' b ?_ ?_ (IsOpen.mem_nhds b c) A_ne_zero ?_
       · intro x hyp_x
         exact non_zero x <| T hyp_x
       · exact DifferentiableOn.mono holc T
-      · exact (f_near_p.mono (image_mono (diff_subset_diff a (subset_refl _))))
+      · exact (f_near_p.mono (image_mono (sdiff_subset_sdiff a (subset_refl _))))
 
-
-
-@[blueprint
-  (title := "BddAbove-to-IsBigO")
-  (statement := /--
-  If $f$ is bounded above in a punctured neighborhood of $p$, then $f$ is $O(1)$ in that
-  neighborhood.
-  -/)
-  (proof := /-- Elementary. -/)]
 lemma BddAbove_to_IsBigO {f : ℂ → ℂ} {p : ℂ}
     {U : Set ℂ} (hU : U ∈ 𝓝 p) (bdd : BddAbove (norm ∘ f '' (U \ {p}))) :
     f =O[𝓝[≠] p] (1 : ℂ → ℂ)  := by
@@ -517,10 +436,9 @@ lemma BddAbove_to_IsBigO {f : ℂ → ℂ} {p : ℂ}
   rw [Asymptotics.isBigO_iff]
   use C
   rw [eventually_nhdsWithin_iff]
-  simp only [mem_diff, mem_singleton_iff, and_imp, mem_compl_iff, Pi.one_apply, one_mem,
+  simp only [Set.mem_sdiff, mem_singleton_iff, and_imp, mem_compl_iff, Pi.one_apply, one_mem,
     CStarRing.norm_of_mem_unitary, mul_one] at h ⊢
   filter_upwards [hU] using h
-
 
 theorem logDerivResidue'' {f : ℂ → ℂ} {p : ℂ} {U : Set ℂ}
     (non_zero : ∀ x ∈ U \ {p}, f x ≠ 0)
@@ -531,35 +449,6 @@ theorem logDerivResidue'' {f : ℂ → ℂ} {p : ℂ} {U : Set ℂ}
   apply IsBigO_to_BddAbove
   exact logDerivResidue non_zero holc U_in_nhds A_ne_zero f_near_p
 
-blueprint_comment /--
-Let's also record that if a function $f$ has a simple pole at $p$ with residue $A$, and $g$ is
-holomorphic near $p$, then the residue of $f \cdot g$ is $A \cdot g(p)$.
--/
-
-@[blueprint
-  (title := "ResidueMult")
-  (statement := /--
-  If $f$ has a simple pole at $p$ with residue $A$, and $g$ is holomorphic near $p$, then the
-  residue of $f \cdot g$ at $p$ is $A \cdot g(p)$. That is, we assume that
-  $$
-  f(s) = \frac{A}{s - p} + O(1)$$
-  near $p$, and that $g$ is holomorphic near $p$. Then
-  $$
-  f(s) \cdot g(s) = \frac{A \cdot g(p)}{s - p} + O(1).$$
-  -/)
-  (proof := /--
-  Elementary calculation.
-  $$
-  f(s) * g(s) - \frac{A * g(p)}{s - p} =
-  \left(f(s) * g(s) - \frac{A * g(s)}{s - p}\right)
-  + \left(\frac{A * g(s) - A * g(p)}{s - p}\right).
-  $$
-  The first term is $g(s)(f(s) - \frac{A}{s - p})$, which is bounded near $p$ by the assumption
-  on $f$
-   and the fact that $g$ is holomorphic near $p$.
-  The second term is $A$ times the log derivative of $g$ at $p$, which is bounded by the assumption
-  that  $g$ is holomorphic.
-  -/)]
 theorem ResidueMult {f g : ℂ → ℂ} {p : ℂ} {U : Set ℂ}
     (g_holc : HolomorphicOn g U) (U_in_nhds : U ∈ 𝓝 p) {A : ℂ}
     (f_near_p : (f - (fun s ↦ A * (s - p)⁻¹)) =O[𝓝[≠] p] (1 : ℂ → ℂ)) :
@@ -584,7 +473,7 @@ theorem ResidueMult {f g : ℂ → ℂ} {p : ℂ} {U : Set ℂ}
   · -- Show that (fun s ↦ A * (g s - g p) / (s - p)) =O[𝓝[≠] p] 1
 
     suffices (fun s ↦ A * ((s - p)⁻¹ * (g s - g p))) =O[𝓝[≠] p] 1 by
-      convert this using 2
+      convert! this using 2
       rw[div_eq_mul_inv]
       ring
     apply Asymptotics.IsBigO.const_mul_left
@@ -600,7 +489,7 @@ theorem ResidueMult {f g : ℂ → ℂ} {p : ℂ} {U : Set ℂ}
       exact Asymptotics.isBigO_refl (fun x ↦ x - p) (𝓝 p)
     have h1 := g_diff.add this
     have h2 : (fun x ↦ g x - g p) =O[𝓝 p] fun x' ↦ x' - p := by
-      convert h1 using 2
+      convert! h1 using 2
       simp
       ring
     refine (Asymptotics.isBigO_mul_iff_isBigO_div ?_).mpr ?_
@@ -611,19 +500,6 @@ theorem ResidueMult {f g : ℂ → ℂ} {p : ℂ} {U : Set ℂ}
       refine Asymptotics.IsBigO.mono ?_ inf_le_left
       simpa
 
-
-blueprint_comment /--
-As a corollary, the log derivative of the Riemann zeta function has a simple pole at $s=1$:
--/
-@[blueprint
-  (title := "riemannZetaLogDerivResidue")
-  (statement := /--
-  The log derivative of the Riemann zeta function $\zeta(s)$ has a simple pole at $s=1$ with
-  residue $-1$: $-\frac{\zeta'(s)}{\zeta(s)} - \frac{1}{s-1} = O(1)$.
-  -/)
-  (proof := /--
-  This follows from Theorem \ref{logDerivResidue} and Theorem \ref{riemannZetaResidue}.
-  -/)]
 theorem riemannZetaLogDerivResidue :
     ∃ U ∈ 𝓝 1, BddAbove (norm ∘ (-(ζ' / ζ) - (fun s ↦ (s - 1)⁻¹)) '' (U \ {1})) := by
   obtain ⟨U,U_in_nhds, hU⟩ := riemannZetaResidue
@@ -638,7 +514,7 @@ theorem riemannZetaLogDerivResidue :
     exact hV s s_in_V_diff
   have ζ_holc: HolomorphicOn ζ (W \ {1}) := by
     intro y hy
-    simp only [mem_diff, mem_singleton_iff] at hy
+    simp only [Set.mem_sdiff, mem_singleton_iff] at hy
     refine DifferentiableAt.differentiableWithinAt ?_
     apply differentiableAt_riemannZeta hy.2
   have W_in_nhds : W ∈ 𝓝 1 := by
@@ -662,24 +538,12 @@ theorem riemannZetaLogDerivResidue :
   simp only [Function.comp_apply, Pi.sub_apply, Pi.neg_apply, Pi.div_apply, aux]
   apply this HW
 
-
 theorem riemannZetaLogDerivResidueBigO :
     (-ζ' / ζ - fun z ↦ (z - 1)⁻¹) =O[nhdsWithin 1 {1}ᶜ] (1 : ℂ → ℂ) := by
   obtain ⟨U, hU, bdd⟩ := riemannZetaLogDerivResidue
-  convert BddAbove_to_IsBigO hU bdd using 2
+  convert! BddAbove_to_IsBigO hU bdd using 2
   rw [neg_div]
 
-@[blueprint
-  (title := "riemannZeta0")
-  (statement := /--
-  For any natural $N\ge1$, we define
-  $$
-  \zeta_0(N,s) :=
-  \sum_{1\le n \le N} \frac1{n^s}
-  +
-  \frac{- N^{1-s}}{1-s} + \frac{-N^{-s}}{2} + s \int_N^\infty \frac{\lfloor x\rfloor + 1/2 - x}{x^{s+1}} \, dx
-  $$
-  -/)]
 noncomputable def riemannZeta0 (N : ℕ) (s : ℂ) : ℂ :=
   (∑ n ∈ Finset.range (N + 1), 1 / (n : ℂ) ^ s) +
   (- N ^ (1 - s)) / (1 - s) + (- N ^ (-s)) / 2
@@ -720,7 +584,7 @@ lemma ContDiffOn.continuousOn_deriv {φ : ℝ → ℂ} {a b : ℝ}
 
 lemma LinearDerivative_ofReal (x : ℝ) (a b : ℂ) : HasDerivAt (fun (t : ℝ) ↦ a * t + b) a x := by
   refine HasDerivAt.add_const b ?_
-  convert (ContinuousLinearMap.hasDerivAt Complex.ofRealCLM).const_mul a using 1; simp
+  convert! (ContinuousLinearMap.hasDerivAt Complex.ofRealCLM).const_mul a using 1; simp
 
 lemma sum_eq_int_deriv_aux2 {φ : ℝ → ℂ} {a b : ℝ} (c : ℂ)
     (φDiff : ∀ x ∈ [[a, b]], HasDerivAt φ (deriv φ x) x)
@@ -730,13 +594,12 @@ lemma sum_eq_int_deriv_aux2 {φ : ℝ → ℂ} {a b : ℝ} (c : ℂ)
   set u := fun (x : ℝ) ↦ c - x
   set u' := fun (x : ℝ) ↦ (-1 : ℂ)
   have hu : ∀ x ∈ uIcc a b, HasDerivAt u (u' x) x := by
-    exact fun x _ ↦ by convert LinearDerivative_ofReal x (-1 : ℂ) c; ring
+    exact fun x _ ↦ by convert! LinearDerivative_ofReal x (-1 : ℂ) c; ring
   have hu' : IntervalIntegrable u' MeasureTheory.volume a b := by
     apply Continuous.intervalIntegrable; continuity
   have hv' : IntervalIntegrable (deriv φ) MeasureTheory.volume a b :=
     derivφCont.intervalIntegrable
-  convert intervalIntegral.integral_mul_deriv_eq_deriv_mul hu φDiff hu' hv' using 1; simp [u, u']; rfl
-
+  convert! intervalIntegral.integral_mul_deriv_eq_deriv_mul hu φDiff hu' hv' using 1; simp [u, u']
 
 lemma integrability_aux₀ {a b : ℝ} :
     ∀ᵐ (x : ℝ) ∂MeasureTheory.Measure.restrict MeasureTheory.volume [[a, b]],
@@ -771,8 +634,7 @@ lemma integrability_aux₂ {a b : ℝ} :
 
 lemma integrability_aux {a b : ℝ} :
     IntervalIntegrable (fun (x : ℝ) ↦ (⌊x⌋ : ℂ) + 1 / 2 - x) MeasureTheory.volume a b := by
-  convert integrability_aux₁.add integrability_aux₂ using 2; ring
-
+  convert! integrability_aux₁.add integrability_aux₂ using 2; ring
 
 lemma Finset_coe_Nat_Int (f : ℤ → ℂ) (m n : ℕ) :
     (∑ x ∈ Finset.Ioc m n, f x) = ∑ x ∈ Finset.Ioc (m : ℤ) n, f x := by
@@ -787,23 +649,7 @@ instead use `Finset.sum_map` and a version of `Nat.image_cast_int_Ioc` stated us
     lift x to ℕ using (by linarith); exact ⟨x, by exact_mod_cast hx, rfl⟩
 
 set_option backward.isDefEq.respectTransparency false in
-@[blueprint
-  (title := "sum-eq-int-deriv")
-  (statement := /--
-  Let $a < b$, and let $\phi$ be continuously differentiable on $[a, b]$.
-  Then
-  \[
-  \sum_{a < n \le b} \phi(n) = \int_a^b \phi(x) \, dx
-    + \left(\lfloor b \rfloor + \frac{1}{2} - b\right) \phi(b)
-    - \left(\lfloor a \rfloor + \frac{1}{2} - a\right) \phi(a)
-    - \int_a^b \left(\lfloor x \rfloor + \frac{1}{2} - x\right) \phi'(x) \, dx.
-  \]
-  -/)
-  (proof := /--
-  Specialize Abel summation from Mathlib to the trivial arithmetic function and then manipulate
-  integrals.
-  -/)
-  (latexEnv := "lemma")]
+
 lemma sum_eq_int_deriv {φ : ℝ → ℂ} {a b : ℝ} (apos : 0 ≤ a) (a_lt_b : a < b)
     (φDiff : ∀ x ∈ [[a, b]], HasDerivAt φ (deriv φ x) x)
     (derivφCont : ContinuousOn (deriv φ) [[a, b]]) :
@@ -821,7 +667,7 @@ lemma sum_eq_int_deriv {φ : ℝ → ℂ} {a b : ℝ} (apos : 0 ≤ a) (a_lt_b :
   have coe :=Finset_coe_Nat_Int (fun n ↦ φ n) ⌊a⌋₊ ⌊b⌋₊
   rw [Int.natCast_floor_eq_floor apos, Int.natCast_floor_eq_floor (by linarith)] at coe
   rw [← coe]
-  convert this using 1
+  convert! this using 1
   rw [← intervalIntegral.integral_of_le a_lt_b.le]
   rw [← Int.natCast_floor_eq_floor apos, ← Int.natCast_floor_eq_floor (by linarith)]
   have := by
@@ -847,7 +693,6 @@ lemma sum_eq_int_deriv {φ : ℝ → ℂ} {a b : ℝ} (apos : 0 ≤ a) (a_lt_b :
   rw [this]
   ring_nf!
 
-
 lemma xpos_of_uIcc {a b : ℕ} (ha : a ∈ Ioo 0 b) {x : ℝ} (x_in : x ∈ [[(a : ℝ), b]]) :
     0 < x := by
   rw [uIcc_of_le (by exact_mod_cast ha.2.le), mem_Icc] at x_in
@@ -858,7 +703,7 @@ lemma neg_s_ne_neg_one {s : ℂ} (s_ne_one : s ≠ 1) : -s ≠ -1 := fun hs ↦ 
 lemma ZetaSum_aux1₁ {a b : ℕ} {s : ℂ} (s_ne_one : s ≠ 1) (ha : a ∈ Ioo 0 b) :
     (∫ (x : ℝ) in a..b, 1 / (x : ℂ) ^ s) =
     (b ^ (1 - s) - a ^ (1 - s)) / (1 - s) := by
-  convert integral_cpow (a := a) (b := b) (r := -s) ?_ using 1
+  convert! integral_cpow (a := a) (b := b) (r := -s) ?_ using 1
   · refine intervalIntegral.integral_congr fun x hx ↦ one_div_cpow_eq ?_
     exact (xpos_of_uIcc ha hx).ne'
   · norm_cast; rw [(by ring : -s + 1 = 1 - s)]
@@ -879,7 +724,7 @@ lemma ZetaSum_aux1φderiv {s : ℂ} (s_ne_zero : s ≠ 0) {x : ℝ} (xpos : 0 < 
   have r_ne_neg1 : r ≠ -1 := fun hr ↦ (hr ▸ r_add1_ne_zero) <| by norm_num
   have hasDeriv := hasDerivAt_ofReal_cpow_const' xpos.ne' r_ne_neg1
   have := hasDeriv.deriv ▸ deriv_const_mul (-s) (hasDeriv).differentiableAt
-  convert this using 2
+  convert! this using 2
   · ext y
     by_cases y_zero : (y : ℂ) = 0
     · simp only [y_zero, ne_eq, s_ne_zero, not_false_eq_true, zero_cpow, div_zero,
@@ -898,18 +743,7 @@ lemma ZetaSum_aux1derivφCont {s : ℂ} (s_ne_zero : s ≠ 0) {a b : ℕ} (ha : 
   exact fun x hx ↦ ofReal_mem_slitPlane.mpr <| xpos_of_uIcc ha hx
 
 set_option backward.isDefEq.respectTransparency false in
-@[blueprint
-  (title := "ZetaSum-aux1")
-  (statement := /--
-  Let $0 < a < b$ be natural numbers and $s\in \C$ with $s \ne 1$ and $s \ne 0$.
-  Then
-  \[
-  \sum_{a < n \le b} \frac{1}{n^s} =  \frac{b^{1-s} - a^{1-s}}{1-s} + \frac{b^{-s}-a^{-s}}{2}
-    + s \int_a^b \frac{\lfloor x\rfloor + 1/2 - x}{x^{s+1}} \, dx.
-  \]
-  -/)
-  (proof := /-- Apply Lemma \ref{sum_eq_int_deriv} to the function $x \mapsto x^{-s}$. -/)
-  (latexEnv := "lemma")]
+
 lemma ZetaSum_aux1 {a b : ℕ} {s : ℂ} (s_ne_one : s ≠ 1) (s_ne_zero : s ≠ 0) (ha : a ∈ Ioo 0 b) :
     ∑ n ∈ Finset.Ioc (a : ℤ) b, 1 / (n : ℂ) ^ s =
     (b ^ (1 - s) - a ^ (1 - s)) / (1 - s) + 1 / 2 * (1 / b ^ (s)) - 1 / 2 * (1 / a ^ s)
@@ -922,7 +756,7 @@ lemma ZetaSum_aux1 {a b : ℕ} {s : ℂ} (s_ne_one : s ≠ 1) (s_ne_zero : s ≠
   have φderiv : ∀ x ∈ [[(a : ℝ), b]], deriv φ x = φ' x := by
     exact fun x hx ↦ ZetaSum_aux1φderiv s_ne_zero (xpos x hx)
   have derivφCont : ContinuousOn (deriv φ) [[a, b]] := ZetaSum_aux1derivφCont s_ne_zero ha
-  convert sum_eq_int_deriv (by linarith) (by exact_mod_cast ha.2) φDiff derivφCont using 1
+  convert! sum_eq_int_deriv (by linarith) (by exact_mod_cast ha.2) φDiff derivφCont using 1
   · congr <;> simp only [Int.floor_natCast]
   · rw [Int.floor_natCast, Int.floor_natCast, ← intervalIntegral.integral_const_mul]
     simp_rw [mul_div, ← mul_div, φ, ZetaSum_aux1₁ s_ne_one ha]
@@ -1015,24 +849,6 @@ lemma ZetaSum_aux1_5 {a b : ℝ} (apos : 0 < a) (a_lt_b : a < b) {s : ℂ} (σpo
   · exact ZetaSum_aux1_5d apos a_lt_b σpos
   · exact ZetaSum_aux1_5b apos a_lt_b σpos
 
-@[blueprint
-  (title := "ZetaBnd-aux1a")
-  (statement := /--
-  For any $0 < a < b$ and  $s \in \C$ with $\sigma=\Re(s)>0$,
-  $$
-  \int_a^b \left|\frac{\lfloor x\rfloor + 1/2 - x}{x^{s+1}} \, dx\right|
-  \le \frac{a^{-\sigma}-b^{-\sigma}}{\sigma}.
-  $$
-  -/)
-  (proof := /--
-  Apply the triangle inequality
-  $$
-  \left|\int_a^b \frac{\lfloor x\rfloor + 1/2 - x}{x^{s+1}} \, dx\right|
-  \le \int_a^b \frac{1}{x^{\sigma+1}} \, dx,
-  $$
-  and evaluate the integral.
-  -/)
-  (latexEnv := "lemma")]
 lemma ZetaBnd_aux1a {a b : ℝ} (apos : 0 < a) (a_lt_b : a < b) {s : ℂ} (σpos : 0 < s.re) :
     ∫ x in a..b, ‖(⌊x⌋ + 1 / 2 - x) / (x : ℂ) ^ (s + 1)‖ ≤
       (a ^ (-s.re) - b ^ (-s.re)) / s.re := by
@@ -1042,7 +858,6 @@ lemma ZetaBnd_aux1a {a b : ℝ} (apos : 0 < a) (a_lt_b : a < b) {s : ℂ} (σpos
     _ = (a ^ (-s.re) - b ^ (-s.re)) / s.re := ?_
   refine ZetaSum_aux1_2 (c := s.re) apos a_lt_b ⟨ne_of_gt σpos, ?_⟩
   exact fun h ↦ (lt_self_iff_false 0).mp <| ZetaSum_aux1_1 apos a_lt_b h
-
 
 lemma tsum_eq_partial_add_tail {N : ℕ} (f : ℕ → ℂ) (hf : Summable f) :
     ∑' (n : ℕ), f n = (∑ n ∈ Finset.range N, f n) + ∑' (n : ℕ), f (n + N) := by
@@ -1091,9 +906,9 @@ lemma ZetaSum_aux3 {N : ℕ} {s : ℂ} (s_re_gt : 1 < s.re) :
     Tendsto (fun k ↦ ∑ n ∈ Finset.Ioc N k, 1 / (n : ℂ) ^ s) atTop
     (𝓝 (∑' (n : ℕ), 1 / (n + N + 1 : ℂ) ^ s)) := by
   let f := fun (n : ℕ) ↦ 1 / (n : ℂ) ^ s
-  have hf := summable_one_div_nat_cpow.mpr s_re_gt
+  have hf := Complex.summable_one_div_nat_cpow.mpr s_re_gt
   simp_rw [Finset.Ioc_eq_Ico]
-  convert finsetSum_tendsto_tsum (f := fun n ↦ f (n + 1)) (N := N) ?_ using 1
+  convert! finsetSum_tendsto_tsum (f := fun n ↦ f (n + 1)) (N := N) ?_ using 1
   · ext k
     rw [Finset.sum_Ico_add']
   · congr; ext n; simp only [one_div, Nat.cast_add, Nat.cast_one, f]
@@ -1105,23 +920,11 @@ lemma integrableOn_of_Zeta0_fun {N : ℕ} (N_pos : 0 < N) {s : ℂ} (s_re_gt : 0
   obtain ⟨c, hc⟩ := ZetaSum_aux2a
   apply MeasureTheory.Integrable.bdd_mul (c := c) ?_ ?_
   · apply MeasureTheory.ae_of_all
-    convert hc; simp only [← Complex.norm_real]; simp
+    convert! hc; simp only [← Complex.norm_real]; simp
   · apply integrableOn_Ioi_cpow_iff (by positivity) |>.mpr (by simp [s_re_gt])
   · refine Measurable.add ?_ measurable_const |>.sub (by fun_prop) |>.aestronglyMeasurable
     exact Measurable.comp (by exact fun _ _ ↦ trivial) Int.measurable_floor
 
-@[blueprint
-  (title := "ZetaSum-aux2")
-  (statement := /--
-  Let $N$ be a natural number and $s\in \C$, $\Re(s)>1$.
-  Then
-  \[
-  \sum_{N < n} \frac{1}{n^s} =  \frac{- N^{1-s}}{1-s} + \frac{-N^{-s}}{2}
-    + s \int_N^\infty \frac{\lfloor x\rfloor + 1/2 - x}{x^{s+1}} \, dx.
-  \]
-  -/)
-  (proof := /-- Apply Lemma \ref{ZetaSum_aux1} with $a=N$ and $b\to \infty$. -/)
-  (latexEnv := "lemma")]
 lemma ZetaSum_aux2 {N : ℕ} (N_pos : 0 < N) {s : ℂ} (s_re_gt : 1 < s.re) :
     ∑' (n : ℕ), 1 / (n + N + 1 : ℂ) ^ s =
     (- N ^ (1 - s)) / (1 - s) - N ^ (-s) / 2
@@ -1139,8 +942,8 @@ lemma ZetaSum_aux2 {N : ℕ} (N_pos : 0 < N) {s : ℂ} (s_re_gt : 1 < s.re) :
     · apply Filter.eventually_atTop.mpr
       use N + 1
       intro k hk
-      convert ZetaSum_aux1 (a := N) (b := k) s_ne_one s_ne_zero ⟨N_pos, hk⟩ using 1
-      convert Finset_coe_Nat_Int (fun n ↦ 1 / (n : ℂ) ^ s) N k
+      convert! ZetaSum_aux1 (a := N) (b := k) s_ne_one s_ne_zero ⟨N_pos, hk⟩ using 1
+      convert! Finset_coe_Nat_Int (fun n ↦ 1 / (n : ℂ) ^ s) N k
     · exact ZetaSum_aux3 s_re_gt
   · apply (Tendsto.sub ?_ ?_).add (Tendsto.const_mul _ ?_)
     · rw [(by ring : -↑N ^ (1 - s) / (1 - s) = (0 - ↑N ^ (1 - s)) / (1 - s) + 0)]
@@ -1153,17 +956,7 @@ lemma ZetaSum_aux2 {N : ℕ} (N_pos : 0 < N) {s : ℂ} (s_re_gt : 1 < s.re) :
         (integrableOn_of_Zeta0_fun N_pos <| by positivity) tendsto_natCast_atTop_atTop
 
 open MeasureTheory in
-@[blueprint
-  (title := "ZetaBnd-aux1b")
-  (statement := /--
-  For any $N\ge1$ and $s = \sigma + tI \in \C$, $\sigma > 0$,
-  $$
-  \left| \int_N^\infty \frac{\lfloor x\rfloor + 1/2 - x}{x^{s+1}} \, dx \right|
-  \le \frac{N^{-\sigma}}{\sigma}.
-  $$
-  -/)
-  (proof := /-- Apply Lemma \ref{ZetaBnd_aux1a} with $a=N$ and $b\to \infty$. -/)
-  (latexEnv := "lemma")]
+
 lemma ZetaBnd_aux1b (N : ℕ) (Npos : 1 ≤ N) {σ t : ℝ} (σpos : 0 < σ) :
     ‖∫ x in Ioi (N : ℝ), (⌊x⌋ + 1 / 2 - x) / (x : ℂ) ^ ((σ + t * I) + 1)‖
     ≤ N ^ (-σ) / σ := by
@@ -1180,26 +973,15 @@ lemma ZetaBnd_aux1b (N : ℕ) (Npos : 1 ≤ N) {σ t : ℝ} (σpos : 0 < σ) :
       iterate 2 (rw [norm_cpow_eq_rpow_re_of_pos (by linarith [hx.1])])
       simp
     · apply IntegrableOn.integrable ?_ |>.norm
-      convert integrableOn_of_Zeta0_fun (s := σ + t * I) Npos (by simp [σpos]) using 1
+      convert! integrableOn_of_Zeta0_fun (s := σ + t * I) Npos (by simp [σpos]) using 1
       simp_rw [div_eq_mul_inv, cpow_neg]
     · exact fun ⦃_⦄ a ↦ a
   · filter_upwards [mem_atTop (N + 1 : ℝ)] with t ht
     have : (N ^ (-σ) - t ^ (-σ)) / σ ≤ N ^ (-σ) / σ :=
       div_le_div_iff_of_pos_right σpos |>.mpr (by simp [Real.rpow_nonneg (by linarith)])
     apply le_trans ?_ this
-    convert ZetaBnd_aux1a (a := N) (b := t) (by positivity) (by linarith) ?_ <;> simp [σpos]
+    convert! ZetaBnd_aux1a (a := N) (b := t) (by positivity) (by linarith) ?_ <;> simp [σpos]
 
-@[blueprint
-  (title := "ZetaBnd-aux1")
-  (statement := /--
-  For any $N\ge1$ and $s = \sigma + tI \in \C$, $\sigma=\in(0,2], 2 < |t|$,
-  $$
-  \left| s\int_N^\infty \frac{\lfloor x\rfloor + 1/2 - x}{x^{s+1}} \, dx \right|
-  \le 2 |t| \frac{N^{-\sigma}}{\sigma}.
-  $$
-  -/)
-  (proof := /-- Apply Lemma \ref{ZetaBnd_aux1b} and estimate $|s|\ll |t|$. -/)
-  (latexEnv := "lemma")]
 lemma ZetaBnd_aux1 (N : ℕ) (Npos : 1 ≤ N) {σ t : ℝ} (hσ : σ ∈ Ioc 0 2) (ht : 2 ≤ |t|) :
     ‖(σ + t * I) * ∫ x in Ioi (N : ℝ), (⌊x⌋ + 1 / 2 - x) / (x : ℂ) ^ ((σ + t * I) + 1)‖
     ≤ 2 * |t| * N ^ (-σ) / σ := by
@@ -1211,20 +993,6 @@ lemma ZetaBnd_aux1 (N : ℕ) (Npos : 1 ≤ N) {σ t : ℝ} (hσ : σ ∈ Ioc 0 2
     mul_one]
   linarith [hσ.2]
 
-blueprint_comment /--
-Big-Oh version of Lemma \ref{ZetaBnd_aux1}.
--/
-@[blueprint
-  (title := "ZetaBnd-aux1p")
-  (statement := /--
-  For any $N\ge1$ and $s = \sigma + tI \in \C$, $\sigma=\in(0,2], 2 < |t|$,
-  $$
-  \left| s\int_N^\infty \frac{\lfloor x\rfloor + 1/2 - x}{x^{s+1}} \, dx \right|
-  \ll |t| \frac{N^{-\sigma}}{\sigma}.
-  $$
-  -/)
-  (proof := /-- Apply Lemma \ref{ZetaBnd_aux1b} and estimate $|s|\ll |t|$. -/)
-  (latexEnv := "lemma")]
 lemma ZetaBnd_aux1p (N : ℕ) (Npos : 1 ≤ N) {σ : ℝ} (hσ : σ ∈ Ioc 0 2) :
     (fun (t : ℝ) ↦
       ‖(σ + t * I) * ∫ x in Ioi (N : ℝ), (⌊x⌋ + 1 / 2 - x) / (x : ℂ) ^ ((σ + t * I) + 1)‖)
@@ -1233,7 +1001,7 @@ lemma ZetaBnd_aux1p (N : ℕ) (Npos : 1 ≤ N) {σ : ℝ} (hσ : σ ∈ Ioc 0 2)
   use 2
   rw [Asymptotics.isBigOWith_principal]
   intro t ht
-  simp only [mem_setOf_eq] at ht
+  simp only [mem_ofPred_eq] at ht
   rw [norm_norm, norm_mul, mul_div_assoc, norm_mul]
   have : 2 * (‖|t|‖ * ‖↑N ^ (-σ) / σ‖) = (2 * |t|) * ((N : ℝ) ^ (-σ) / σ) := by
     simp only [Real.norm_eq_abs, _root_.abs_abs, norm_div]
@@ -1320,13 +1088,13 @@ lemma integrableOn_of_Zeta0_fun_log {N : ℕ} (Npos : 0 < N) {s : ℂ} (s_re_gt 
   · apply Measurable.add ?_ measurable_const |>.sub (by fun_prop) |>.aestronglyMeasurable
     exact Measurable.comp (fun _ _ ↦ trivial) Int.measurable_floor
   · apply MeasureTheory.ae_of_all
-    convert hc with _ x; simp only [← Complex.norm_real]; simp
+    convert! hc with _ x; simp only [← Complex.norm_real]; simp
 
 open MeasureTheory in
 lemma hasDerivAt_Zeta0Integral {N : ℕ} (Npos : 0 < N) {s : ℂ} (hs : s ∈ {s | 0 < s.re}) :
   HasDerivAt (fun z ↦ ∫ x in Ioi (N : ℝ), (⌊x⌋ + 1 / 2 - x) * (x : ℂ) ^ (-z - 1))
     (∫ x in Ioi (N : ℝ), (⌊x⌋ + 1 / 2 - x) * (x : ℂ) ^ (- s - 1) * (- Real.log x)) s := by
-  simp only [mem_setOf_eq] at hs
+  simp only [mem_ofPred_eq] at hs
   set f : ℝ → ℂ := fun x ↦ (⌊x⌋ : ℂ) + 1 / 2 - x
   set F : ℂ → ℝ → ℂ := fun s x ↦ (x : ℂ) ^ (- s - 1) * f x
   set F' : ℂ → ℝ → ℂ := fun s x ↦ (x : ℂ) ^ (- s - 1) * (- Real.log x) * f x
@@ -1339,13 +1107,13 @@ lemma hasDerivAt_Zeta0Integral {N : ℕ} (Npos : 0 < N) {s : ℂ} (hs : s ∈ {s
       rw [mem_nhds_iff]
       refine ⟨{z | 0 < z.re}, fun ⦃a⦄ a ↦ a, isOpen_lt continuous_const Complex.continuous_re, hs⟩
     filter_upwards [this] with z hz
-    convert integrableOn_of_Zeta0_fun Npos hz |>.aestronglyMeasurable using 1
+    convert! integrableOn_of_Zeta0_fun Npos hz |>.aestronglyMeasurable using 1
     simp only [F, f]; ext x; ring_nf
   have hF_int : Integrable (F s) μ := by
-    convert integrableOn_of_Zeta0_fun Npos hs |>.integrable using 1
+    convert! integrableOn_of_Zeta0_fun Npos hs |>.integrable using 1
     simp only [F, f]; ext x; ring_nf
   have hF'_meas : AEStronglyMeasurable (F' s) μ := by
-    convert integrableOn_of_Zeta0_fun_log Npos hs |>.aestronglyMeasurable using 1
+    convert! integrableOn_of_Zeta0_fun_log Npos hs |>.aestronglyMeasurable using 1
     simp only [F', f]; ext x; ring_nf
   have IoiSubIoi1 : (Ioi (N : ℝ)) ⊆ {x | 1 < x} :=
       fun x hx ↦ lt_of_le_of_lt (by simp only [Nat.one_le_cast]; omega) <| mem_Ioi.mp hx
@@ -1382,19 +1150,19 @@ lemma hasDerivAt_Zeta0Integral {N : ℕ} (Npos : 0 < N) {s : ℂ} (hs : s ∈ {s
     exact h_bound1
   have bound_integrable : Integrable bound μ := by
     simp only [bound]
-    convert integrable_log_over_pow (r := -s.re / 2) (by linarith) Npos using 0
+    convert! integrable_log_over_pow (r := -s.re / 2) (by linarith) Npos using 0
   have h_diff : ∀ᵐ x ∂μ, ∀ z ∈ Metric.ball s ε, HasDerivAt (fun w ↦ F w x) (F' z x) z := by
     simp only [F, F', f]
     apply ae_restrict_of_ae_restrict_of_subset IoiSubIoi1
     filter_upwards [h_bound1, self_mem_ae_restrict measSetIoi1] with x _ one_lt_x
     intro z hz
-    convert HasDerivAt.mul_const (c := fun (w : ℂ) ↦ (x : ℂ) ^ (-w-1))
+    convert! HasDerivAt.mul_const (c := fun (w : ℂ) ↦ (x : ℂ) ^ (-w-1))
       (c' := (x : ℂ) ^ (-z-1) * -Real.log x) (d := (⌊x⌋ : ℝ) + 1 / 2 - x) ?_ using 1
-    convert HasDerivAt.comp (h := fun w ↦ -w-1) (h' := -1) (h₂ := fun w ↦ x ^ w)
+    convert! HasDerivAt.comp (h := fun w ↦ -w-1) (h' := -1) (h₂ := fun w ↦ x ^ w)
       (h₂' := x ^ (-z-1) * Real.log x) (x := z) ?_ ?_ using 0
     · simp only [mul_neg, mul_one]; congr! 2
-    · simp only
-      convert HasDerivAt.const_cpow (c := (x : ℂ)) (f := fun w ↦ w) (f' := 1) (x := -z-1)
+    ·
+      convert! HasDerivAt.const_cpow (c := (x : ℂ)) (f := fun w ↦ w) (f' := 1) (x := -z-1)
         (hasDerivAt_id _) ?_ using 1
       · simp only [mul_one, mul_eq_mul_left_iff, cpow_eq_zero_iff, ofReal_eq_zero, ne_eq]
         left
@@ -1408,7 +1176,7 @@ lemma hasDerivAt_Zeta0Integral {N : ℕ} (Npos : 0 < N) {s : ℂ} (hs : s ∈ {s
         simp only [sub_re, neg_re, one_re, neg_le_sub_iff_le_add, le_neg_add_iff_add_le] at this
         linarith
     · apply hasDerivAt_id _ |>.neg |>.sub_const
-  convert (hasDerivAt_integral_of_dominated_loc_of_deriv_le (F := F) (F' := F') (x₀ := s)
+  convert! (hasDerivAt_integral_of_dominated_loc_of_deriv_le (F := F) (F' := F') (x₀ := s)
     (s := Metric.ball s ε) (bound := bound) (μ := μ) (Metric.ball_mem_nhds s ε_pos)
     hF_meas hF_int hF'_meas h_bound bound_integrable h_diff).2 using 3
   · ext a; simp only [one_div, F, f]; ring_nf
@@ -1423,21 +1191,21 @@ noncomputable def ζ₀' (N : ℕ) (s : ℂ) : ℂ :=
 
 lemma HasDerivAt_neg_cpow_over2 {N : ℕ} (Npos : 0 < N) (s : ℂ) :
     HasDerivAt (fun x : ℂ ↦ -(N : ℂ) ^ (-x) / 2) (-((- Real.log N) * (N : ℂ) ^ (-s)) / 2) s := by
-  convert hasDerivAt_neg' s |>.const_cpow (c := N) (by aesop) |>.neg |>.div_const _ using 1
+  convert! hasDerivAt_neg' s |>.const_cpow (c := N) (by aesop) |>.neg |>.div_const _ using 1
   simp [mul_comm]
 
 lemma HasDerivAt_cpow_over_var (N : ℕ) {z : ℂ} (z_ne_zero : z ≠ 0) :
     HasDerivAt (fun z ↦ -(N : ℂ) ^ z / z)
       (((N : ℂ) ^ z / z ^ 2) - (Real.log N * N ^ z / z)) z := by
   simp_rw [div_eq_mul_inv]
-  convert HasDerivAt.mul (c := fun z ↦ - (N : ℂ) ^ z) (d := fun z ↦ z⁻¹)
+  convert! HasDerivAt.mul (c := fun z ↦ - (N : ℂ) ^ z) (d := fun z ↦ z⁻¹)
     (c' := - (N : ℂ) ^ z * Real.log N)
     (d' := - (z ^ 2)⁻¹) ?_ ?_ using 1
   · simp only [natCast_log, neg_mul, mul_neg, neg_neg]
     ring_nf
   · simp only [natCast_log, neg_mul]
     apply HasDerivAt.neg
-    convert HasDerivAt.const_cpow (c := (N : ℂ)) (f := id) (f' := 1) (x := z) (hasDerivAt_id z)
+    convert! HasDerivAt.const_cpow (c := (N : ℂ)) (f := id) (f' := 1) (x := z) (hasDerivAt_id z)
       (by simp [z_ne_zero]) using 1
     simp only [id_eq, mul_one]
   · exact hasDerivAt_inv z_ne_zero
@@ -1447,27 +1215,18 @@ lemma HasDerivAtZeta0 {N : ℕ} (Npos : 0 < N) {s : ℂ} (reS_pos : 0 < s.re) (s
   unfold riemannZeta0 ζ₀'
   apply HasDerivAt.fun_sum ?_ |>.add ?_ |>.add ?_ |>.add ?_
   · intro n _
-    convert hasDerivAt_neg' s |>.const_cpow (c := n) (by aesop) using 1
+    convert! hasDerivAt_neg' s |>.const_cpow (c := n) (by aesop) using 1
     all_goals (ring_nf; simp [cpow_neg])
-  · convert HasDerivAt.comp (h₂ := fun z ↦ -(N : ℂ) ^ z / z) (h := fun z ↦ 1 - z) (h' := -1)
+  · convert! HasDerivAt.comp (h₂ := fun z ↦ -(N : ℂ) ^ z / z) (h := fun z ↦ 1 - z) (h' := -1)
       (h₂' := ((N : ℂ) ^ (1 - s) / (1 - s) ^ 2 - Real.log (N : ℝ) * (N : ℂ) ^ (1 - s) / (1 - s)))
       (x := s) ?_ ?_ using 1
     · ring_nf
     · exact HasDerivAt_cpow_over_var N (by rw [sub_ne_zero]; exact s_ne_one.symm)
-    · convert hasDerivAt_const s _ |>.sub (hasDerivAt_id _) using 1; simp
-  · convert HasDerivAt_neg_cpow_over2 Npos s using 1; simp only [natCast_log, neg_mul, neg_neg]
+    · convert! hasDerivAt_const s _ |>.sub (hasDerivAt_id _) using 1; simp
+  · convert! HasDerivAt_neg_cpow_over2 Npos s using 1; simp only [natCast_log, neg_mul, neg_neg]
   · simp_rw [div_cpow_eq_cpow_neg, neg_add, ← sub_eq_add_neg]
-    convert hasDerivAt_id s |>.mul <| hasDerivAt_Zeta0Integral Npos reS_pos using 1
+    convert! hasDerivAt_id s |>.mul <| hasDerivAt_Zeta0Integral Npos reS_pos using 1
 
-@[blueprint
-  (title := "HolomorphicOn-riemannZeta0")
-  (statement := /--
-  For any $N\ge1$, the function $\zeta_0(N,s)$ is holomorphic on $\{s\in \C\mid \Re(s)>0 ∧ s \ne 1\}$.
-  -/)
-  (proof := /--
-  The function $\zeta_0(N,s)$ is a finite sum of entire functions, plus an integral
-  that's absolutely convergent on $\{s\in \C\mid \Re(s)>0 ∧ s \ne 1\}$ by Lemma \ref{ZetaBnd_aux1b}.
-  -/)]
 lemma HolomorphicOn_riemannZeta0 {N : ℕ} (N_pos : 0 < N) :
     HolomorphicOn (ζ₀ N) {s : ℂ | s ≠ 1 ∧ 0 < s.re} :=
   fun _ ⟨hs₁, hs₂⟩ ↦ (HasDerivAtZeta0 N_pos hs₂ hs₁).differentiableAt.differentiableWithinAt
@@ -1476,47 +1235,40 @@ lemma HolomorphicOn_riemannZeta0 {N : ℕ} (N_pos : 0 < N) :
 lemma HolomophicOn_riemannZeta :
     HolomorphicOn ζ {s : ℂ | s ≠ 1} := by
   intro z hz
-  simp only [mem_setOf_eq] at hz
+  simp only [mem_ofPred_eq] at hz
   exact (differentiableAt_riemannZeta hz).differentiableWithinAt
 
-@[blueprint
-  (title := "isPathConnected-aux")
-  (statement := /-- The set $\{s\in \C\mid \Re(s)>0 ∧ s \ne 1\}$ is path-connected. -/)
-  (proof := /--
-  Construct explicit paths from $2$ to any point, either a line segment or two joined ones.
-  -/)
-  (latexEnv := "lemma")]
 lemma isPathConnected_aux : IsPathConnected {z : ℂ | z ≠ 1 ∧ 0 < z.re} := by
   use (2 : ℂ)
   constructor
   · simp
-  intro w hw; simp only [ne_eq, mem_setOf_eq] at hw
+  intro w hw; simp only [ne_eq, mem_ofPred_eq] at hw
   by_cases w_im : w.im = 0
   · apply JoinedIn.trans (y := 1 + I)
     · let f : ℝ → ℂ := fun t ↦ (1 + I) * t + 2 * (1 - t)
       have cont : Continuous f := by continuity
       apply JoinedIn.ofLine cont.continuousOn (by simp [f]) (by simp [f])
-      simp only [unitInterval, ne_eq, image_subset_iff, preimage_setOf_eq, add_re, mul_re, one_re,
+      simp only [unitInterval, ne_eq, image_subset_iff, preimage_ofPred_eq, add_re, mul_re, one_re,
         I_re, add_zero, ofReal_re, one_mul, add_im, one_im, I_im, zero_add, ofReal_im, mul_zero,
         sub_zero, re_ofNat, sub_re, im_ofNat, sub_im, sub_self, f]
       intro x hx; simp only [mem_Icc] at hx
       refine ⟨?_, by linarith⟩
       intro h
-      rw [Complex.ext_iff] at h; simp [(by apply And.right; simpa [w_im] using h : x = 0)] at h
+      rw [Complex.ext_iff] at h; simp [(by apply And.right; simpa [w_im] using! h : x = 0)] at h
     · let f : ℝ → ℂ := fun t ↦ w * t + (1 + I) * (1 - t)
       have cont : Continuous f := by continuity
       apply JoinedIn.ofLine cont.continuousOn (by simp [f]) (by simp [f])
-      simp only [unitInterval, ne_eq, image_subset_iff, preimage_setOf_eq, add_re, mul_re,
+      simp only [unitInterval, ne_eq, image_subset_iff, preimage_ofPred_eq, add_re, mul_re,
         ofReal_re, ofReal_im, mul_zero, sub_zero, one_re, I_re, add_zero, sub_re, one_mul, add_im,
         one_im, I_im, zero_add, sub_im, sub_self, f]
       intro x hx; simp only [mem_Icc] at hx
-      simp only [mem_setOf_eq]
+      simp only [mem_ofPred_eq]
       constructor
       · intro h
         refine hw.1 ?_
         rw [Complex.ext_iff] at h
-        have : x = 1 := by linarith [(by apply And.right; simpa [w_im] using h : 1 - x = 0)]
-        rw [Complex.ext_iff, one_re, one_im]; exact ⟨by simpa [this, w_im] using h, w_im⟩
+        have : x = 1 := by linarith [(by apply And.right; simpa [w_im] using! h : 1 - x = 0)]
+        rw [Complex.ext_iff, one_re, one_im]; exact ⟨by simpa [this, w_im] using! h, w_im⟩
       · by_cases hxx : x = 0
         · simp only [hxx]; linarith
         · have : 0 < x := lt_of_le_of_ne hx.1 (Ne.symm hxx)
@@ -1526,14 +1278,14 @@ lemma isPathConnected_aux : IsPathConnected {z : ℂ | z ≠ 1 ∧ 0 < z.re} := 
   · let f : ℝ → ℂ := fun t ↦ w * t + 2 * (1 - t)
     have cont : Continuous f := by continuity
     apply JoinedIn.ofLine cont.continuousOn (by simp [f]) (by simp [f])
-    simp only [unitInterval, ne_eq, image_subset_iff, preimage_setOf_eq, add_re, mul_re, ofReal_re,
+    simp only [unitInterval, ne_eq, image_subset_iff, preimage_ofPred_eq, add_re, mul_re, ofReal_re,
       ofReal_im, mul_zero, sub_zero, re_ofNat, sub_re, one_re, im_ofNat, sub_im, one_im, sub_self,
       f]
     intro x hx; simp only [mem_Icc] at hx
     constructor
     · intro h
       rw [Complex.ext_iff] at h;
-      simp [(by apply And.right; simpa [w_im] using h : x = 0)] at h
+      simp [(by apply And.right; simpa [w_im] using! h : x = 0)] at h
     · by_cases hxx : x = 0
       · simp only [hxx]; linarith
       · have : 0 < x := lt_of_le_of_ne hx.1 (Ne.symm hxx)
@@ -1541,16 +1293,6 @@ lemma isPathConnected_aux : IsPathConnected {z : ℂ | z ≠ 1 ∧ 0 < z.re} := 
         have := hw.2
         positivity
 
-@[blueprint
-  (title := "Zeta0EqZeta")
-  (statement := /--
-  For $\Re(s)>0$, $s\ne1$, and for any $N$,
-  $$
-  \zeta_0(N,s) = \zeta(s).
-  $$
-  -/)
-  (proof := /-- Use Lemma \ref{ZetaSum_aux2} and the Definition \ref{riemannZeta0}. -/)
-  (latexEnv := "lemma")]
 lemma Zeta0EqZeta {N : ℕ} (N_pos : 0 < N) {s : ℂ} (reS_pos : 0 < s.re) (s_ne_one : s ≠ 1) :
     ζ₀ N s = riemannZeta s := by
   let f := riemannZeta
@@ -1558,7 +1300,7 @@ lemma Zeta0EqZeta {N : ℕ} (N_pos : 0 < N) {s : ℂ} (reS_pos : 0 < s.re) (s_ne
   let U := {z : ℂ | z ≠ 1 ∧ 0 < z.re}
   have f_an : AnalyticOnNhd ℂ f U := by
     apply (HolomophicOn_riemannZeta.analyticOnNhd isOpen_ne).mono
-    simp only [ne_eq, setOf_subset_setOf, and_imp, U]
+    simp only [ne_eq, ofPred_subset_ofPred, and_imp, U]
     exact fun a ha _ ↦ ha
   have g_an : AnalyticOnNhd ℂ g U := (HolomorphicOn_riemannZeta0 N_pos).analyticOnNhd isOpen_aux
   have preconU : IsPreconnected U := by
@@ -1566,11 +1308,11 @@ lemma Zeta0EqZeta {N : ℕ} (N_pos : 0 < N) {s : ℂ} (reS_pos : 0 < s.re) (s_ne
     apply (IsOpen.isConnected_iff_isPathConnected isOpen_aux).mpr isPathConnected_aux
   have h2 : (2 : ℂ) ∈ U := by simp [U]
   have s_mem : s ∈ U := by simp [U, reS_pos, s_ne_one]
-  convert (AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq f_an g_an preconU h2 ?_ s_mem).symm
+  convert! (AnalyticOnNhd.eqOn_of_preconnected_of_eventuallyEq f_an g_an preconU h2 ?_ s_mem).symm
   have u_mem : {z : ℂ | 1 < z.re} ∈ 𝓝 (2 : ℂ) := by
     apply mem_nhds_iff.mpr
     use {z : ℂ | 1 < z.re}
-    simp only [setOf_subset_setOf, imp_self, forall_const, mem_setOf_eq, re_ofNat,
+    simp only [ofPred_subset_ofPred, imp_self, forall_const, mem_ofPred_eq, re_ofNat,
       Nat.one_lt_ofNat, and_true, true_and]
     exact isOpen_lt (by continuity) (by continuity)
   filter_upwards [u_mem]
@@ -1578,7 +1320,7 @@ lemma Zeta0EqZeta {N : ℕ} (N_pos : 0 < N) {s : ℂ} (reS_pos : 0 < s.re) (s_ne
   simp only [f,g, zeta_eq_tsum_one_div_nat_cpow hz, riemannZeta0_apply]
   nth_rewrite 2 [neg_div]
   rw [← sub_eq_add_neg, ← ZetaSum_aux2 N_pos hz,
-    ← (summable_one_div_nat_cpow.mpr hz).sum_add_tsum_nat_add (N + 1)]
+    ← (Complex.summable_one_div_nat_cpow.mpr hz).sum_add_tsum_nat_add (N + 1)]
   norm_cast
 
 lemma DerivZeta0EqDerivZeta {N : ℕ} (N_pos : 0 < N) {s : ℂ} (reS_pos : 0 < s.re)
@@ -1586,7 +1328,7 @@ lemma DerivZeta0EqDerivZeta {N : ℕ} (N_pos : 0 < N) {s : ℂ} (reS_pos : 0 < s
     deriv (ζ₀ N) s = ζ' s := by
   let U := {z : ℂ | z ≠ 1 ∧ 0 < z.re}
   have {x : ℂ} (hx : x ∈ U) : ζ₀ N x = ζ x := by
-    simp only [mem_setOf_eq, U] at hx; exact Zeta0EqZeta (N := N) N_pos hx.2 hx.1
+    simp only [mem_ofPred_eq, U] at hx; exact Zeta0EqZeta (N := N) N_pos hx.2 hx.1
   refine deriv_eqOn isOpen_aux ?_ (by simp [s_ne_one, reS_pos])
   intro x hx
   have hζ := HolomophicOn_riemannZeta.mono (by aesop)|>.hasDerivAt (s := U) <|
@@ -1627,25 +1369,6 @@ lemma mul_le_mul₃ {α : Type*} {a b c d e f : α} [MulZeroClass α] [Preorder 
     (e0 : 0 ≤ e) : a * c * e ≤ b * d * f := by
   apply mul_le_mul (mul_le_mul h₁ h₂ c0 b0) h₃ e0 <| mul_nonneg b0 <| le_trans c0 h₂
 
-@[blueprint
-  (title := "ZetaBnd-aux2")
-  (statement := /--
-  Given $n ≤ t$ and $\sigma$ with $1-A/\log t \le \sigma$, we have
-  that
-  $$
-  |n^{-s}| \le n^{-1} e^A.
-  $$
-  -/)
-  (proof := /--
-  Use $|n^{-s}| = n^{-\sigma}
-  = e^{-\sigma \log n}
-  \le
-  \exp(-\left(1-\frac{A}{\log t}\right)\log n)
-  \le
-  n^{-1} e^A$,
-  since $n\le t$.
-  -/)
-  (latexEnv := "lemma")]
 lemma ZetaBnd_aux2 {n : ℕ} {t A σ : ℝ} (Apos : 0 < A) (σpos : 0 < σ) (n_le_t : n ≤ |t|)
     (σ_ge : (1 : ℝ) - A / Real.log |t| ≤ σ) :
     ‖(n : ℂ) ^ (-(σ + t * I))‖ ≤ (n : ℝ)⁻¹ * Real.exp A := by
@@ -1675,7 +1398,7 @@ lemma ZetaBnd_aux2 {n : ℕ} {t A σ : ℝ} (Apos : 0 < A) (σpos : 0 < σ) (n_l
     by_cases ht1 : |t| = 1
     · simp [ht1]
     apply (inv_mul_le_iff₀ ?_).mpr
-    · convert Real.log_le_log n_gt_0' n_le_t using 1; rw [mul_one]
+    · convert! Real.log_le_log n_gt_0' n_le_t using 1; rw [mul_one]
     · exact Real.log_pos <| lt_of_le_of_ne (le_trans n_ge_1 n_le_t) <| fun t ↦ ht1 (t.symm)
 
 lemma logt_gt_one {t : ℝ} (t_ge : 3 ≤ t) : 1 < Real.log t :=
@@ -1745,7 +1468,7 @@ lemma UpperBnd_aux3 {A C σ t : ℝ} (hA : A ∈ Ioc 0 (1 / 2))
         refine mul_le_mul (by linarith) ?_ (by positivity) (by linarith)
         exact Real.log_le_log (by positivity) N_le_t
     refine le_trans ?_ this
-    convert harmonic_eq_sum_Icc ▸ harmonic_le_one_add_log N
+    convert! harmonic_eq_sum_Icc ▸ harmonic_le_one_add_log N
     · simp only [Rat.cast_sum, Rat.cast_inv, Rat.cast_natCast, Finset.range_eq_Ico]
       rw [riemannZeta0_zero_aux (N + 1) (by linarith)]; congr! 1
   · simp only [Finset.mem_range] at hn
@@ -1781,17 +1504,17 @@ lemma UpperBnd_aux6 {σ t : ℝ} (t_ge : 3 < |t|) (hσ : σ ∈ Ioc (1 / 2) 2)
     rw [div_rpow_eq_rpow_div_neg (by positivity) (by positivity), neg_sub]
     refine le_trans₄ ?_ bnd' ?_
     · exact Real.rpow_le_rpow_of_exponent_le (one_le_div (by positivity) |>.mpr N_le_t) (by simp)
-    · apply (mul_le_mul_iff_right₀ (by norm_num)).mpr; simpa using abs_im_le_norm (1 - (σ + t * I))
+    · apply (mul_le_mul_iff_right₀ (by norm_num)).mpr; simpa using! abs_im_le_norm (1 - (σ + t * I))
   · apply div_le_iff₀ (by norm_num) |>.mpr
     rw [Real.rpow_sub (by linarith), Real.rpow_one, div_mul_eq_mul_div, mul_comm]
     apply div_le_iff₀ (by positivity) |>.mp
-    convert bnd' using 1
+    convert! bnd' using 1
     rw [← Real.rpow_neg (by linarith), div_rpow_neg_eq_rpow_div (by positivity) (by positivity)]
   · apply div_le_iff₀ (by linarith [hσ.1]) |>.mpr
     rw [mul_assoc, mul_comm, mul_assoc]
     apply div_le_iff₀' (by positivity) |>.mp
     apply le_trans ?_ (by linarith [hσ.1] : 4 ≤ σ * 8)
-    convert bnd using 1; exact div_rpow_neg_eq_rpow_div (by positivity) (by positivity)
+    convert! bnd using 1; exact div_rpow_neg_eq_rpow_div (by positivity) (by positivity)
 
 lemma ZetaUpperBnd' {A σ t : ℝ} (hA : A ∈ Ioc 0 (1 / 2)) (t_gt : 3 < |t|)
     (hσ : σ ∈ Icc (1 - A / Real.log |t|) 2) :
@@ -1819,10 +1542,10 @@ lemma ZetaUpperBnd' {A σ t : ℝ} (hA : A ∈ Ioc 0 (1 / 2)) (t_gt : 3 < |t|)
     _ ≤ Real.exp A * 2 * Real.log |t| + (3 + 8 * 2) * Real.exp A * Real.log |t| := ?_
     _ = _ := by ring
   · simp only [add_le_add_iff_right, one_div_cpow_eq_cpow_neg]
-    convert UpperBnd_aux3 (C := 2) hA hσ.1 t_gt le_rfl using 1
+    convert! UpperBnd_aux3 (C := 2) hA hσ.1 t_gt le_rfl using 1
   · simp only [add_le_add_iff_left]; exact ZetaBnd_aux1 N (by linarith) ⟨σPos, hσ.2⟩ (by linarith)
   · simp only [norm_div, RCLike.norm_ofNat, s]
-    congr <;> (convert norm_natCast_cpow_of_pos Npos _; simp)
+    congr <;> (convert! norm_natCast_cpow_of_pos Npos _; simp)
   · have ⟨h₁, h₂, h₃⟩ := UpperBnd_aux6 t_gt ⟨σ_gt, hσ.2⟩ neOne Npos N_le_t
     refine add_le_add_le_add_le_add le_rfl h₁ h₂ ?_
     rw [mul_div_assoc]
@@ -1834,41 +1557,6 @@ lemma ZetaUpperBnd' {A σ t : ℝ} (hA : A ∈ Ioc 0 (1 / 2)) (t_gt : 3 < |t|)
   · simp only [add_le_add_iff_left]
     apply mul_le_mul_iff_right₀ (by norm_num [Real.exp_pos]) |>.mpr <| logt_gt.le
 
-@[blueprint
-  (title := "ZetaUpperBnd")
-  (statement := /--
-  For any $s = \sigma + tI \in \C$, $1/2 \le \sigma\le 2, 3 < |t|$
-  and any $0 < A < 1$ sufficiently small, and $1-A/\log |t| \le \sigma$, we have
-  $$
-  |\zeta(s)| \ll \log t.
-  $$
-  -/)
-  (proof := /--
-  First replace $\zeta(s)$ by $\zeta_0(N,s)$ for $N = \lfloor |t| \rfloor$.
-  We estimate:
-  $$
-  |\zeta_0(N,s)| \ll
-  \sum_{1\le n \le |t|} |n^{-s}|
-  +
-  \frac{- |t|^{1-\sigma}}{|1-s|} + \frac{-|t|^{-\sigma}}{2} +
-  |t| \cdot |t| ^ {-σ} / σ
-  $$
-  $$
-  \ll
-  e^A \sum_{1\le n < |t|} n^{-1}
-  +|t|^{1-\sigma}
-  $$
-  ,
-  where we used Lemma \ref{ZetaBnd_aux2} and Lemma \ref{ZetaBnd_aux1}.
-  The first term is $\ll \log |t|$.
-  For the second term, estimate
-  $$
-  |t|^{1-\sigma}
-  \le |t|^{1-(1-A/\log |t|)}
-  = |t|^{A/\log |t|} \ll 1.
-  $$
-  -/)
-  (latexEnv := "lemma")]
 lemma ZetaUpperBnd :
     ∃ (A : ℝ) (_ : A ∈ Ioc 0 (1 / 2)) (C : ℝ) (_ : 0 < C), ∀ (σ : ℝ) (t : ℝ) (_ : 3 < |t|)
     (_ : σ ∈ Icc (1 - A / Real.log |t|) 2), ‖ζ (σ + t * I)‖ ≤ C * Real.log |t| := by
@@ -1879,7 +1567,7 @@ lemma ZetaUpperBnd :
   obtain ⟨Npos, _, _, _, σPos, neOne⟩ := UpperBnd_aux ⟨by norm_num, by norm_num⟩ t_gt σ_ge
   rw [← Zeta0EqZeta Npos (by simp [σPos]) neOne]
   apply le_trans (by apply norm_add₄_le) ?_
-  convert ZetaUpperBnd' ⟨by norm_num, le_rfl⟩ t_gt ⟨σ_ge, σ_le⟩ using 1; simp
+  convert! ZetaUpperBnd' ⟨by norm_num, le_rfl⟩ t_gt ⟨σ_ge, σ_le⟩ using 1; simp
 
 lemma norm_complex_log_ofNat (n : ℕ) : ‖(n : ℂ).log‖ = (n : ℝ).log := by
   have := Complex.ofReal_log (x := (n : ℝ)) (Nat.cast_nonneg n)
@@ -1932,7 +1620,7 @@ lemma DerivUpperBnd_aux1 {A C σ t : ℝ} (hA : A ∈ Ioc 0 (1 / 2))
     · exact Real.log_le_log (by exact_mod_cast Nat.add_one_pos _) (fact0 hn)
   have fact3 (n : ℕ) (hn : n ≤ N) :
     ‖-1 / (n : ℂ) ^ (σ + t * I) * (Real.log n)‖ ≤ (n : ℝ)⁻¹ * Real.exp A * (Real.log |t|) := by
-    convert mul_le_mul (fact1 hn) (fact2 hn) (Real.log_natCast_nonneg n) (by positivity)
+    convert! mul_le_mul (fact1 hn) (fact2 hn) (Real.log_natCast_nonneg n) (by positivity)
     simp only [norm_mul, norm_div, norm_neg, norm_one, one_div, natCast_log, ← norm_inv, cpow_neg]
     congr; exact norm_complex_log_ofNat n
   have := norm_sum_le_of_le (Finset.range (N + 1))
@@ -1967,7 +1655,7 @@ lemma DerivUpperBnd_aux2 {A σ t : ℝ} (t_gt : 3 < |t|) (hσ : σ ∈ Icc (1 - 
   · rw [inv_eq_one_div, div_le_iff₀ <| norm_pos_iff.mpr <| sub_ne_zero_of_ne neOne.symm,
         mul_comm, ← mul_div_assoc, mul_one, le_div_iff₀ (by norm_num), one_mul]
     apply le_trans t_gt.le ?_
-    rw [← abs_neg]; convert abs_im_le_norm (1 - (σ + t * I)); simp
+    rw [← abs_neg]; convert! abs_im_le_norm (1 - (σ + t * I)); simp
   · exact mul_nonneg (Real.exp_nonneg _) (by norm_num)
 
 theorem DerivUpperBnd_aux3 {A σ t : ℝ} (t_gt : 3 < |t|) (hσ : σ ∈ Icc (1 - A / |t|.log) 2) :
@@ -1979,7 +1667,7 @@ theorem DerivUpperBnd_aux3 {A σ t : ℝ} (t_gt : 3 < |t|) (hσ : σ ∈ Icc (1 
   rw [norm_div, norm_mul, mul_div_assoc, mul_comm]
   apply mul_le_mul ?_ ?_ (by positivity) (by positivity)
   · have h := UpperBnd_aux6 t_gt ⟨σ_gt, hσ.2⟩ neOne Npos N_le_t |>.1
-    convert le_trans h ?_ using 1
+    convert! le_trans h ?_ using 1
     · simp [s, norm_natCast_cpow_of_pos Npos _, N]
     · gcongr; exact UpperBnd_aux2 t_gt hσ.1
   · rw [natCast_log, norm_complex_log_ofNat]
@@ -1994,7 +1682,7 @@ theorem DerivUpperBnd_aux4 {A σ t : ℝ} (t_gt : 3 < |t|) (hσ : σ ∈ Icc (1 
   rw [norm_div, norm_mul, mul_div_assoc, mul_comm, RCLike.norm_ofNat]
   apply mul_le_mul ?_ ?_ (by positivity) (by positivity)
   · have h := UpperBnd_aux6 t_gt ⟨σ_gt, hσ.2⟩ neOne Npos N_le_t |>.2.1
-    convert le_trans h (UpperBnd_aux2 t_gt hσ.1) using 1
+    convert! le_trans h (UpperBnd_aux2 t_gt hσ.1) using 1
     simp [s, norm_natCast_cpow_of_pos Npos _, N]
   · rw [natCast_log, norm_complex_log_ofNat]
     exact Real.log_le_log (by positivity) N_le_t
@@ -2018,12 +1706,12 @@ theorem DerivUpperBnd_aux5 {A σ t : ℝ} (t_gt : 3 < |t|) (hσ : σ ∈ Icc (1 
   · simp only [s, norm_div, norm_one]
     apply one_div_le_one_div (norm_pos_iff.mpr neZero) (by norm_num) |>.mpr
     apply le_trans t_gt.le ?_
-    convert abs_im_le_norm (σ + t * I); simp
+    convert! abs_im_le_norm (σ + t * I); simp
   · have hσ : σ ∈ Ioc 0 2 := ⟨(by linarith), hσ.2⟩
     simp only [s]
     have := ZetaBnd_aux1 N (by omega) hσ (by linarith)
     simp only [div_cpow_eq_cpow_neg] at this
-    convert this using 1; congr; funext x; ring_nf
+    convert! this using 1; congr; funext x; ring_nf
 
 theorem DerivUpperBnd_aux6 {A σ t : ℝ} (t_gt : 3 < |t|) (hσ : σ ∈ Icc (1 - A / |t|.log) 2) :
     let N := ⌊|t|⌋₊;
@@ -2036,7 +1724,7 @@ theorem DerivUpperBnd_aux6 {A σ t : ℝ} (t_gt : 3 < |t|) (hσ : σ ∈ Icc (1 
   apply le_trans (mul_le_mul_iff_right₀ (a := |t|) (by positivity) |>.mpr h) ?_
   rw [← mul_assoc, mul_comm _ 8, mul_assoc]
   gcongr
-  convert UpperBnd_aux2 t_gt hσ.1 using 1
+  convert! UpperBnd_aux2 t_gt hσ.1 using 1
   rw [mul_comm, ← Real.rpow_add_one (by positivity)]; ring_nf
 
 lemma DerivUpperBnd_aux7_1 {x σ t : ℝ} (hx : 1 ≤ x) :
@@ -2065,7 +1753,7 @@ lemma DerivUpperBnd_aux7_3 {x σ : ℝ} (xpos : 0 < x) (σnz : σ ≠ 0) :
   have cancel := Real.rpow_add xpos (-σ) (-1)
   have : -σ + -1 = -σ - 1 := by rfl
   rw [← Real.rpow_neg_one x, mul_assoc (1 / σ) (x ^ (-σ)), ← cancel, this] at h4
-  convert h2.add h4 |>.neg using 1
+  convert! h2.add h4 |>.neg using 1
   field_simp; ring
 
 lemma DerivUpperBnd_aux7_3' {a σ : ℝ} (apos : 0 < a) (σnz : σ ≠ 0) :
@@ -2094,10 +1782,9 @@ lemma DerivUpperBnd_aux7_tendsto {σ : ℝ} (σpos : 0 < σ) :
     apply div_rpow_eq_rpow_neg _ _ _ hx
   have h4 := h3.const_mul (1 / σ)
   have h5 := (h2.add h4).neg
-  convert h5 using 1
+  convert! h5 using 1
   · ext; ring
   simp
-
 
 open MeasureTheory in
 lemma DerivUpperBnd_aux7_4 {a σ : ℝ} (σpos : 0 < σ) (ha : 1 ≤ a) :
@@ -2123,43 +1810,13 @@ open MeasureTheory in
 lemma DerivUpperBnd_aux7_integral_eq {a σ : ℝ} (ha : 1 ≤ a) (σpos : 0 < σ) :
     ∫ (x : ℝ) in Ioi a, x ^ (-σ - 1) * Real.log x =
       1 / σ^2 * a ^ (-σ) + 1 / σ * a ^ (-σ) * Real.log a := by
-  convert integral_Ioi_of_hasDerivAt_of_nonneg'
+  convert! integral_Ioi_of_hasDerivAt_of_nonneg'
     (DerivUpperBnd_aux7_3' (by linarith) (by linarith))
     (DerivUpperBnd_aux7_nonneg ha) (DerivUpperBnd_aux7_tendsto σpos) using 1
   ring
 
 open MeasureTheory in
-@[blueprint
-  (title := "DerivUpperBnd-aux7")
-  (statement := /--
-  For any $s = \sigma + tI \in \C$, $1/2 \le \sigma\le 2, 3 < |t|$, and any $0 < A < 1$
-  sufficiently small, and $1-A/\log |t| \le \sigma$, we have
-  $$
-  \left\|s \cdot \int_{N}^{\infty}
-    \left(\left\lfloor x \right\rfloor + \frac{1}{2} - x\right) \cdot x^{-s-1} \cdot (-\log x)
-  \right\|
-  \le 2 \cdot |t| \cdot N^{-\sigma} / \sigma \cdot \log |t|.
-  $$
-  -/)
-  (proof := /--
-  Estimate $|s|= |\sigma + tI|$ by $|s|\le 2 +|t| \le 2|t|$ (since $|t|>3$).
-  Estimating $|\left\lfloor x \right\rfloor+1/2-x|$ by $1$,
-  and using $|x^{-s-1}| = x^{-\sigma-1}$, we have
-  $$
-  \left\| s \cdot \int_{N}^{\infty}
-    \left(\left\lfloor x \right\rfloor + \frac{1}{2} - x\right) \cdot x^{-s-1} \cdot (-\log x)
-  \right\|
-  \le 2 \cdot |t|
-  \int_{N}^{\infty} x^{-\sigma} \cdot (\log x).
-  $$
-  For the last integral, integrate by parts, getting:
-  $$
-  \int_{N}^{\infty} x^{-\sigma-1} \cdot (\log x) =
-  \frac{1}{\sigma}N^{-\sigma} \cdot \log N + \frac1{\sigma^2} \cdot N^{-\sigma}.
-  $$
-  Now use $\log N \le \log |t|$ to get the result.
-  -/)
-  (latexEnv := "lemma")]
+
 theorem DerivUpperBnd_aux7 {A σ t : ℝ} (t_gt : 3 < |t|) (hσ : σ ∈ Icc (1 - A / |t|.log) 2) :
     let N := ⌊|t|⌋₊;
     let s := ↑σ + ↑t * I;
@@ -2205,9 +1862,8 @@ theorem DerivUpperBnd_aux7 {A σ t : ℝ} (t_gt : 3 < |t|) (hσ : σ ∈ Icc (1 
           apply le_trans _ this
           exact (one_div_le σpos (by norm_num)).mpr σ_gt.le
         _ = _ := by ring
-      convert add_le_add h1 h2 using 1
+      convert! add_le_add h1 h2 using 1
       ring
-
 
 lemma ZetaDerivUpperBnd' {A σ t : ℝ} (hA : A ∈ Ioc 0 (1 / 2)) (t_gt : 3 < |t|)
     (hσ : σ ∈ Icc (1 - A / Real.log |t|) 2) :
@@ -2286,7 +1942,7 @@ lemma ZetaDerivUpperBnd' {A σ t : ℝ} (hA : A ∈ Ioc 0 (1 / 2)) (t_gt : 3 < |
       Real.exp A * (Real.log |t|) +
       1 / 3 * (2 * (8 * Real.exp A)) +
       (6 * (8 * Real.exp A)) * (Real.log |t|) := by
-        gcongr; convert mul_le_mul_of_nonneg_left (DerivUpperBnd_aux6 t_gt hσ Npos N_le_t neOne σ_gt) (by norm_num : (0 : ℝ) ≤ 3) using 1 <;> ring
+        gcongr; convert! mul_le_mul_of_nonneg_left (DerivUpperBnd_aux6 t_gt hσ Npos N_le_t neOne σ_gt) (by norm_num : (0 : ℝ) ≤ 3) using 1 <;> ring
     _ ≤ _ := by
       simp only [C]
       ring_nf
@@ -2299,29 +1955,6 @@ lemma ZetaDerivUpperBnd' {A σ t : ℝ} (hA : A ∈ Ioc 0 (1 / 2)) (t_gt : 3 < |
         gcongr
       nlinarith
 
-@[blueprint
-  (title := "ZetaDerivUpperBnd")
-  (statement := /--
-  For any $s = \sigma + tI \in \C$, $1/2 \le \sigma\le 2, 3 < |t|$,
-  there is an $A>0$ so that for $1-A/\log t \le \sigma$, we have
-  $$
-  |\zeta'(s)| \ll \log^2 t.
-  $$
-  -/)
-  (proof := /--
-  First replace $\zeta(s)$ by $\zeta_0(N,s)$ for $N = \lfloor |t| \rfloor$.
-  Differentiating term by term, we get:
-  $$
-  \zeta'(s) = -\sum_{1\le n < N} n^{-s} \log n
-  + \frac{N^{1 - s}}{(1 - s)^2} + \frac{N^{1 - s} \log N} {1 - s}
-  + \frac{N^{-s}\log N}{2} +
-  \int_N^\infty \frac{\lfloor x\rfloor + 1/2 - x}{x^{s+1}} \, dx
-  -s \int_N^\infty \log x \frac{\lfloor x\rfloor + 1/2 - x}{x^{s+1}} \, dx
-  .
-  $$
-  Estimate as before, with an extra factor of $\log |t|$.
-  -/)
-  (latexEnv := "lemma")]
 lemma ZetaDerivUpperBnd :
     ∃ (A : ℝ) (_ : A ∈ Ioc 0 (1 / 2)) (C : ℝ) (_ : 0 < C), ∀ (σ : ℝ) (t : ℝ) (_ : 3 < |t|)
     (_ : σ ∈ Icc (1 - A / Real.log |t|) 2),
@@ -2344,7 +1977,7 @@ lemma ZetaDerivUpperBnd :
   set ff := (σ + t * I) * ∫ x in Ioi (N : ℝ), (⌊x⌋ + 1 / 2 - x) * (x : ℂ) ^ (-(σ + t * I) - 1) * -(Real.log x)
   rw [(by ring : aa + (bb + cc) + dd + ee + ff = aa + bb + cc + dd + ee + ff)]
   apply le_trans (by apply norm_add₆_le) ?_
-  convert ZetaDerivUpperBnd' hA t_gt ⟨σ_ge, σ_le⟩
+  convert! ZetaDerivUpperBnd' hA t_gt ⟨σ_ge, σ_le⟩
 
 lemma Tendsto_nhdsWithin_punctured_map_add {f : ℝ → ℝ} (a x : ℝ)
     (f_mono : StrictMono f) (f_iso : Isometry f) :
@@ -2358,16 +1991,16 @@ lemma Tendsto_nhdsWithin_punctured_map_add {f : ℝ → ℝ} (a x : ℝ)
     simp only [mem_nhdsWithin]
     use t
     simp only [subset_inter_iff, inter_subset_left, inter_subset_right, and_self,
-      and_true, t, mem_setOf_eq]
+      and_true, t, mem_ofPred_eq]
     refine ⟨?_, by simp [hu2]⟩
-    simp only [Metric.isOpen_iff, gt_iff_lt, mem_setOf_eq] at hu ⊢
+    simp only [Metric.isOpen_iff, gt_iff_lt, mem_ofPred_eq] at hu ⊢
     intro x hx
     obtain ⟨ε, εpos, hε⟩ := hu (f x + a) hx
-    simp only [Metric.ball, setOf_subset_setOf] at hε ⊢
+    simp only [Metric.ball, ofPred_subset_ofPred] at hε ⊢
     exact ⟨ε, εpos, fun _ hy ↦ hε (by simp [isometry_iff_dist_eq.mp f_iso, hy])⟩
   filter_upwards [this]
   intro b hb
-  simp only [mem_inter_iff, mem_setOf_eq, mem_Ioi, t] at hb
+  simp only [mem_inter_iff, mem_ofPred_eq, mem_Ioi, t] at hb
   refine hu3 ?_
   simp only [mem_inter_iff, mem_Ioi, add_lt_add_iff_right]
   exact ⟨hb.1, f_mono hb.2⟩
@@ -2380,50 +2013,22 @@ lemma riemannZeta_isBigO_near_one_horizontal :
     (fun x : ℝ ↦ ζ (1 + x)) =O[𝓝[>] 0] (fun x ↦ (1 : ℂ) / x) := by
   have : (fun w : ℂ ↦ ζ (1 + w)) =O[𝓝[≠] 0] (1 / ·) := by
     have H : Tendsto (fun w ↦ w * ζ (1 + w)) (𝓝[≠] 0) (𝓝 1) := by
-      convert Tendsto.comp (f := fun w ↦ 1 + w) riemannZeta_residue_one ?_ using 1
+      convert! Tendsto.comp (f := fun w ↦ 1 + w) riemannZeta_residue_one ?_ using 1
       · ext w
         simp only [Function.comp_apply, add_sub_cancel_left]
       · refine tendsto_iff_comap.mpr <| map_le_iff_le_comap.mp <| Eq.le ?_
-        convert Homeomorph.map_punctured_nhds_eq (Homeomorph.addLeft (1 : ℂ)) 0 using 2 <;> simp
+        convert! Homeomorph.map_punctured_nhds_eq (Homeomorph.addLeft (1 : ℂ)) 0 using 2 <;> simp
     exact ((Asymptotics.isBigO_mul_iff_isBigO_div eventually_mem_nhdsWithin).mp <|
       Tendsto.isBigO_one ℂ H).trans <| Asymptotics.isBigO_refl ..
   exact (isBigO_comp_ofReal_nhds_ne this).mono <| nhdsGT_le_nhdsNE 0
 
-
-@[blueprint
-  (title := "ZetaNear1BndFilter")
-  (statement := /--
-  As $\sigma\to1^+$,
-  $$
-  |\zeta(\sigma)| \ll 1/(\sigma-1).
-  $$
-  -/)
-  (proof := /--
-  Zeta has a simple pole at $s=1$. Equivalently, $\zeta(s)(s-1)$ remains bounded near $1$.
-  Lots of ways to prove this.
-  Probably the easiest one: use the expression for $\zeta_0 (N,s)$ with $N=1$ (the term $N^{1-s}/(1-s)$ being the only unbounded one).
-  -/)
-  (latexEnv := "lemma")]
 lemma ZetaNear1BndFilter :
     (fun σ : ℝ ↦ ζ σ) =O[𝓝[>](1 : ℝ)] (fun σ ↦ (1 : ℂ) / (σ - 1)) := by
   have := Tendsto_nhdsWithin_punctured_add (a := -1) (x := 1)
   simp only [add_neg_cancel, ← sub_eq_add_neg] at this
   have := riemannZeta_isBigO_near_one_horizontal.comp_tendsto this
-  convert this using 1 <;> {ext; simp}
+  convert! this using 1 <;> {ext; simp}
 
-@[blueprint
-  (title := "ZetaNear1BndExact")
-  (statement := /--
-  There exists a $c>0$ such that for all $1 < \sigma ≤ 2$,
-  $$
-  |\zeta(\sigma)| ≤ c/(\sigma-1).
-  $$
-  -/)
-  (proof := /--
-  Split into two cases, use Lemma \ref{ZetaNear1BndFilter} for $\sigma$ sufficiently small
-  and continuity on a compact interval otherwise.
-  -/)
-  (latexEnv := "lemma")]
 lemma ZetaNear1BndExact :
     ∃ (c : ℝ) (_ : 0 < c), ∀ (σ : ℝ) (_ : σ ∈ Ioc 1 2), ‖ζ σ‖ ≤ c / (σ - 1) := by
   have := ZetaNear1BndFilter
@@ -2451,13 +2056,13 @@ lemma ZetaNear1BndExact :
     intro σ hσ
     simp only [lt_max_iff, C']
     have := hC σ
-    simp only [mem_setOf_eq, ofReal_inj, exists_eq_right] at this
+    simp only [mem_ofPred_eq, ofReal_inj, exists_eq_right] at this
     exact Or.inl <| lt_of_le_of_lt (this hσ) (by norm_num)
   have Cpos : 0 < C' := by simp [C']
   use max (2 * C') c, (by simp [Cpos])
   intro σ ⟨σ_ge, σ_le⟩
   by_cases hσ : σ ∈ U ∩ V
-  · simp only [← h, mem_setOf_eq] at hσ
+  · simp only [← h, mem_ofPred_eq] at hσ
     apply le_trans hσ ?_
     norm_cast
     have : 0 ≤ 1 / (σ - 1) := by apply one_div_nonneg.mpr; linarith
@@ -2478,9 +2083,8 @@ lemma norm_zeta_product_ge_one {x : ℝ} (hx : 0 < x) (y : ℝ) :
   have h₁ : 1 < (1 + x + I * y).re := by simp [hx]
   have h₂ : 1 < (1 + x + 2 * I * y).re := by simp [hx]
   simpa only [one_pow, norm_mul, norm_pow, DirichletCharacter.LSeries_modOne_eq,
-    LSeries_one_eq_riemannZeta, h₀, h₁, h₂] using
+    LSeries_one_eq_riemannZeta, h₀, h₁, h₂] using!
     DirichletCharacter.norm_LSeries_product_ge_one (1 : DirichletCharacter ℂ 1) hx y
-
 
 theorem ZetaLowerBound1_aux1 {σ t : ℝ} (this : 1 ≤ ‖ζ σ‖ ^ (3 : ℝ) * ‖ζ (σ + I * t)‖ ^ (4 : ℝ) * ‖ζ (σ + 2 * I * t)‖) :
   ‖ζ σ‖ ^ ((3 : ℝ) / 4) * ‖ζ (σ + 2 * t * I)‖ ^ ((1 : ℝ) / 4) * ‖ζ (σ + t * I)‖ ≥ 1 := by
@@ -2529,20 +2133,6 @@ theorem ZetaLowerBound3_aux5
   0 < ‖ζ σ‖ ^ ((3 : ℝ) / 4) * ‖ζ (σ + 2 * t * I)‖ ^ ((1 : ℝ) / 4) :=
   pos_of_mul_pos_left (this.trans_lt' zero_lt_one) (norm_nonneg _)
 
-@[blueprint
-  (title := "ZetaLowerBound3")
-  (statement := /--
-  There exists a $c>0$ such that for all $1 < \sigma <= 2$ and $3 < |t|$,
-  $$
-  c \frac{(\sigma-1)^{3/4}}{(\log |t|)^{1/4}} \le |\zeta(\sigma + tI)|.
-  $$
-  -/)
-  (proof := /--
-  Combine Lemma \ref{ZetaLowerBound2} with upper bounds for
-  $|\zeta(\sigma)|$ (from Lemma \ref{ZetaNear1BndExact}) and
-  $|\zeta(\sigma+2it)|$ (from Lemma \ref{ZetaUpperBnd}).
-  -/)
-  (latexEnv := "lemma")]
 lemma ZetaLowerBound3 :
     ∃ c > 0, ∀ {σ : ℝ} (_ : σ ∈ Ioc 1 2) (t : ℝ) (_ : 3 < |t|),
     c * (σ - 1) ^ ((3 : ℝ) / 4) / (Real.log |t|) ^ ((1 : ℝ) / 4) ≤ ‖ζ (σ + t * I)‖ := by
@@ -2584,7 +2174,7 @@ lemma ZetaLowerBound3 :
     apply mul_le_mul
     · apply Real.rpow_le_rpow (norm_nonneg _) ζ_σ_bound (by norm_num)
     · apply ZetaLowerBound3_aux2
-      convert ζ_2t_bound
+      convert! ζ_2t_bound
       norm_cast
     · apply Real.rpow_nonneg (norm_nonneg _)
     · apply Real.rpow_nonneg (div_nonneg (by linarith) (by linarith))
@@ -2605,7 +2195,6 @@ lemma ZetaLowerBound3 :
     -- This follows from ZetaLowerBound1 - if either factor were zero, we'd get 0 ≥ 1
     apply ZetaLowerBound3_aux5 _ <| ZetaLowerBound1 (t := t) σ_gt
 
-
   use (div_le_div_of_nonneg_left zero_le_one pos_right denom_bound).trans' ?_
   simp_rw [abs_mul, abs_two, neg_div, Real.rpow_neg (sub_pos.2 σ_gt).le] at *
   have hlog : 0 < Real.log |t| := Real.log_pos <| ht.trans' <| by norm_num
@@ -2613,11 +2202,7 @@ lemma ZetaLowerBound3 :
   have hlog2 : 0 < Real.log (2 * |t|) := Real.log_pos <| ht_2.trans' <| by norm_num
   have : 0 < Real.log (2 * |t|) ^ (1 / 4 : ℝ) := Real.rpow_pos_of_pos hlog2 (1 / 4)
   field_simp
-  move_mul [(σ - 1) ^ (3 / 4)]
-  rw [mul_le_mul_iff_left₀]
-  swap
-  · have := sub_pos_of_lt σ_gt
-    positivity
+
   rw [Real.mul_rpow two_pos.le hC.le]
   move_mul [C ^ (1 / 4)]
   rw [mul_le_mul_iff_left₀]
@@ -2631,23 +2216,6 @@ lemma ZetaLowerBound3 :
   gcongr
   exact ht.trans' (by norm_num) |>.le
 
-@[blueprint
-  (title := "ZetaInvBound1")
-  (statement := /--
-  For all $\sigma>1$,
-  $$
-  1/|\zeta(\sigma+it)| \le |\zeta(\sigma)|^{3/4}|\zeta(\sigma+2it)|^{1/4}
-  $$
-  -/)
-  (proof := /--
-  The identity
-  $$
-  1 \le |\zeta(\sigma)|^3 |\zeta(\sigma+it)|^4 |\zeta(\sigma+2it)|
-  $$
-  for $\sigma>1$
-  is already proved by Michael Stoll in the EulerProducts PNT file.
-  -/)
-  (latexEnv := "lemma")]
 lemma ZetaInvBound1 {σ t : ℝ} (σ_gt : 1 < σ) :
     1 / ‖ζ (σ + t * I)‖ ≤ ‖ζ σ‖ ^ ((3 : ℝ) / 4) * ‖ζ (σ + 2 * t * I)‖ ^ ((1 : ℝ) / 4) := by
   apply (div_le_iff₀ ?_).mpr
@@ -2660,15 +2228,15 @@ lemma ZetaInvBound1 {σ t : ℝ} (σ_gt : 1 < σ) :
         rw [← mul_assoc]
         have := norm_zeta_product_ge_one (x := σ - 1) (by linarith) t
         simp_rw [ge_iff_le, norm_mul, norm_pow, ofReal_sub, ofReal_one, add_sub_cancel, ← Real.rpow_natCast] at this
-        convert this using 3 <;> ring_nf
+        convert! this using 3 <;> ring_nf
       any_goals ring_nf
       any_goals apply norm_nonneg
       any_goals apply Real.rpow_nonneg <| norm_nonneg _
       apply mul_nonneg <;> apply Real.rpow_nonneg <| norm_nonneg _
     · refine mul_nonneg (mul_nonneg ?_ ?_) ?_ <;> simp [Real.rpow_nonneg]
   · have s_ne_one : σ + t * I ≠ 1 := by
-      contrapose! σ_gt; apply le_of_eq; apply And.left; simpa [Complex.ext_iff] using σ_gt
-    simpa using riemannZeta_ne_zero_of_one_le_re (by simp [σ_gt.le])
+      contrapose! σ_gt; apply le_of_eq; apply And.left; simpa [Complex.ext_iff] using! σ_gt
+    simpa using! riemannZeta_ne_zero_of_one_le_re (by simp [σ_gt.le])
 
 lemma Ioi_union_Iio_mem_cocompact {a : ℝ} (ha : 0 ≤ a) : Ioi (a : ℝ) ∪ Iio (-a : ℝ) ∈ cocompact ℝ := by
   simp only [Filter.mem_cocompact]
@@ -2679,23 +2247,9 @@ lemma Ioi_union_Iio_mem_cocompact {a : ℝ} (ha : 0 ≤ a) : Ioi (a : ℝ) ∪ I
     linarith
 
 lemma lt_abs_mem_cocompact {a : ℝ} (ha : 0 ≤ a) : {t | a < |t|} ∈ cocompact ℝ := by
-  convert Ioi_union_Iio_mem_cocompact ha using 1; ext t
-  simp only [mem_setOf_eq, mem_union, mem_Ioi, mem_Iio, lt_abs, lt_neg]
+  convert! Ioi_union_Iio_mem_cocompact ha using 1; ext t
+  simp only [mem_ofPred_eq, mem_union, mem_Ioi, mem_Iio, lt_abs, lt_neg]
 
-@[blueprint
-  (title := "ZetaInvBound2")
-  (statement := /--
-  For $\sigma>1$ (and $\sigma \le 2$),
-  $$
-  1/|\zeta(\sigma+it)| \ll (\sigma-1)^{-3/4}(\log |t|)^{1/4},
-  $$
-  as $|t|\to\infty$.
-  -/)
-  (proof := /--
-  Combine Lemma \ref{ZetaInvBound1} with the bounds in Lemmata \ref{ZetaNear1BndExact} and
-  \ref{ZetaUpperBnd}.
-  -/)
-  (latexEnv := "lemma")]
 lemma ZetaInvBound2 :
     ∃ C > 0, ∀ {σ : ℝ} (_ : σ ∈ Ioc 1 2) (t : ℝ) (_ : 3 < |t|),
     1 / ‖ζ (σ + t * I)‖ ≤ C * (σ - 1) ^ (-(3 : ℝ) / 4) * (Real.log |t|) ^ ((1 : ℝ) / 4) := by
@@ -2718,7 +2272,7 @@ lemma ZetaInvBound2 :
     _ = ‖((σ - 1)) ^ (-3 / 4 : ℝ) * c ^ (3 / 4 : ℝ) * ((2 * C) ^ (1 / 4 : ℝ) * Real.log |t| ^ (1 / 4 : ℝ))‖ := ?_
     _ = _ := ?_
   · simp only [norm_mul]
-    convert ZetaInvBound1 σ_gt using 2
+    convert! ZetaInvBound1 σ_gt using 2
     <;> exact abs_eq_self.mpr <| Real.rpow_nonneg (norm_nonneg _) _
   · have bnd1: ‖ζ σ‖ ^ (3 / 4 : ℝ) ≤ ((σ - 1) / c) ^ (-(3 : ℝ) / 4) := by
       have : ((σ - 1) / c) ^ (-(3 : ℝ) / 4) = (((σ - 1) / c) ^ (-1 : ℝ)) ^ (3 / 4 : ℝ) := by
@@ -2727,17 +2281,17 @@ lemma ZetaInvBound2 :
         · exact div_nonneg (by linarith) hc.le
       rw [this]
       apply Real.rpow_le_rpow (by simp [norm_nonneg]) ?_ (by norm_num)
-      convert h_inv σ ⟨σ_gt, σ_le⟩ using 1; simp [Real.rpow_neg_one, inv_div]
+      convert! h_inv σ ⟨σ_gt, σ_le⟩ using 1; simp [Real.rpow_neg_one, inv_div]
     simp only [norm_mul]
     apply (mul_le_mul_iff_left₀ ?_).mpr
-    · convert bnd1 using 1
+    · convert! bnd1 using 1
       · exact abs_eq_self.mpr <| Real.rpow_nonneg (norm_nonneg _) _
       · exact abs_eq_self.mpr <| Real.rpow_nonneg (div_nonneg (by linarith) hc.le) _
     · apply lt_iff_le_and_ne.mpr ⟨(by simp), ?_⟩
       have : ζ (↑σ + 2 * ↑t * I) ≠ 0 := by
         apply riemannZeta_ne_zero_of_one_le_re (by simp [σ_gt.le])
-      symm; exact fun h2 ↦ this (by simpa using h2)
-  · replace h := h σ (2 * t) (by simpa using ht') ⟨?_, σ_le⟩
+      symm; exact fun h2 ↦ this (by simpa using! h2)
+  · replace h := h σ (2 * t) (by simpa using! ht') ⟨?_, σ_le⟩
     · have : 0 ≤ Real.log |2 * t| := Real.log_nonneg (by linarith)
       conv => rhs; rw [mul_assoc, ← Real.mul_rpow hC.le this]
       rw [norm_mul, norm_mul]
@@ -2745,7 +2299,7 @@ lemma ZetaInvBound2 :
       conv => lhs; rhs; rw [Real.norm_rpow_of_nonneg <| norm_nonneg _]
       apply (mul_le_mul_iff_right₀ ?_).mpr
       · apply Real.rpow_le_rpow (norm_nonneg _) ?_ (by norm_num)
-        convert h using 1
+        convert! h using 1
         · simp
         · rw [Real.norm_eq_abs, abs_eq_self.mpr <| mul_nonneg hC.le this]
       · simpa only [Real.norm_eq_abs, abs_pos]
@@ -2789,23 +2343,13 @@ lemma deriv_fun_re {t : ℝ} {f : ℂ → ℂ} (diff : ∀ (σ : ℝ), Different
   · apply DifferentiableAt.add_const _ <| differentiableAt_ofReal σ
 
 set_option backward.isDefEq.respectTransparency false in
-@[blueprint
-  (title := "Zeta-eq-int-derivZeta")
-  (statement := /--
-  For any $t\ne0$ (so we don't pass through the pole), and $\sigma_1 < \sigma_2$,
-  $$
-  \int_{\sigma_1}^{\sigma_2}\zeta'(\sigma + it) dt =
-  \zeta(\sigma_2+it) - \zeta(\sigma_1+it).
-  $$
-  -/)
-  (proof := /-- This is the fundamental theorem of calculus. -/)
-  (latexEnv := "lemma")]
+
 lemma Zeta_eq_int_derivZeta {σ₁ σ₂ t : ℝ} (t_ne_zero : t ≠ 0) :
     (∫ σ in σ₁..σ₂, ζ' (σ + t * I)) = ζ (σ₂ + t * I) - ζ (σ₁ + t * I) := by
   have diff : ∀ (σ : ℝ), DifferentiableAt ℂ ζ (σ + t * I) := by
     intro σ
     refine differentiableAt_riemannZeta ?_
-    contrapose! t_ne_zero; apply And.right; simpa [Complex.ext_iff] using t_ne_zero
+    contrapose! t_ne_zero; apply And.right; simpa [Complex.ext_iff] using! t_ne_zero
   apply intervalIntegral.integral_deriv_eq_sub'
   · exact deriv_fun_re diff
   · intro s _
@@ -2825,21 +2369,6 @@ lemma Zeta_eq_int_derivZeta {σ₁ σ₂ t : ℝ} (t_ne_zero : t ≠ 0) :
       exact differentiableAt_deriv_riemannZeta hx
     · exact continuous_ofReal.continuousOn.add continuousOn_const
 
-@[blueprint
-  (title := "Zeta-diff-Bnd")
-  (statement := /--
-  For any $A>0$ sufficiently small, there is a constant $C>0$ so that
-  whenever $1- A / \log t \le \sigma_1 < \sigma_2\le 2$ and $3 < |t|$, we have that:
-  $$
-  |\zeta (\sigma_2 + it) - \zeta (\sigma_1 + it)|
-  \le C (\log |t|)^2 (\sigma_2 - \sigma_1).
-  $$
-  -/)
-  (proof := /--
-  Use Lemma \ref{Zeta_eq_int_derivZeta} and
-  estimate trivially using Lemma \ref{ZetaDerivUpperBnd}.
-  -/)
-  (latexEnv := "lemma")]
 lemma Zeta_diff_Bnd :
     ∃ (A : ℝ) (_ : A ∈ Ioc 0 (1 / 2)) (C : ℝ) (_ : 0 < C), ∀ (σ₁ σ₂ : ℝ) (t : ℝ) (_ : 3 < |t|)
     (_ : 1 - A / Real.log |t| ≤ σ₁) (_ : σ₂ ≤ 2) (_ : σ₁ < σ₂),
@@ -2849,7 +2378,7 @@ lemma Zeta_diff_Bnd :
   intro σ₁ σ₂ t t_gt σ₁_ge σ₂_le σ₁_lt_σ₂
   have t_ne_zero : t ≠ 0 := by contrapose! t_gt; simp only [t_gt, abs_zero, Nat.ofNat_nonneg]
   rw [← Zeta_eq_int_derivZeta t_ne_zero]
-  convert intervalIntegral.norm_integral_le_of_norm_le_const ?_ using 1
+  convert! intervalIntegral.norm_integral_le_of_norm_le_const ?_ using 1
   · congr; rw [_root_.abs_of_nonneg (by linarith)]
   · intro σ hσ; rw [uIoc_of_le σ₁_lt_σ₂.le, mem_Ioc] at hσ
     exact hC σ t t_gt ⟨le_trans σ₁_ge hσ.1.le, le_trans hσ.2 σ₂_le⟩
@@ -2879,37 +2408,6 @@ lemma ZetaInvBnd_aux2 {A C₁ C₂ : ℝ} (Apos : 0 < A) (C₁pos : 0 < C₁) (C
   apply half_lt_self
   positivity
 
-
-@[blueprint
-  (title := "ZetaInvBnd")
-  (statement := /--
-  For any $A>0$ sufficiently small, there is a constant $C>0$ so that
-  whenever $1- A / \log^9 |t| \le \sigma < 1+A/\log^9 |t|$ and $3 < |t|$, we have that:
-  $$
-  1/|\zeta(\sigma+it)| \le C \log^7 |t|.
-  $$
-  -/)
-  (proof := /--
-  Let $\sigma$ be given in the prescribed range, and set $\sigma' := 1+ A / \log^9 |t|$.
-  Then
-  $$
-  |\zeta(\sigma+it)| \ge
-  |\zeta(\sigma'+it)| - |\zeta(\sigma+it) - \zeta(\sigma'+it)|
-  \ge
-  C (\sigma'-1)^{3/4}\log |t|^{-1/4} - C \log^2 |t| (\sigma'-\sigma)
-  $$
-  $$
-  \ge
-  C A^{3/4} \log |t|^{-7} - C \log^2 |t| (2 A / \log^9 |t|),
-  $$
-  where we used Lemma \ref{ZetaInvBound2}  and Lemma \ref{Zeta_diff_Bnd}.
-  Now by making $A$ sufficiently small (in particular, something like $A = 1/16$ should work), we can guarantee that
-  $$
-  |\zeta(\sigma+it)| \ge \frac C 2 (\log |t|)^{-7},
-  $$
-  as desired.
-  -/)
-  (latexEnv := "lemma")]
 lemma ZetaInvBnd :
     ∃ (A : ℝ) (_ : A ∈ Ioc 0 (1 / 2)) (C : ℝ) (_ : 0 < C), ∀ (σ : ℝ) (t : ℝ) (_ : 3 < |t|)
     (_ : σ ∈ Ico (1 - A / (Real.log |t|) ^ 9) (1 + A / (Real.log |t|) ^ 9)),
@@ -2954,12 +2452,12 @@ lemma ZetaInvBnd :
     _ = (C₁ * A ^ ((3 : ℝ)/ 4) - C₂ * 2 * A) * Real.log |t| ^ (-7 : ℝ) := by ring
     _ ≥ _ := ?_
   · apply ge_iff_le.mpr
-    convert norm_sub_norm_le (a := ζ s') (b := ζ s' - ζ s) using 1
+    convert! norm_sub_norm_le (a := ζ s') (b := ζ s' - ζ s) using 1
     · rw [(by simp : ζ s' - ζ s = -(ζ s - ζ s'))]; simp only [norm_neg]
     · simp
   · apply sub_le_sub
     · have := one_div_le ?_ (by positivity) |>.mp <| hC₁ ⟨σ'_gt, σ'_le⟩ t t_gt
-      · convert this using 1
+      · convert! this using 1
         rw [one_div, mul_inv_rev, mul_comm, mul_inv_rev, mul_comm _ C'⁻¹]
         simp only [one_div C', C₁]
         congr <;> (rw [← Real.rpow_neg (by linarith), neg_div]); rw [neg_neg]
@@ -2974,7 +2472,7 @@ lemma ZetaInvBnd :
     apply mul_le_mul (by exact_mod_cast le_rfl) ?_ (by linarith [hσ.2]) (by positivity)
     suffices h : σ' + (1 - A / Real.log |t| ^ 9) ≤ (1 + A / Real.log |t| ^ 9) + σ by
       simp only [tsub_le_iff_right]
-      convert le_sub_right_of_add_le h using 1; ring_nf; norm_cast; simp
+      convert! le_sub_right_of_add_le h using 1; ring_nf; norm_cast; simp
     exact add_le_add (by linarith) (by linarith [hσ.1])
   · simp_rw [tsub_le_iff_right, div_eq_mul_inv _ (Real.log |t| ^ (9 : ℝ))]
     rw [← Real.rpow_neg (by positivity), Real.mul_rpow (by positivity) (by positivity)]
@@ -2986,28 +2484,10 @@ lemma ZetaInvBnd :
   · apply div_le_iff₀ (by positivity) |>.mpr
     conv => rw [mul_assoc]; rhs; rhs; rw [mul_comm C, ← mul_assoc, ← Real.rpow_add (by positivity)]
     have := inv_inv C ▸ mul_inv_cancel₀ (a := C⁻¹) (by positivity) |>.symm.le
-    simpa [C] using this
-
-
+    simpa [C] using! this
 
 -- **Another AlphaProof collaboration (thanks to Thomas Hubert!)**
 
-blueprint_comment /--
-Annoyingly, it is not immediate from this that $\zeta$ doesn't vanish there! That's because
-$1/0 = 0$ in Lean. So we give a second proof of the same fact (refactor this later), with a lower
- bound on $\zeta$ instead of upper bound on $1 / \zeta$.
--/
-@[blueprint
-  (title := "ZetaLowerBnd")
-  (statement := /--
-  For any $A>0$ sufficiently small, there is a constant $C>0$ so that
-  whenever $1- A / \log^9 |t| \le \sigma < 1$ and $3 < |t|$, we have that:
-  $$
-  |\zeta(\sigma+it)| \ge C \log^7 |t|.
-  $$
-  -/)
-  (proof := /-- Follow same argument. -/)
-  (latexEnv := "lemma")]
 lemma ZetaLowerBnd :
     ∃ (A : ℝ) (_ : A ∈ Ioc 0 (1 / 2)) (c : ℝ) (_ : 0 < c),
     ∀ (σ : ℝ)
@@ -3061,7 +2541,7 @@ lemma ZetaLowerBnd :
   have right_sub :  -‖ζ (σ + t * I) -  ζ (σ' + t * I)‖ ≥ - C₂ * Real.log |t| ^ 2 * (σ' - σ) := by
     change - C₂ * Real.log |t| ^ 2 * (σ' - σ) ≤ -‖ζ (σ + t * I) -  ζ (σ' + t * I)‖
     have := hC₂ σ σ' t L ?_ ?_ ?_
-    · convert neg_le_neg this using 1
+    · convert! neg_le_neg this using 1
       · ring
       · congr! 1
         have : ζ (↑σ + ↑t * I) - ζ (↑σ' + ↑t * I) =
@@ -3135,19 +2615,6 @@ lemma ZetaLowerBnd :
 
 -- **End collaboration 6/20/25**
 
-blueprint_comment /--
-Now we get a zero free region.
--/
-@[blueprint
-  (title := "ZetaZeroFree")
-  (statement := /--
-  There is an $A>0$ so that for $1-A/\log^9 |t| \le \sigma < 1$ and $3 < |t|$,
-  $$
-  \zeta(\sigma+it) \ne 0.
-  $$
-  -/)
-  (proof := /-- Apply Lemma \ref{ZetaLowerBnd}. -/)
-  (latexEnv := "lemma")]
 lemma ZetaZeroFree :
     ∃ (A : ℝ) (_ : A ∈ Ioc 0 (1 / 2)),
     ∀ (σ : ℝ)
@@ -3174,20 +2641,6 @@ lemma ZetaZeroFree :
 
   linarith
 
-
-@[blueprint
-  (title := "LogDerivZetaBnd")
-  (statement := /--
-  There is an $A>0$ so that for $1-A/\log^9 |t| \le \sigma < 1+A/\log^9 |t|$ and $3 < |t|$,
-  $$
-  |\frac {\zeta'}{\zeta} (\sigma+it)| \ll \log^9 |t|.
-  $$
-  -/)
-  (proof := /--
-  Combine the bound on $|\zeta'|$ from Lemma \ref{ZetaDerivUpperBnd} with the
-  bound on $1/|\zeta|$ from Lemma \ref{ZetaInvBnd}.
-  -/)
-  (latexEnv := "lemma")]
 lemma LogDerivZetaBnd :
     ∃ (A : ℝ) (_ : A ∈ Ioc 0 (1 / 2)) (C : ℝ) (_ : 0 < C), ∀ (σ : ℝ) (t : ℝ) (_ : 3 < |t|)
     (_ : σ ∈ Ico (1 - A / Real.log |t| ^ 9) (1 + A / Real.log |t| ^ 9)), ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤
@@ -3224,10 +2677,7 @@ lemma LogDerivZetaBnd :
     _ ≤ 2 := by linarith
     ⟩
   simp only [norm_div]
-  convert mul_le_mul h h' (by simp) ?_ using 1 <;> (norm_cast; ring_nf); positivity
-
-
-
+  convert! mul_le_mul h h' (by simp) ?_ using 1 <;> (norm_cast; ring_nf); positivity
 
 /-% ** Bad delimiters on purpose **
 Annoying: we have reciprocals of $log |t|$ in the bounds, and we've assumed that $|t|>3$; but we
@@ -3249,10 +2699,6 @@ Then we can bound $1/\log t$ by $C / \log (t + 3)$ for some constant $C>0$.
 \end{proof}
 %-/
 
-@[blueprint
-  (title := "ZetaNoZerosOn1Line")
-  (statement := /-- The zeta function does not vanish on the 1-line. -/)
-  (proof := /-- This fact is already proved in Stoll's work. -/)]
 lemma ZetaNoZerosOn1Line (t : ℝ) : ζ (1 + t * I) ≠ 0 := by
   refine riemannZeta_ne_zero_of_one_le_re ?_
   simp
@@ -3262,34 +2708,10 @@ lemma ZetaNoZerosOn1Line (t : ℝ) : ζ (1 + t * I) ≠ 0 := by
 lemma ZetaCont : ContinuousOn ζ (univ \ {1}) := by
   apply continuousOn_of_forall_continuousAt (fun x hx ↦ ?_)
   apply DifferentiableAt.continuousAt (𝕜 := ℂ)
-  convert differentiableAt_riemannZeta ?_
-  simp only [mem_diff, mem_univ, mem_singleton_iff, true_and] at hx
+  convert! differentiableAt_riemannZeta ?_
+  simp only [Set.mem_sdiff, mem_univ, mem_singleton_iff, true_and] at hx
   exact hx
 
-blueprint_comment /--
-Then, since $\zeta$ doesn't vanish on the 1-line, there is a $\sigma<1$ (depending on $T$), so that
-the box $[\sigma,1] \times_{ℂ} [-T,T]$ is free of zeros of $\zeta$.
--/
-
-@[blueprint
-  (title := "ZetaNoZerosInBox")
-  (statement := /--
-  For any $T>0$, there is a constant $\sigma<1$ so that
-  $$
-  \zeta(\sigma'+it) \ne 0
-  $$
-  for all $|t| \leq T$ and $\sigma' \ge \sigma$.
-  -/)
-  (proof := /--
-  Assume not. Then there is a sequence $|t_n| \le T$ and $\sigma_n \to 1$ so that
-  $\zeta(\sigma_n + it_n) = 0$.
-  By compactness, there is a subsequence $t_{n_k} \to t_0$ along which
-  $\zeta(\sigma_{n_k} + it_{n_k}) = 0$.
-  If $t_0\ne0$, use the continuity of $\zeta$ to get that $\zeta(1 + it_0) = 0$;
-  this is a contradiction.
-  If $t_0=0$, $\zeta$ blows up near $1$, so can't be zero nearby.
-  -/)
-  (latexEnv := "lemma")]
 lemma ZetaNoZerosInBox (T : ℝ) :
     ∃ (σ : ℝ) (_ : σ < 1), ∀ (t : ℝ) (_ : |t| ≤ T)
     (σ' : ℝ) (_ : σ' ≥ σ), ζ (σ' + t * I) ≠ 0 := by
@@ -3329,7 +2751,7 @@ lemma ZetaNoZerosInBox (T : ℝ) :
     σTo1.comp subseqTendsto
 
   have (n : ℕ) : ζ (σ' (subseq n) + I * (t (subseq n))) = 0 := by
-    convert hζ (subseq n) using 3
+    convert! hζ (subseq n) using 3
     ring
 
   have ToOneT0 : Filter.Tendsto (fun n ↦ (σ' (subseq n) : ℂ) + Complex.I * (t (subseq n))) Filter.atTop
@@ -3396,7 +2818,6 @@ lemma ZetaNoZerosInBox (T : ℝ) :
 
     exact riemannZeta_ne_zero_of_one_le_re (s := 1 + I * t₀) (by simp) zetaIsZero
 
-
 -- **End collaboration**
 
 lemma LogDerivZetaHoloOn {S : Set ℂ} (s_ne_one : 1 ∉ S)
@@ -3408,24 +2829,6 @@ lemma LogDerivZetaHoloOn {S : Set ℂ} (s_ne_one : 1 ∉ S)
   · apply differentiableAt_riemannZeta
     exact ne_of_mem_of_not_mem hs s_ne_one
 
-blueprint_comment /--
-We now prove that there's an absolute constant $\sigma_0$ so that $\zeta'/\zeta$ is holomorphic on
-a rectangle $[\sigma_2,2] \times_{ℂ} [-3,3] \setminus \{1\}$.
--/
-@[blueprint
-  (title := "LogDerivZetaHolcSmallT")
-  (statement := /--
-  There is a $\sigma_2 < 1$ so that the function
-  $$
-  \frac {\zeta'}{\zeta}(s)
-  $$
-  is holomorphic on $\{ \sigma_2 \le \Re s \le 2, |\Im s| \le 3 \} \setminus \{1\}$.
-  -/)
-  (proof := /--
-  The derivative of $\zeta$ is holomorphic away from $s=1$; the denominator $\zeta(s)$ is nonzero
-  in this range by Lemma \ref{ZetaNoZerosInBox}.
-  -/)
-  (latexEnv := "lemma")]
 theorem LogDerivZetaHolcSmallT :
     ∃ (σ₂ : ℝ) (_ : σ₂ < 1), HolomorphicOn (fun (s : ℂ) ↦ ζ' s / (ζ s))
       (( [[ σ₂, 2 ]] ×ℂ [[ -3, 3 ]]) \ {1}) := by
@@ -3434,7 +2837,7 @@ theorem LogDerivZetaHolcSmallT :
   let U := ([[σ₂, 2]] ×ℂ [[-3, 3]]) \ {1}
   have s_in_U_im_le3 : ∀ s ∈ U, |s.im| ≤ 3 := by
     intro s hs
-    rw [mem_diff_singleton] at hs
+    rw [mem_sdiff_singleton] at hs
     rcases hs with ⟨hbox, _hne⟩
     rcases hbox with ⟨hre, him⟩
     simp only [Set.mem_preimage] at him
@@ -3446,7 +2849,7 @@ theorem LogDerivZetaHolcSmallT :
 
   have s_in_U_re_ges2 : ∀ s ∈ U, σ₂ ≤ s.re := by
     intro s hs
-    rw [mem_diff_singleton] at hs
+    rw [mem_sdiff_singleton] at hs
     rcases hs with ⟨hbox, _hne⟩
     rcases hbox with ⟨hre, _him⟩
     simp only [Set.mem_preimage] at hre
@@ -3457,28 +2860,13 @@ theorem LogDerivZetaHolcSmallT :
     rwa [← this]
 
   apply LogDerivZetaHoloOn
-  · exact notMem_diff_of_mem rfl
+  · exact notMem_sdiff_of_mem rfl
   · intro s hs
     rw[← re_add_im s]
     apply hζ_ne_zero
     · apply s_in_U_im_le3 _ hs
     · apply s_in_U_re_ges2 _ hs
 
-
-@[blueprint
-  (title := "LogDerivZetaHolcLargeT")
-  (statement := /--
-  There is an $A>0$ so that for all $T>3$, the function
-  $
-  \frac {\zeta'}{\zeta}(s)
-  $
-  is holomorphic on $\{1-A/\log^9 T \le \Re s \le 2, |\Im s|\le T \}\setminus\{1\}$.
-  -/)
-  (proof := /--
-  The derivative of $\zeta$ is holomorphic away from $s=1$; the denominator $\zeta(s)$ is nonzero
-  in this range by Lemma \ref{ZetaZeroFree}.
-  -/)
-  (latexEnv := "lemma")]
 theorem LogDerivZetaHolcLargeT :
     ∃ (A : ℝ) (_ : A ∈ Ioc 0 (1 / 2)), ∀ (T : ℝ) (_ : 3 ≤ T),
     HolomorphicOn (fun (s : ℂ) ↦ ζ' s / (ζ s))
@@ -3493,7 +2881,7 @@ theorem LogDerivZetaHolcLargeT :
     · exact le_trans (min_le_left _ _) A_inter.2
   intro T hT
   apply LogDerivZetaHoloOn
-  · exact notMem_diff_of_mem rfl
+  · exact notMem_sdiff_of_mem rfl
   intro s hs
   rcases le_or_gt 1 s.re with one_le|lt_one
   · exact riemannZeta_ne_zero_of_one_le_re one_le
@@ -3523,7 +2911,6 @@ theorem LogDerivZetaHolcLargeT :
         gcongr
         apply min_le_right
       _ = _ := by field_simp; simp
-
 
 theorem summable_complex_then_summable_real_part (f : ℕ → ℂ)
     (h : Summable f) : Summable (fun n ↦ (f n).re) := by
@@ -3655,7 +3042,7 @@ theorem triv_bound_zeta :  ∃C ≥ 0, ∀(σ₀ t : ℝ), 1 < σ₀ →
   · have σ₀_in_ball : (↑σ₀ : ℂ) ∈ metric_ball_around_1 := by
       unfold metric_ball_around_1
       unfold Metric.eball
-      simp only [mem_setOf_eq]
+      simp only [mem_ofPred_eq]
       rw [edist_dist, dist_eq_norm]
       norm_cast
       have U : 0 ≤ σ₀ - 1 := by linarith
@@ -3667,12 +3054,12 @@ theorem triv_bound_zeta :  ∃C ≥ 0, ∀(σ₀ t : ℝ), 1 < σ₀ →
         _ = ENNReal.toReal (1 + ε_div_two) - ENNReal.toReal (ENNReal.ofReal 1) := by simp
         _ ≤ ENNReal.toReal (1 + ε_div_two - ENNReal.ofReal 1) := ENNReal.le_toReal_sub U4
         _ = ENNReal.toReal (ε_div_two) := by
-          simp only [ENNReal.ofReal_one, ENNReal.addLECancellable_iff_ne, ne_eq,
+          simp only [ENNReal.ofReal_one, ENNReal.addLECancellable_iff_ne_top, ne_eq,
             ENNReal.one_ne_top, not_false_eq_true, AddLECancellable.add_tsub_cancel_left]
         _ < ε.toReal := Z0
 
     have σ₀_in_U : (↑σ₀ : ℂ) ∈ (U \ {1}) := by
-      refine mem_diff_singleton.mpr ?_
+      refine mem_sdiff_singleton.mpr ?_
       constructor
       · exact metric_ball_around_1_is_in_U σ₀_in_ball
       · by_contra a
@@ -3711,7 +3098,7 @@ theorem triv_bound_zeta :  ∃C ≥ 0, ∀(σ₀ t : ℝ), 1 < σ₀ →
   · have boundary_in_ball : (↑boundary : ℂ) ∈ metric_ball_around_1 := by
       unfold metric_ball_around_1
       unfold Metric.eball
-      simp only [mem_setOf_eq]
+      simp only [mem_ofPred_eq]
       rw [edist_dist, dist_eq_norm]
       norm_cast
       have U : 0 ≤ boundary - 1 := by linarith
@@ -3722,12 +3109,12 @@ theorem triv_bound_zeta :  ∃C ≥ 0, ∀(σ₀ t : ℝ), 1 < σ₀ →
         _ = ENNReal.toReal (1 + ε_div_two) - ENNReal.toReal (ENNReal.ofReal 1) := by simp
         _ ≤ ENNReal.toReal (1 + ε_div_two - ENNReal.ofReal 1) := ENNReal.le_toReal_sub U4
         _ = ENNReal.toReal (ε_div_two) := by
-          simp only [ENNReal.ofReal_one, ENNReal.addLECancellable_iff_ne, ne_eq,
+          simp only [ENNReal.ofReal_one, ENNReal.addLECancellable_iff_ne_top, ne_eq,
             ENNReal.one_ne_top, not_false_eq_true, AddLECancellable.add_tsub_cancel_left]
         _ < ε.toReal := Z0
 
     have boundary_in_U : (↑boundary : ℂ) ∈ U \ {1} := by
-      refine mem_diff_singleton.mpr ?_
+      refine mem_sdiff_singleton.mpr ?_
       constructor
       · exact metric_ball_around_1_is_in_U boundary_in_ball
       · by_contra a
@@ -3753,7 +3140,7 @@ theorem triv_bound_zeta :  ∃C ≥ 0, ∀(σ₀ t : ℝ), 1 < σ₀ →
         ring_nf
         norm_cast at U9
         norm_cast
-        simpa [*] using U9
+        simpa [*] using! U9
       _ ≤ const + (boundary - 1)⁻¹ := by
         simp [norm_inv]
         have pos : 0 ≤ boundary - 1 := by
@@ -3764,17 +3151,6 @@ theorem triv_bound_zeta :  ∃C ≥ 0, ∀(σ₀ t : ℝ), 1 < σ₀ →
       _ = final_const := by rfl
       _ ≤ _ := by bound
 
-@[blueprint
-  (title := "LogDerivZetaBndUnif")
-  (statement := /--
-  There exist $A, C > 0$ such that
-  $$|\frac{\zeta'}{\zeta}(\sigma + it)|\leq C \log |t|^9$$
-  whenever $|t|>3$ and $\sigma > 1 - A/\log |t|^9$.
-  -/)
-  (proof := /--
-  For $\sigma$ close to $1$ use Lemma \ref{LogDerivZetaBnd}, otherwise estimate trivially.
-  -/)
-  (latexEnv := "lemma")]
 lemma LogDerivZetaBndUnif :
     ∃ (A : ℝ) (_ : A ∈ Ioc 0 (1 / 2)) (C : ℝ) (_ : 0 < C), ∀ (σ : ℝ) (t : ℝ) (_ : 3 < |t|)
     (_ : σ ∈ Ici (1 - A / Real.log |t| ^ 9)), ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤
@@ -3808,7 +3184,6 @@ lemma LogDerivZetaBndUnif :
     calc
       A / Real.log |t| ^ 9 = (1 + A / Real.log |t| ^ 9) - 1 := by ring_nf
       _ ≤ σ' - 1 := by gcongr
-
 
   by_cases h : σ ∈ Ico (1 - A / Real.log |t| ^ 9) (1 + A / Real.log |t| ^ 9)
   · calc
@@ -3844,4 +3219,3 @@ lemma LogDerivZetaBndUnif :
             linarith
 
       _ ≤ (1 + C + C_triv) * A⁻¹ * Real.log |t| ^ 9 := by gcongr; simp only [le_add_iff_nonneg_right]; positivity
-

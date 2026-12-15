@@ -1,5 +1,12 @@
-import Erdos.Problem1144.HarperCandidateEnergyTwoHeightDrift
-import Erdos.Problem1144.HarperCandidateEnergyTwoHeightOscillation
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateEnergyTwoHeightDrift
+public import Erdos.Problem1144.HarperCandidateEnergyTwoHeightOscillation
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open Erdos.Problem520
@@ -90,7 +97,7 @@ theorem candidate_exists_rankinScheduledDyadicOscillationBounds :
       invLog (harperBlockEndpoint (j + 1)) := by
     unfold invLog
     rw [inv_eq_one_div]
-    exact (le_div_iff₀ hlogSucc).2 (by simpa using hmesh)
+    exact (le_div_iff₀ hlogSucc).2 (by simpa using! hmesh)
   have hscale := invLog_harperBlockEndpoint_succ_le_dyadic hjd
   have hdispDyadic : |u - t| ≤
       (1 / 8 : ℝ) * (1 / 2 : ℝ) ^ d := hdisp.trans hscale
@@ -99,7 +106,7 @@ theorem candidate_exists_rankinScheduledDyadicOscillationBounds :
   rw [abs_sub_comm t u] at hreverse
   have htLower' : (1 / 2 : ℝ) * (1 / 2 : ℝ) ^ d < |t| := by
     rw [pow_succ] at htLower
-    simpa [mul_comm] using htLower
+    simpa [mul_comm] using! htLower
   have huLower : (1 / 4 : ℝ) * (1 / 2 : ℝ) ^ d < |u| := by
     linarith
   have huPos : 0 < |u| := lt_of_lt_of_le (mul_pos (by norm_num) hqpos) huLower.le
@@ -160,7 +167,7 @@ theorem candidate_exists_rankinScheduledDyadicOscillationBounds :
             Real.log ((harperBlockEndpoint (j + 1) : ℝ) /
               harperBlockEndpoint j)) * ell := by
       simpa only [harperScheduledRawOscillationEnvelope, delta, ell,
-        harperScheduledThetaEnvelope] using hbase
+        harperScheduledThetaEnvelope] using! hbase
     _ = (2 / |2 * u|) * ell + 2 * delta * ell +
         delta * (1 + |2 * u|) *
           (Real.log ((harperBlockEndpoint (j + 1) : ℝ) /
@@ -176,7 +183,6 @@ theorem candidate_exists_rankinScheduledDyadicOscillationBounds :
     _ = harperScheduledDyadicOscillationEnvelope d c C j := by
       dsimp [ell, delta, harperScheduledDyadicOscillationEnvelope]
       ring
-
 
 /-- The shifted covariance is controlled by its two literal weighted
 frequency kernels and a summable inverse-square error. -/
@@ -281,9 +287,9 @@ theorem candidate_exists_rankinScheduledCovariance_dyadicShell_bound :
     husumLower husumUpper (by simp)
   apply candidate_rankinScheduledCovariance_le_of_oscillation
     y j ha t s t s
-  · simpa only [udiff, show 2 * ((t - s) / 2) = t - s by ring] using
+  · simpa only [udiff, show 2 * ((t - s) / 2) = t - s by ring] using!
       hdiffBound
-  · simpa only [usum, show 2 * ((t + s) / 2) = t + s by ring] using
+  · simpa only [usum, show 2 * ((t + s) / 2) = t + s by ring] using!
       hsumBound
 
 /-- Fully explicit geometric form of the shell covariance estimate. -/
@@ -348,7 +354,7 @@ theorem candidate_exists_rankinScheduledCovariance_postCoherence_small
     Problem520.exists_harperScheduledSummableBlockErrorBounds 1
   have hgeomTendsto : Tendsto
       (fun k : Nat ↦ 2 * (1 / 2 : Real) ^ k) atTop (nhds 0) := by
-    simpa using tendsto_const_nhds.mul
+    simpa using! tendsto_const_nhds.mul
       (tendsto_pow_atTop_nhds_zero_of_lt_one
         (by norm_num : (0 : Real) ≤ 1 / 2)
         (by norm_num : (1 / 2 : Real) < 1))
@@ -408,146 +414,5 @@ theorem candidate_exists_rankinScheduledCovariance_postCoherence_small
     (herr j hJerr y hy).2.2
   have hsquareSmall := hsquare j hJsquare
   nlinarith
-
-
-/-- Both actual one-height-centered ballot drifts vanish uniformly after coherence,
-for every nonnegative radial shift. -/
-theorem candidate_exists_rankinScheduledDrifts_postCoherence_small
-    {ε : Real} (hε : 0 < ε) :
-    ∃ J : Nat, ∀ r j y : Nat, J + (r + 1) ≤ j →
-      Problem520.harperBlockEndpoint (j + 1) ≤ y →
-        ∀ a : ℝ, ∀ ha : 0 ≤ a, ∀ t ∈ harperLowerVerticalBand,
-          ∀ s ∈ harperLowerVerticalBand,
-            (1 / 2 : Real) ^ (r + 1) < |t - s| →
-              |harperRankinTwoHeightCenteredBlockDrift y
-                  (Problem520.harperScheduledPrimeBlock y j) a t s t| < ε ∧
-                |harperRankinTwoHeightCenteredBlockDrift y
-                  (Problem520.harperScheduledPrimeBlock y j) a s t s| < ε := by
-  obtain ⟨Jcov, hcov⟩ :=
-    candidate_exists_rankinScheduledCovariance_postCoherence_small
-      (show 0 < ε / 4 by linarith)
-  obtain ⟨c, hc, C, hC, Jerr, herr⟩ :=
-    Problem520.exists_harperScheduledSummableBlockErrorBounds 1
-  have hsquareTendsto : Tendsto Problem520.harperScheduledSquareEnvelope
-      atTop (nhds 0) :=
-    Problem520.summable_harperScheduledSquareEnvelope.tendsto_atTop_zero
-  have hsquareEventually : ∀ᶠ j : Nat in atTop,
-      Problem520.harperScheduledSquareEnvelope j < ε / 2304 :=
-    (tendsto_order.mp hsquareTendsto).2 _ (by linarith)
-  obtain ⟨Jsquare, hsquare⟩ := Filter.eventually_atTop.1 hsquareEventually
-  let J := max Jcov (max Jerr Jsquare)
-  refine ⟨J, ?_⟩
-  intro r j y hj hy a ha t ht s hs hsep
-  have hjCov : Jcov + (r + 1) ≤ j := by
-    have : Jcov ≤ J := le_max_left _ _
-    omega
-  have hjErr : Jerr ≤ j := by
-    have : Jerr ≤ J :=
-      (le_max_left Jerr Jsquare).trans (le_max_right Jcov _)
-    omega
-  have hjSquare : Jsquare ≤ j := by
-    have : Jsquare ≤ J :=
-      (le_max_right Jerr Jsquare).trans (le_max_right Jcov _)
-    omega
-  have hsquareMass : Problem520.harperScheduledSquareMass y j ≤
-      Problem520.harperScheduledSquareEnvelope j :=
-    (herr j hjErr y hy).2.2
-  have hsquareSmall := hsquare j hjSquare
-  have herror : 576 * Problem520.harperScheduledSquareMass y j < ε / 4 := by
-    nlinarith
-  have hcovFirst := hcov r j y hjCov hy a ha t ht s hs hsep
-  have hsepSwap : (1 / 2 : Real) ^ (r + 1) < |s - t| := by
-    simpa only [abs_sub_comm] using hsep
-  have hcovSecond := hcov r j y hjCov hy a ha s hs t ht hsepSwap
-  have hcompareFirst :=
-    candidate_rankinTwoHeightScheduledDrift_sub_two_covariance_le
-      y j ha t s
-  have hcompareSecond :=
-    candidate_rankinTwoHeightScheduledDrift_sub_two_covariance_le
-      y j ha s t
-  have hfirst :
-      |harperRankinTwoHeightCenteredBlockDrift y
-          (Problem520.harperScheduledPrimeBlock y j) a t s t| < ε := by
-    let D := harperRankinTwoHeightCenteredBlockDrift y
-      (Problem520.harperScheduledPrimeBlock y j) a t s t
-    let V := harperRankinTwoHeightBlockCoordinateCovariance y
-      (Problem520.harperScheduledPrimeBlock y j) a ha t s t s
-    have htri : |D| ≤ |D - 2 * V| + 2 * |V| := by
-      calc
-        |D| = |(D - 2 * V) + 2 * V| := by ring_nf
-        _ ≤ |D - 2 * V| + |2 * V| := abs_add_le _ _
-        _ = |D - 2 * V| + 2 * |V| := by
-          rw [abs_mul, abs_of_pos (by norm_num : (0 : Real) < 2)]
-    dsimp only [D, V] at htri
-    nlinarith
-  have hsecond :
-      |harperRankinTwoHeightCenteredBlockDrift y
-          (Problem520.harperScheduledPrimeBlock y j) a s t s| < ε := by
-    let D := harperRankinTwoHeightCenteredBlockDrift y
-      (Problem520.harperScheduledPrimeBlock y j) a s t s
-    let V := harperRankinTwoHeightBlockCoordinateCovariance y
-      (Problem520.harperScheduledPrimeBlock y j) a ha s t s t
-    have htri : |D| ≤ |D - 2 * V| + 2 * |V| := by
-      calc
-        |D| = |(D - 2 * V) + 2 * V| := by ring_nf
-        _ ≤ |D - 2 * V| + |2 * V| := abs_add_le _ _
-        _ = |D - 2 * V| + 2 * |V| := by
-          rw [abs_mul, abs_of_pos (by norm_num : (0 : Real) < 2)]
-    dsimp only [D, V] at htri
-    nlinarith
-  exact ⟨hfirst, hsecond⟩
-
-
-/-- The fixed radial gap retains the two-height marginal variance window
-needed by the bivariate local comparison. -/
-theorem candidate_exists_gap_rankinScheduledCoordinateVariance_window
-    (V : ℝ) (hV : 0 ≤ V) :
-    ∃ gap J : ℕ, ∀ j y : ℕ, J ≤ j →
-      harperBlockEndpoint (j + gap + 1) ≤ y →
-        ∀ ha : 0 ≤ 4 * V / Real.log (y : ℝ),
-          ∀ t ∈ harperLowerVerticalBand, ∀ s ∈ harperLowerVerticalBand,
-            ∀ u ∈ harperLowerVerticalBand,
-              (1 / 4 : ℝ) < harperRankinTwoHeightBlockCoordinateCovariance y
-                (harperScheduledPrimeBlock y j) (4 * V / Real.log (y : ℝ)) ha t s u u ∧
-              harperRankinTwoHeightBlockCoordinateCovariance y
-                (harperScheduledPrimeBlock y j) (4 * V / Real.log (y : ℝ)) ha t s u u < 1 / 2 := by
-  obtain ⟨gap, Jshift, hshift⟩ :=
-    exists_gap_eventually_harperRankinTwoHeightScheduledCovariance_close V hV
-  obtain ⟨Jvar, hvar⟩ :=
-    exists_eventually_harperTwoHeightScheduledCoordinateVariance_third_threeEighths
-  refine ⟨gap, max Jshift Jvar, ?_⟩
-  intro j y hj hy ha t ht s hs u hu
-  have hnear : harperBlockEndpoint (j + 1) ≤ y :=
-    (monotone_harperBlockEndpoint (by omega)).trans hy
-  have hc := hshift j y (by omega) hy ha t s u u
-  have hv := hvar j (by omega) y hnear t ht s hs u hu
-  have hcl := neg_lt_of_abs_lt hc
-  have hcu := lt_of_abs_lt hc
-  constructor <;> linarith [hv.1, hv.2]
-
-/-- The actual shifted two-height Gaussian is uniformly nondegenerate
-beyond coherence and before the fixed terminal radial gap. -/
-theorem candidate_exists_gap_rankinScheduledProjectedVariance_eighth
-    (V : ℝ) (hV : 0 ≤ V) :
-    ∃ gap J : ℕ, ∀ r j y : ℕ, J + (r + 1) ≤ j →
-      harperBlockEndpoint (j + gap + 1) ≤ y →
-        ∀ ha : 0 ≤ 4 * V / Real.log (y : ℝ),
-          ∀ t ∈ harperLowerVerticalBand, ∀ s ∈ harperLowerVerticalBand,
-            (1 / 2 : ℝ) ^ (r + 1) < |t - s| → ∀ v w : ℝ,
-              (1 / 8 : ℝ) * (v ^ 2 + w ^ 2) ≤
-                harperRankinTwoHeightProjectedBlockVariance y
-                  (harperScheduledPrimeBlock y j) (4 * V / Real.log (y : ℝ)) ha t s v w := by
-  obtain ⟨gap, Jvar, hvar⟩ := candidate_exists_gap_rankinScheduledCoordinateVariance_window V hV
-  obtain ⟨Jcov, hcov⟩ := candidate_exists_rankinScheduledCovariance_postCoherence_small
-    (by norm_num : (0 : ℝ) < 1 / 8)
-  refine ⟨gap, max Jvar Jcov, ?_⟩
-  intro r j y hj hy ha t ht s hs hsep v w
-  have hnear : harperBlockEndpoint (j + 1) ≤ y :=
-    (monotone_harperBlockEndpoint (by omega)).trans hy
-  have htt := (hvar j y (by omega) hy ha t ht s hs t ht).1.le
-  have hss := (hvar j y (by omega) hy ha t ht s hs s hs).1.le
-  have hts := (hcov r j y (by omega) hnear _ ha t ht s hs hsep).le
-  exact harperRankinTwoHeightProjectedBlockVariance_ge_eighth_of_marginals_covariance
-    y (harperScheduledPrimeBlock y j) _ ha t s v w htt hss hts
 
 end Erdos.Problem1144

@@ -1,4 +1,9 @@
-import Erdos.Problem520.HarperCentralBandMoments
+module
+
+public import Erdos.Problem520.HarperCentralBandMoments
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Set Function Filter Finset MeasureTheory Topology
 open scoped BigOperators
@@ -26,13 +31,13 @@ theorem harperScheduledMovingHeight_geometric_cancellation
       5 * (1 / 2 : ℝ) ^ (2 * J) := by
   let s : ℕ := Nat.clog 2 (M + 1)
   have hMnat : M + 1 ≤ 2 ^ s := by
-    simpa only [s] using Nat.le_pow_clog (by norm_num) (M + 1)
+    simpa only [s] using! Nat.le_pow_clog (by norm_num) (M + 1)
   have hM : (M : ℝ) + 1 ≤ (2 : ℝ) ^ s := by
     exact_mod_cast hMnat
   have honePow : (1 : ℝ) ≤ (2 : ℝ) ^ s := one_le_pow₀ (by norm_num)
   have hcoeff : 3 + 2 * (M : ℝ) ≤ 5 * (2 : ℝ) ^ s := by
     nlinarith
-  have hsj : J + s ≤ j := by simpa only [s] using hshift
+  have hsj : J + s ≤ j := by simpa only [s] using! hshift
   have hpow : (1 / 2 : ℝ) ^ (2 * j) ≤
       (1 / 2 : ℝ) ^ (2 * (J + s)) :=
     pow_le_pow_of_le_one (by norm_num) (by norm_num) (by omega)
@@ -127,7 +132,7 @@ theorem exists_harperScheduledMovingHeightOscillationBounds :
             Real.log ((harperBlockEndpoint (j + 1) : ℝ) /
               harperBlockEndpoint j)) * ell := by
       simpa only [harperScheduledOscillationMass, delta, ell,
-        harperScheduledThetaEnvelope] using hbase
+        harperScheduledThetaEnvelope] using! hbase
     _ = (2 / |tau|) * ell + 2 * delta * ell +
         delta * (1 + |tau|) *
           (Real.log ((harperBlockEndpoint (j + 1) : ℝ) /
@@ -136,7 +141,7 @@ theorem exists_harperScheduledMovingHeightOscillationBounds :
         delta * (1 + |tau|) := by rw [hlogCancel, mul_one]
     _ ≤ ell + 2 * delta + delta * (1 + 2 * (M : ℝ)) := by
       have hfirst : (2 / |tau|) * ell ≤ ell := by
-        simpa only [one_mul] using
+        simpa only [one_mul] using!
           mul_le_mul_of_nonneg_right htauDiv hell0
       have hsecond : 2 * delta * ell ≤ 2 * delta := by nlinarith
       have hthird : delta * (1 + |tau|) ≤
@@ -213,7 +218,7 @@ theorem exists_harperScheduledMovingHeightOscillation_le_milli :
     tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
   have hq2 : Tendsto (fun J : ℕ ↦ (1 / 2 : ℝ) ^ (2 * J))
       atTop (𝓝 0) := by
-    convert hq.pow 2 using 1
+    convert! hq.pow 2 using 1
     · funext J
       rw [show 2 * J = J * 2 by omega, pow_mul]
     · norm_num
@@ -221,9 +226,9 @@ theorem exists_harperScheduledMovingHeightOscillation_le_milli :
       (fun J : ℕ ↦ (1 / 2 : ℝ) ^ J +
         5 * (C + 1) * (1 / 2 : ℝ) ^ (2 * J))
       atTop (𝓝 0) := by
-    convert hq.add
+    convert! hq.add
       ((tendsto_const_nhds : Tendsto (fun _ : ℕ ↦ 5 * (C + 1))
-        atTop (𝓝 (5 * (C + 1)))).mul hq2) using 1 <;> norm_num
+        atTop (𝓝 (5 * (C + 1)))).mul hq2) using 1; norm_num
   have hsmallEventually : ∀ᶠ J : ℕ in atTop,
       (1 / 2 : ℝ) ^ J +
         5 * (C + 1) * (1 / 2 : ℝ) ^ (2 * J) <
@@ -279,7 +284,7 @@ theorem exists_harperScheduledMovingHeightDiagonalVariance_third_threeEighths :
   have hmassj : |reciprocalMass - Real.log 2| < (1 / 1000 : ℝ) :=
     hmass j hjmass y hy
   have hoscj : |oscillatoryMass| ≤ (1 / 1000 : ℝ) := by
-    simpa only [oscillatoryMass, harperScheduledOscillationMass] using
+    simpa only [oscillatoryMass, harperScheduledOscillationMass] using!
       hosc M j y hjosc hy t htLower htUpper
   have hlossj : biasLoss < (1 / 1000 : ℝ) :=
     hloss j hjloss y hy t
@@ -297,78 +302,6 @@ theorem exists_harperScheduledMovingHeightDiagonalVariance_third_threeEighths :
   have hoscLower := neg_le_of_abs_le hoscj
   have hoscUpper := le_of_abs_le hoscj
   constructor <;> nlinarith [Real.log_two_gt_d9, Real.log_two_lt_d9]
-
-/-- Sharp diagonal quadratic-drift bounds with a logarithmic height shift. -/
-theorem exists_harperScheduledMovingHeightDiagonalMainMean_half_one :
-    ∃ J : ℕ, ∀ M j y : ℕ,
-      J + Nat.clog 2 (M + 1) ≤ j →
-        harperBlockEndpoint (j + 1) ≤ y →
-          ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M →
-            (1 / 2 : ℝ) <
-                harperLogMainBlockMean y
-                  (harperScheduledPrimeBlock y j) t t ∧
-              harperLogMainBlockMean y
-                (harperScheduledPrimeBlock y j) t t < 1 := by
-  obtain ⟨Jmass, hmass⟩ :=
-    exists_eventually_harperScheduledPrimeBlock_inv_close_log_two
-      (by norm_num : (0 : ℝ) < 1 / 1000)
-  obtain ⟨Josc, hosc⟩ :=
-    exists_harperScheduledMovingHeightOscillation_le_milli
-  obtain ⟨Jcorrection, hcorrection⟩ :=
-    exists_eventually_harperScheduledDiagonalCorrection_lt
-      (by norm_num : (0 : ℝ) < 1 / 1000)
-  refine ⟨max Jmass (max Josc Jcorrection), ?_⟩
-  intro M j y hj hy t htLower htUpper
-  have hjmass : Jmass ≤ j := by omega
-  have hjosc : Josc + Nat.clog 2 (M + 1) ≤ j := by omega
-  have hjcorrection : Jcorrection ≤ j := by omega
-  let reciprocalMass : ℝ :=
-    ∑ p ∈ harperScheduledPrimeBlock y j, (p.1 : ℝ)⁻¹
-  let oscillatoryMass : ℝ :=
-    ∑ p ∈ harperScheduledPrimeBlock y j,
-      Real.cos ((2 * t) * Real.log (p.1 : ℝ)) / p.1
-  let correction : ℝ := harperScheduledDiagonalCorrection y j t
-  have hmassj : |reciprocalMass - Real.log 2| < (1 / 1000 : ℝ) :=
-    hmass j hjmass y hy
-  have hoscj : |oscillatoryMass| ≤ (1 / 1000 : ℝ) := by
-    simpa only [oscillatoryMass, harperScheduledOscillationMass] using
-      hosc M j y hjosc hy t htLower htUpper
-  have hcorrectionj : correction < (1 / 1000 : ℝ) :=
-    hcorrection j hjcorrection y hy t
-  have hcorrectionNonneg : 0 ≤ correction :=
-    harperScheduledDiagonalCorrection_nonneg y j t
-  have hmeanIdentity :
-      harperLogMainBlockMean y
-          (harperScheduledPrimeBlock y j) t t =
-        reciprocalMass + (1 / 2 : ℝ) * oscillatoryMass - correction := by
-    simpa only [reciprocalMass, oscillatoryMass, correction,
-      harperScheduledDiagonalCorrection] using
-        harperScheduledDiagonalMainMean_eq y j t
-  rw [hmeanIdentity]
-  have hmassLower := neg_lt_of_abs_lt hmassj
-  have hmassUpper := lt_of_abs_lt hmassj
-  have hoscLower := neg_le_of_abs_le hoscj
-  have hoscUpper := le_of_abs_le hoscj
-  constructor <;> nlinarith [Real.log_two_gt_d9, Real.log_two_lt_d9]
-
-/-- Supplied-scale stability of the variance on moving height windows.  This
-is the interface consumed by refined checkpoint meshes. -/
-theorem exists_harperScheduledMovingHeightVariancePerturbation :
-    ∃ J : ℕ, ∀ M j y : ℕ,
-      J + Nat.clog 2 (M + 1) ≤ j →
-        harperBlockEndpoint (j + 1) ≤ y →
-          ∀ t u delta : ℝ, 0 ≤ delta →
-            |u - t| * Real.log (harperBlockEndpoint (j + 1) : ℝ) ≤ delta →
-              |harperLinearBlockVariance y
-                    (harperScheduledPrimeBlock y j) t u -
-                harperLinearBlockVariance y
-                    (harperScheduledPrimeBlock y j) t t| ≤ 3 * delta := by
-  obtain ⟨Jmass, hJmass⟩ :=
-    exists_eventually_harperScheduledPrimeBlock_inv_bounds
-  refine ⟨Jmass, ?_⟩
-  intro M j y hj hy t u delta hdelta hscale
-  exact abs_harperScheduledLinearBlockVariance_sub_diagonal_le_three_mul
-    y j t u delta hdelta (hJmass j (by omega) y hy).2 hscale
 
 /-- Supplied-scale stability of the quadratic logarithmic drift on moving
 height windows. -/
@@ -418,64 +351,6 @@ theorem exists_harperScheduledMovingHeightOffDiagonalVariance_quarter_half :
   have hlower := neg_le_of_abs_le hclose
   have hupper := le_of_abs_le hclose
   constructor <;> nlinarith
-
-/-- The same checkpoint displacement preserves the standard positive drift
-window for every growing height cutoff. -/
-theorem exists_harperScheduledMovingHeightOffDiagonalMainMean_threeEighths_nineEighths :
-    ∃ J : ℕ, ∀ M j y : ℕ,
-      J + Nat.clog 2 (M + 1) ≤ j →
-        harperBlockEndpoint (j + 1) ≤ y →
-          ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M → ∀ u : ℝ,
-            |u - t| * Real.log (harperBlockEndpoint (j + 1) : ℝ) ≤
-                (1 / 64 : ℝ) →
-              (3 / 8 : ℝ) <
-                  harperLogMainBlockMean y
-                    (harperScheduledPrimeBlock y j) t u ∧
-                harperLogMainBlockMean y
-                  (harperScheduledPrimeBlock y j) t u < 9 / 8 := by
-  obtain ⟨Jmass, hJmass⟩ :=
-    exists_eventually_harperScheduledPrimeBlock_inv_bounds
-  obtain ⟨Jdiag, hJdiag⟩ :=
-    exists_harperScheduledMovingHeightDiagonalMainMean_half_one
-  refine ⟨max Jmass Jdiag, ?_⟩
-  intro M j y hj hy t htLower htUpper u hscale
-  have hdiag := hJdiag M j y (by omega) hy t htLower htUpper
-  have hclose :=
-    abs_harperScheduledLogMainBlockMean_sub_diagonal_le_nine_halves_mul
-      y j t u (1 / 64 : ℝ) (by norm_num)
-        (hJmass j (by omega) y hy).2 hscale
-  have hlower := neg_le_of_abs_le hclose
-  have hupper := le_of_abs_le hclose
-  constructor <;> nlinarith
-
-/-- Uniform off-diagonal variance and drift windows with an explicit
-`clog` height shift. -/
-theorem exists_harperScheduledMovingHeightOffDiagonalMoment_bounds :
-    ∃ J : ℕ, ∀ M j y : ℕ,
-      J + Nat.clog 2 (M + 1) ≤ j →
-        harperBlockEndpoint (j + 1) ≤ y →
-          ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M → ∀ u : ℝ,
-            |u - t| * Real.log (harperBlockEndpoint (j + 1) : ℝ) ≤
-                (1 / 64 : ℝ) →
-              ((1 / 4 : ℝ) <
-                  harperLinearBlockVariance y
-                    (harperScheduledPrimeBlock y j) t u ∧
-                harperLinearBlockVariance y
-                  (harperScheduledPrimeBlock y j) t u < 1 / 2) ∧
-              ((3 / 8 : ℝ) <
-                  harperLogMainBlockMean y
-                    (harperScheduledPrimeBlock y j) t u ∧
-                harperLogMainBlockMean y
-                  (harperScheduledPrimeBlock y j) t u < 9 / 8) := by
-  obtain ⟨Jvar, hJvar⟩ :=
-    exists_harperScheduledMovingHeightOffDiagonalVariance_quarter_half
-  obtain ⟨Jmean, hJmean⟩ :=
-    exists_harperScheduledMovingHeightOffDiagonalMainMean_threeEighths_nineEighths
-  refine ⟨max Jvar Jmean, ?_⟩
-  intro M j y hj hy t htLower htUpper u hscale
-  exact ⟨
-    hJvar M j y (by omega) hy t htLower htUpper u hscale,
-    hJmean M j y (by omega) hy t htLower htUpper u hscale⟩
 
 end Problem520
 end Erdos

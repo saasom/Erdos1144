@@ -1,7 +1,10 @@
-import Erdos.Problem1144.HarperLogBallotLower
-import Erdos.Problem520.HarperMovingHeightVerticalCumulative
-import Erdos.Problem520.External.Sieve.AuxResults
-import Mathlib.Probability.Independence.Integration
+module
+
+public import Erdos.Problem1144.HarperLogBallotLower
+public import Erdos.Problem520.External.Sieve.AuxResults
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal NNReal
@@ -71,13 +74,13 @@ theorem map_pi_harper1144GaussianLogTiltDown {n : Nat}
         (Measure.pi (fun i : Fin n => gaussianReal 0 (variance i))) =
         Measure.pi (fun i : Fin n =>
           Measure.map (f i) (gaussianReal 0 (variance i))) := by
-      simpa only [harper1144GaussianLogTiltDown, f, sub_eq_add_neg] using hpi
+      simpa only [harper1144GaussianLogTiltDown, f, sub_eq_add_neg] using! hpi
     _ = Measure.pi (fun i : Fin n =>
         gaussianReal (-harper1144GaussianLogTiltIncrement variance i)
           (variance i)) := by
       congr 1
       funext i
-      simpa only [f, zero_add] using
+      simpa only [f, zero_add] using!
         (gaussianReal_map_add_const
           (μ := (0 : Real)) (v := variance i)
           (-harper1144GaussianLogTiltIncrement variance i))
@@ -89,7 +92,7 @@ theorem sum_fin_inv_succ_eq_sum_Icc (m : Nat) :
       ∑ j ∈ Finset.Icc 1 m, ((j : Real)⁻¹) := by
   rw [show (∑ i : Fin m, (((i.val + 1 : Nat) : Real)⁻¹)) =
       ∑ i ∈ Finset.range m, (((i + 1 : Nat) : Real)⁻¹) by
-    simpa using (Fin.sum_univ_eq_sum_range
+    simpa using! (Fin.sum_univ_eq_sum_range
       (fun i : Nat => (((i + 1 : Nat) : Real)⁻¹)) m)]
   have hset : Finset.Icc 1 m = Finset.Ico 1 (m + 1) := by
     ext i
@@ -97,7 +100,7 @@ theorem sum_fin_inv_succ_eq_sum_Icc (m : Nat) :
     omega
   rw [hset]
   symm
-  simpa [add_comm] using (Finset.sum_Ico_eq_sum_range
+  simpa [add_comm] using! (Finset.sum_Ico_eq_sum_range
     (fun j : Nat => ((j : Real)⁻¹)) 1 (m + 1))
 
 /-- Every prefix harmonic sum dominates the logarithm of the next time. -/
@@ -107,7 +110,7 @@ theorem log_nat_succ_succ_le_sum_Iic_inv_succ {n : Nat} (k : Fin n) :
   rw [Problem520.sum_Iic_eq_sum_fin_prefix
     (f := fun i : Nat => (((i + 1 : Nat) : Real)⁻¹))]
   rw [sum_fin_inv_succ_eq_sum_Icc (k.val + 1)]
-  simpa only [Nat.add_assoc] using
+  simpa only [Nat.add_assoc] using!
     (Aux.log_add_one_le_sum_inv (k.val + 1))
 
 /-- A single drift increment is at least twice the corresponding harmonic
@@ -162,37 +165,6 @@ def harper1144GaussianLogUpperEvent (n : Nat) : Set (Fin n -> Real) :=
   Problem520.gaussianWalkTimeBarrierSet n 0
     (fun k => (1 / 2 : Real) -
       2 * Real.log ((k.val + 1 : Nat) : Real))
-
-theorem measurableSet_harper1144GaussianLogUpperEvent (n : Nat) :
-    MeasurableSet (harper1144GaussianLogUpperEvent n) := by
-  exact Problem520.measurableSet_gaussianWalkTimeBarrierSet n 0 _
-
-/-- Translating every flat-surviving path down by the finite-energy drift
-puts it inside the desired logarithmic upper barrier. -/
-theorem harper1144GaussianLogTiltDown_mem_upper_of_flat
-    {n : Nat} (variance : Fin n -> NNReal)
-    (hlower : ∀ i, (1 / 4 : NNReal) <= variance i)
-    (omega : Fin n -> Real)
-    (homega : omega ∈ Problem520.gaussianWalkSurvivalSet n (1 / 2 : Real)) :
-    harper1144GaussianLogTiltDown variance omega ∈
-      harper1144GaussianLogUpperEvent n := by
-  unfold harper1144GaussianLogUpperEvent
-  apply Problem520.gaussianWalkTimeBarrierSurvives_of_partialSum_le
-  intro k
-  have hflat := harperPathPartialSum_le_of_gaussianWalkSurvives
-    n (1 / 2 : Real) omega homega k
-  have hshift :=
-    two_mul_log_succ_succ_le_harper1144GaussianLogTiltCumulative
-      variance hlower k
-  have hnat : (0 : Real) < ((k.val + 1 : Nat) : Real) := by positivity
-  have harg : ((k.val + 1 : Nat) : Real) <=
-      ((k.val + 2 : Nat) : Real) := by norm_num
-  have hlog : Real.log ((k.val + 1 : Nat) : Real) <=
-      Real.log ((k.val + 2 : Nat) : Real) :=
-    Real.log_le_log hnat harg
-  rw [zero_add,
-    harperPathPartialSum_harper1144GaussianLogTiltDown]
-  linarith
 
 /-- Pointwise form of the same flat-to-logarithmic upper-barrier
 implication. -/
@@ -254,7 +226,7 @@ theorem sum_harper1144GaussianLogTiltRate_sq_mul_variance_le
           (((((i.val + 1 : Nat) : Real) ^ 2))⁻¹)) =
           ∑ i ∈ Finset.range n,
             (((((i + 1 : Nat) : Real) ^ 2))⁻¹) by
-        simpa using (Fin.sum_univ_eq_sum_range
+        simpa using! (Fin.sum_univ_eq_sum_range
           (fun i : Nat => (((((i + 1 : Nat) : Real) ^ 2))⁻¹)) n)]
     _ <= 32 * 2 := by
       exact mul_le_mul_of_nonneg_left
@@ -300,7 +272,7 @@ theorem pi_withDensity_fintype_prod
     · rw [Set.indicator_of_notMem homega]
       have : ∃ i, omega i ∉ s i := by
         simpa only [Set.mem_pi, Set.mem_univ, forall_true_left, not_forall]
-          using homega
+          using! homega
       obtain ⟨i, hi⟩ := this
       rw [Finset.prod_eq_zero (Finset.mem_univ i)]
       change (s i).indicator (f i) (omega i) = 0
@@ -311,7 +283,7 @@ theorem pi_withDensity_fintype_prod
   have hmp := measurePreserving_eval μ i
   rw [show (∫⁻ omega : ι -> α, X i omega ∂Measure.pi μ) =
       ∫⁻ x : α, (s i).indicator (f i) x ∂μ i by
-    simpa only [X, Function.comp_apply] using
+    simpa only [X, Function.comp_apply] using!
       hmp.lintegral_comp ((hf i).indicator (hs i))]
   rw [lintegral_indicator (hs i)]
   rw [← withDensity_apply (f i) (hs i)]
@@ -359,7 +331,7 @@ theorem gaussianReal_neg_variance_tilt_withDensity
   rw [← withDensity_mul volume (measurable_gaussianPDF 0 v) (by fun_prop)]
   congr 1
   funext x
-  simpa only [Pi.mul_apply] using
+  simpa only [Pi.mul_apply] using!
     (gaussianPDF_neg_variance_tilt v hv lambda x).symm
 
 /-- Coordinate likelihood of the negative logarithmic tilt relative to the
@@ -415,11 +387,7 @@ theorem prod_harper1144GaussianLogTiltDensity_eq_exp
         ring
       _ = -(∑ x : Fin n,
           harper1144GaussianLogTiltRate x * omega x) := by
-        simpa using
-          (Finset.sum_neg_distrib
-            (s := Finset.univ)
-            (fun x : Fin n =>
-              harper1144GaussianLogTiltRate x * omega x))]
+        simp]
   rw [show (∑ x : Fin n,
       (1 / 2 : Real) * harper1144GaussianLogTiltRate x ^ 2 *
         (variance x : Real)) =
@@ -448,7 +416,7 @@ theorem pi_gaussianReal_neg_logTilt_eq_withDensity
       have h := hlower i
       simp [hzero] at h
     simpa only [harper1144GaussianLogTiltIncrement,
-      harper1144GaussianLogTiltDensity] using
+      harper1144GaussianLogTiltDensity] using!
       gaussianReal_neg_variance_tilt_withDensity
         (variance i) hvi (harper1144GaussianLogTiltRate i)
 
@@ -474,12 +442,6 @@ theorem measurable_harper1144GaussianLogTiltLinear {n : Nat} :
     Measurable (@harper1144GaussianLogTiltLinear n) := by
   unfold harper1144GaussianLogTiltLinear
   fun_prop
-
-theorem harper1144GaussianLogTiltEnergy_nonneg {n : Nat}
-    (variance : Fin n -> NNReal) :
-    0 <= harper1144GaussianLogTiltEnergy variance := by
-  unfold harper1144GaussianLogTiltEnergy
-  exact Finset.sum_nonneg fun i _hi => by positivity
 
 /-- Target logarithmic corridor with the one extra likelihood fence needed
 for a pointwise Cameron--Martin comparison. -/
@@ -569,45 +531,6 @@ def harper1144GaussianLogTiltCertificateEvent {n : Nat}
         (harper1144GaussianLogTiltDown variance omega) +
       (1 / 2 : Real) * harper1144GaussianLogTiltEnergy variance}
 
-theorem measurableSet_harper1144GaussianLogTiltCertificateEvent {n : Nat}
-    (variance : Fin n -> NNReal) (B : Real) :
-    MeasurableSet (harper1144GaussianLogTiltCertificateEvent variance B) := by
-  unfold harper1144GaussianLogTiltCertificateEvent
-  have hflat := Problem520.measurableSet_gaussianWalkSurvivalSet n
-    (by norm_num : (0 : Real) <= 1 / 2)
-  have hlower : MeasurableSet {omega : Fin n -> Real |
-      ∀ k : Fin n,
-        -32 * ((k.val + 1 : Nat) : Real) <=
-          Problem520.harperPathPartialSum
-            (harper1144GaussianLogTiltDown variance omega) k} := by
-    rw [show {omega : Fin n -> Real |
-        ∀ k : Fin n,
-          -32 * ((k.val + 1 : Nat) : Real) <=
-            Problem520.harperPathPartialSum
-              (harper1144GaussianLogTiltDown variance omega) k} =
-        ⋂ k : Fin n, {omega : Fin n -> Real |
-          -32 * ((k.val + 1 : Nat) : Real) <=
-            Problem520.harperPathPartialSum
-              (harper1144GaussianLogTiltDown variance omega) k} by
-      ext omega
-      simp only [Set.mem_setOf_eq, Set.mem_iInter]]
-    apply MeasurableSet.iInter
-    intro k
-    unfold Problem520.harperPathPartialSum
-    exact measurableSet_le measurable_const
-      (Finset.measurable_sum _ fun i _hi =>
-        (measurable_pi_apply i).comp
-          (measurable_harper1144GaussianLogTiltDown variance))
-  have hlikelihood : MeasurableSet {omega : Fin n -> Real |
-      -B <= harper1144GaussianLogTiltLinear
-          (harper1144GaussianLogTiltDown variance omega) +
-        (1 / 2 : Real) * harper1144GaussianLogTiltEnergy variance} := by
-    exact measurableSet_le measurable_const
-      ((measurable_harper1144GaussianLogTiltLinear.comp
-        (measurable_harper1144GaussianLogTiltDown variance)).add
-          measurable_const)
-  simpa only [Set.mem_setOf_eq] using hflat.inter (hlower.inter hlikelihood)
-
 /-- The explicit three-condition certificate is exactly strong enough for
 the source event consumed by the change-of-measure reduction. -/
 theorem harper1144GaussianLogTiltCertificateEvent_subset_source
@@ -622,14 +545,6 @@ theorem harper1144GaussianLogTiltCertificateEvent_subset_source
   exact ⟨homega.2.1 k,
     harperPathPartialSum_logTiltDown_le_of_flat
       variance hlower omega homega.1 k⟩
-
-theorem measurableSet_harper1144GaussianLogTiltSourceEvent {n : Nat}
-    (variance : Fin n -> NNReal) (B : Real) :
-    MeasurableSet (harper1144GaussianLogTiltSourceEvent variance B) := by
-  exact (Problem520.measurableSet_gaussianWalkSurvivalSet n
-      (by norm_num : (0 : Real) <= 1 / 2)).inter
-    ((measurableSet_harper1144GaussianLogTiltTargetEvent variance B).preimage
-      (measurable_harper1144GaussianLogTiltDown variance))
 
 /-- Exact pushforward identity for the fenced target. -/
 theorem pi_gaussianReal_neg_logTilt_target_eq_preimage
@@ -679,12 +594,12 @@ theorem pi_gaussianReal_logTiltSource_le_exp_mul_core
     _ = Measure.pi (fun i : Fin n =>
           gaussianReal (-harper1144GaussianLogTiltIncrement variance i)
             (variance i)) A := by
-      simpa only [P, T, A] using hmap.symm
+      simpa only [P, T, A] using! hmap.symm
     _ <= ENNReal.ofReal (Real.exp B) * P A := by
-      simpa only [P, A] using hshift
+      simpa only [P, A] using! hshift
     _ <= ENNReal.ofReal (Real.exp B) *
         P (harper1144GaussianLogBallotCoreEvent n) := by
-      exact mul_le_mul_left' hmonoTarget _
+      exact mul_le_mul_right hmonoTarget _
 
 /-- Lean-facing final reduction for the one-height analytic task: it is
 enough to lower-bound the explicit flat certificate event. -/
@@ -700,14 +615,6 @@ theorem pi_gaussianReal_logTiltCertificate_le_exp_mul_core
       (harper1144GaussianLogTiltCertificateEvent_subset_source
         variance hlower B)).trans
     (pi_gaussianReal_logTiltSource_le_exp_mul_core variance hlower B)
-
-#print axioms Erdos.Problem1144.map_pi_harper1144GaussianLogTiltDown
-#print axioms Erdos.Problem1144.harper1144GaussianLogTiltDown_mem_upper_of_flat
-#print axioms Erdos.Problem1144.sum_harper1144GaussianLogTiltRate_sq_mul_variance_le
-#print axioms Erdos.Problem1144.pi_gaussianReal_neg_logTilt_eq_withDensity
-#print axioms Erdos.Problem1144.pi_gaussianReal_neg_logTilt_eq_withDensity_exp
-#print axioms Erdos.Problem1144.pi_gaussianReal_logTiltSource_le_exp_mul_core
-#print axioms Erdos.Problem1144.pi_gaussianReal_logTiltCertificate_le_exp_mul_core
 
 end
 

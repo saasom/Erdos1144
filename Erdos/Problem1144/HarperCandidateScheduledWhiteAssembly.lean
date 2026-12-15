@@ -1,4 +1,11 @@
-import Erdos.Problem1144.HarperCandidateScheduledPrimeLaw
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateScheduledPrimeLaw
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Filter Set
 open scoped BigOperators Topology
@@ -22,13 +29,13 @@ private theorem integrable_selected_linear_crossing_pair {n m : ℕ}
     exact ((ha p i).comp measurable_fst).mul ((measurable_pi_apply p).comp measurable_snd)
   have hlt : MeasurableSet {z : Omega × (Fin n → ℝ) |
       ∃ i ∈ J z.1, K < |∑ p, a z.1 p i * z.2 p|} := by
-    simp only [Set.setOf_exists]
+    simp only [Set.ofPred_exists]
     apply MeasurableSet.iUnion
     intro i
     exact ((hJ i).preimage measurable_fst).inter (measurableSet_lt measurable_const (hf i))
   have hle : MeasurableSet {z : Omega × (Fin n → ℝ) |
       ∃ i ∈ J z.1, K ≤ |∑ p, a z.1 p i * z.2 p|} := by
-    simp only [Set.setOf_exists]
+    simp only [Set.ofPred_exists]
     apply MeasurableSet.iUnion
     intro i
     exact ((hJ i).preimage measurable_fst).inter (measurableSet_le measurable_const (hf i))
@@ -71,7 +78,7 @@ theorem candidateSchedule_completeWhite_fresh_selected_crossing
       (candidateSchedule_cover hαβ (by linarith)) hk i.isLt hshift).2
   have hcover (i : Fin (candidateScheduleM κ T)) : u i ≤ T + (n : ℝ) * h :=
     (hu i).trans (candidate_macroscopic_ceil_bin_coverage hβ hT hh hh1).1
-  have hc := hcomp _ u (by simpa only [Real.rpow_one] using hcard) hu J hJ K
+  have hc := hcomp _ u (by simpa only [Real.rpow_one] using! hcard) hu J hJ K
   have heq (ω : Omega) := candidate_complete_comparison_prime_crossing_eq_fresh ω u
     (candidateScheduledFreshPrime α κ T k shift)
     (candidateScheduledFreshPrime α κ T k shift).injective T hh.le n hcover

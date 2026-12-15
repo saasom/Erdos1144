@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperCandidateEnergyTwoHeightRectangle
-import Erdos.Problem1144.HarperBivariateRelativeCell
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyTwoHeightRectangle
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal Topology
@@ -23,7 +27,7 @@ theorem candidate_rankinRegressionResidualVariance_nonneg
     have hmul : 0 ≤ a * (a * b - q ^ (2 : Nat)) := by
       dsimp only [a, b, q] at hproj ⊢
       nlinarith
-    nlinarith [hmul, show 0 < a by simpa only [a] using ha]
+    nlinarith [hmul, show 0 < a by simpa only [a] using! ha]
   have ha0 : harperRankinTwoHeightBlockCoordinateCovariance y S σ hσ t s t t ≠ 0 :=
     ne_of_gt ha
   have heq :
@@ -97,7 +101,7 @@ theorem candidate_rankinBivariateCharacteristic_matchedGaussianLaw
   congr 3
   unfold candidateRankinRegressionCoefficient
   field_simp
-  <;> ring
+ ; ring
 
 /-- The existing radial closeness margin already suffices for the generic
 Gaussian cell-density and regression ballot estimates. -/
@@ -109,7 +113,7 @@ theorem candidate_regression_parameters_of_shifted_window
   have hA0 : 0 < A := by linarith
   have hCsq : C ^ 2 ≤ (1 / 16 : ℝ) ^ 2 := by
     rw [sq_le_sq]
-    simpa using hC
+    simpa using! hC
   have hdiv0 : 0 ≤ C ^ 2 / A := div_nonneg (sq_nonneg _) hA0.le
   have hdiv : C ^ 2 / A ≤ 3 / 208 := by
     rw [div_le_iff₀ hA0]
@@ -191,7 +195,6 @@ theorem candidate_exists_uniformStart_rankinCovariance_close :
     (1 / 20 : ℝ) * Problem520.harperScheduledReciprocalMass y j +
       512 * Problem520.harperScheduledSquareMass y j at hclose
   nlinarith
-
 
 /-- The actual matched Gaussian parameters hold at an absolute start,
 independent of path length, retaining the terminal radial gap. -/

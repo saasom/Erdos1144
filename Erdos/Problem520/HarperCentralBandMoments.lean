@@ -1,5 +1,10 @@
-import Erdos.Problem520.HarperScheduledSummableErrors
-import Erdos.Problem520.HarperScheduledOffDiagonal
+module
+
+public import Erdos.Problem520.HarperScheduledSummableErrors
+public import Erdos.Problem520.HarperScheduledOffDiagonal
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Set Function Filter Finset MeasureTheory Topology
 open scoped BigOperators
@@ -115,7 +120,7 @@ theorem exists_harperScheduledCentralBandDiagonalVariance_third_threeEighths :
   have hmassj : |reciprocalMass - Real.log 2| < (1 / 1000 : ℝ) :=
     hmass j hjmass y hy
   have hoscj : |oscillatoryMass| ≤ (1 / 1000 : ℝ) := by
-    simpa only [oscillatoryMass, harperScheduledOscillationMass] using
+    simpa only [oscillatoryMass, harperScheduledOscillationMass] using!
       hosc d j y hjosc hy t htLower htUpper
   have hlossj : biasLoss < (1 / 1000 : ℝ) :=
     hloss j hjloss y hy t
@@ -128,61 +133,6 @@ theorem exists_harperScheduledCentralBandDiagonalVariance_third_threeEighths :
     rw [harperScheduledDiagonalVariance_eq_cosineMass_sub_biasLoss,
       sum_harperScheduledPrimeBlock_cos_sq_div]
   rw [hvarianceIdentity]
-  have hmassLower := neg_lt_of_abs_lt hmassj
-  have hmassUpper := lt_of_abs_lt hmassj
-  have hoscLower := neg_le_of_abs_le hoscj
-  have hoscUpper := le_of_abs_le hoscj
-  constructor <;> nlinarith [Real.log_two_gt_d9, Real.log_two_lt_d9]
-
-/-- The diagonal quadratic logarithmic drift remains bounded away from zero
-and infinity uniformly over all shrinking central bands. -/
-theorem exists_harperScheduledCentralBandDiagonalMainMean_half_one :
-    ∃ J : ℕ, ∀ d j y : ℕ, J + d ≤ j →
-      harperBlockEndpoint (j + 1) ≤ y →
-        ∀ t : ℝ,
-          (1 / 2 : ℝ) ^ (d + 1) < |t| →
-          |t| ≤ (1 / 2 : ℝ) ^ d →
-            (1 / 2 : ℝ) <
-                harperLogMainBlockMean y
-                  (harperScheduledPrimeBlock y j) t t ∧
-              harperLogMainBlockMean y
-                (harperScheduledPrimeBlock y j) t t < 1 := by
-  obtain ⟨Jmass, hmass⟩ :=
-    exists_eventually_harperScheduledPrimeBlock_inv_close_log_two
-      (by norm_num : (0 : ℝ) < 1 / 1000)
-  obtain ⟨Josc, hosc⟩ :=
-    exists_harperScheduledCentralBandOscillation_le_milli
-  obtain ⟨Jcorrection, hcorrection⟩ :=
-    exists_eventually_harperScheduledDiagonalCorrection_lt
-      (by norm_num : (0 : ℝ) < 1 / 1000)
-  refine ⟨max Jmass (max Josc Jcorrection), ?_⟩
-  intro d j y hj hy t htLower htUpper
-  have hjmass : Jmass ≤ j := by omega
-  have hjosc : Josc + d ≤ j := by omega
-  have hjcorrection : Jcorrection ≤ j := by omega
-  let reciprocalMass : ℝ :=
-    ∑ p ∈ harperScheduledPrimeBlock y j, (p.1 : ℝ)⁻¹
-  let oscillatoryMass : ℝ :=
-    ∑ p ∈ harperScheduledPrimeBlock y j,
-      Real.cos ((2 * t) * Real.log (p.1 : ℝ)) / p.1
-  let correction : ℝ := harperScheduledDiagonalCorrection y j t
-  have hmassj : |reciprocalMass - Real.log 2| < (1 / 1000 : ℝ) :=
-    hmass j hjmass y hy
-  have hoscj : |oscillatoryMass| ≤ (1 / 1000 : ℝ) := by
-    simpa only [oscillatoryMass, harperScheduledOscillationMass] using
-      hosc d j y hjosc hy t htLower htUpper
-  have hcorrectionj : correction < (1 / 1000 : ℝ) :=
-    hcorrection j hjcorrection y hy t
-  have hcorrectionNonneg : 0 ≤ correction :=
-    harperScheduledDiagonalCorrection_nonneg y j t
-  have hmeanIdentity :
-      harperLogMainBlockMean y
-          (harperScheduledPrimeBlock y j) t t =
-        reciprocalMass + (1 / 2 : ℝ) * oscillatoryMass - correction := by
-    simpa only [reciprocalMass, oscillatoryMass, correction,
-      harperScheduledDiagonalCorrection] using
-        harperScheduledDiagonalMainMean_eq y j t
-  rw [hmeanIdentity]
   have hmassLower := neg_lt_of_abs_lt hmassj
   have hmassUpper := lt_of_abs_lt hmassj
   have hoscLower := neg_le_of_abs_le hoscj
@@ -222,71 +172,6 @@ theorem exists_harperScheduledCentralBandOffDiagonalVariance_quarter_half :
   have hlower := neg_le_of_abs_le hclose
   have hupper := le_of_abs_le hclose
   constructor <;> nlinarith
-
-/-- The same local displacement preserves a positive bounded quadratic
-logarithmic drift on every central band. -/
-theorem exists_harperScheduledCentralBandOffDiagonalMainMean_threeEighths_nineEighths :
-    ∃ J : ℕ, ∀ d j y : ℕ, J + d ≤ j →
-      harperBlockEndpoint (j + 1) ≤ y →
-        ∀ t : ℝ,
-          (1 / 2 : ℝ) ^ (d + 1) < |t| →
-          |t| ≤ (1 / 2 : ℝ) ^ d →
-            ∀ u : ℝ,
-              |u - t| *
-                  Real.log (harperBlockEndpoint (j + 1) : ℝ) ≤
-                    (1 / 64 : ℝ) →
-                (3 / 8 : ℝ) <
-                    harperLogMainBlockMean y
-                      (harperScheduledPrimeBlock y j) t u ∧
-                  harperLogMainBlockMean y
-                    (harperScheduledPrimeBlock y j) t u < 9 / 8 := by
-  obtain ⟨Jmass, hJmass⟩ :=
-    exists_eventually_harperScheduledPrimeBlock_inv_bounds
-  obtain ⟨Jdiag, hJdiag⟩ :=
-    exists_harperScheduledCentralBandDiagonalMainMean_half_one
-  refine ⟨max Jmass Jdiag, ?_⟩
-  intro d j y hj hy t htLower htUpper u hscale
-  have hjmass : Jmass ≤ j := by omega
-  have hjdiag : Jdiag + d ≤ j := by omega
-  have hdiag := hJdiag d j y hjdiag hy t htLower htUpper
-  have hclose :=
-    abs_harperScheduledLogMainBlockMean_sub_diagonal_le_nine_halves_mul
-      y j t u (1 / 64 : ℝ) (by norm_num)
-        (hJmass j hjmass y hy).2 hscale
-  have hlower := neg_le_of_abs_le hclose
-  have hupper := le_of_abs_le hclose
-  constructor <;> nlinarith
-
-/-- Uniform scheduled variance and drift bounds on all central dyadic bands. -/
-theorem exists_harperScheduledCentralBandOffDiagonalMoment_bounds :
-    ∃ J : ℕ, ∀ d j y : ℕ, J + d ≤ j →
-      harperBlockEndpoint (j + 1) ≤ y →
-        ∀ t : ℝ,
-          (1 / 2 : ℝ) ^ (d + 1) < |t| →
-          |t| ≤ (1 / 2 : ℝ) ^ d →
-            ∀ u : ℝ,
-              |u - t| *
-                  Real.log (harperBlockEndpoint (j + 1) : ℝ) ≤
-                    (1 / 64 : ℝ) →
-                ((1 / 4 : ℝ) <
-                    harperLinearBlockVariance y
-                      (harperScheduledPrimeBlock y j) t u ∧
-                  harperLinearBlockVariance y
-                    (harperScheduledPrimeBlock y j) t u < 1 / 2) ∧
-                ((3 / 8 : ℝ) <
-                    harperLogMainBlockMean y
-                      (harperScheduledPrimeBlock y j) t u ∧
-                  harperLogMainBlockMean y
-                    (harperScheduledPrimeBlock y j) t u < 9 / 8) := by
-  obtain ⟨Jvar, hJvar⟩ :=
-    exists_harperScheduledCentralBandOffDiagonalVariance_quarter_half
-  obtain ⟨Jmean, hJmean⟩ :=
-    exists_harperScheduledCentralBandOffDiagonalMainMean_threeEighths_nineEighths
-  refine ⟨max Jvar Jmean, ?_⟩
-  intro d j y hj hy t htLower htUpper u hscale
-  exact ⟨
-    hJvar d j y (by omega) hy t htLower htUpper u hscale,
-    hJmean d j y (by omega) hy t htLower htUpper u hscale⟩
 
 end Problem520
 end Erdos

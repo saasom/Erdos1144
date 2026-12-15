@@ -1,4 +1,9 @@
-import Erdos.Problem520.HarperDyadicBands
+module
+
+public import Erdos.Problem520.HarperDyadicBands
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set
 open scoped BigOperators
@@ -41,7 +46,7 @@ theorem disjoint_harperNegativeDyadicBand_harperDyadicCore_succ
       (harperDyadicCore (d + 1)) := by
   rw [Set.disjoint_left]
   intro t htBand htCore
-  simp only [harperSignedDyadicBand, Bool.false_eq_true, if_false,
+  simp only [harperSignedDyadicBand, Bool.false_eq_true, ite_false,
     Set.mem_Ico] at htBand
   simp only [harperDyadicCore, Set.mem_Icc] at htCore
   rw [harperDyadicRadius_succ] at htBand htCore
@@ -55,13 +60,13 @@ theorem disjoint_harperNegativeBand_union_core_harperPositiveBand
   rw [Set.disjoint_left]
   intro t htLeft htPos
   rcases htLeft with htNeg | htCore
-  · simp only [harperSignedDyadicBand, Bool.false_eq_true, if_false,
+  · simp only [harperSignedDyadicBand, Bool.false_eq_true, ite_false,
       Set.mem_Ico] at htNeg
-    simp only [harperSignedDyadicBand, if_true, Set.mem_Ioc] at htPos
+    simp only [harperSignedDyadicBand, ite_true, Set.mem_Ioc] at htPos
     rw [harperDyadicRadius_succ] at htNeg htPos
     linarith
   · simp only [harperDyadicCore, Set.mem_Icc] at htCore
-    simp only [harperSignedDyadicBand, if_true, Set.mem_Ioc] at htPos
+    simp only [harperSignedDyadicBand, ite_true, Set.mem_Ioc] at htPos
     rw [harperDyadicRadius_succ] at htCore htPos
     linarith
 
@@ -235,7 +240,7 @@ theorem integral_harperEulerSetEnergy_core_zero_twoThird_le
   have hrightInt : Integrable (fun omega =>
       core omega ^ harperTwoThird +
         ∑ d ∈ Finset.range m, pair d omega ^ harperTwoThird) μ :=
-    hcoreInt.add (integrable_finset_sum (Finset.range m) hpairInt)
+    hcoreInt.add (integrable_finsetSum (Finset.range m) hpairInt)
   calc
     (∫ omega,
         harperEulerSetEnergy y (harperDyadicCore 0) omega ^
@@ -252,8 +257,8 @@ theorem integral_harperEulerSetEnergy_core_zero_twoThird_le
         ∑ d ∈ Finset.range m,
           ∫ omega, pair d omega ^ harperTwoThird ∂μ := by
       rw [integral_add hcoreInt
-        (integrable_finset_sum (Finset.range m) hpairInt),
-        integral_finset_sum (Finset.range m) hpairInt]
+        (integrable_finsetSum (Finset.range m) hpairInt),
+        integral_finsetSum (Finset.range m) hpairInt]
     _ ≤ coreBudget + ∑ d ∈ Finset.range m,
         (bandBudget false d + bandBudget true d) := by
       apply add_le_add hcore

@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidatePrimeBins
-import Erdos.Problem1144.HarperCandidateTranslationPrimeCoefficients
+module
+
+public import Erdos.Problem1144.HarperCandidatePrimeBins
+public import Erdos.Problem1144.HarperCandidateTranslationPrimeCoefficients
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped BigOperators
@@ -31,7 +36,7 @@ theorem candidate_sqrt_mass_difference_sq_le {m d r : ℝ}
         rw [abs_of_pos hden]
         nlinarith [mul_nonneg (Real.sqrt_nonneg m) (mul_nonneg (Real.sqrt_nonneg d) hr0)]
   have hs2 := pow_le_pow_left₀ (abs_nonneg _) hs 2
-  simpa only [sq_abs, mul_pow, hd2] using hs2
+  simpa only [sq_abs, mul_pow, hd2] using! hs2
 
 /-- The literal endpoint coefficient has the uniform second-moment bound
 needed for rescaling the Gaussian bin increments. -/
@@ -50,32 +55,5 @@ theorem candidate_prime_bin_mass_pos_of_relative_error {m d r : ℝ}
   have hl := (abs_le.mp hm).1
   have hp : 0 < m / d := by linarith
   exact (div_pos_iff.mp hp).resolve_right (by intro h; linarith [h.2]) |>.1
-
-/-- Total variance loss from normalizing prime-bin masses. The complete
-process, real bin endpoints, and inverse-square-root factors are literal;
-only the quantitative mass error is supplied by the PNT theorem. -/
-theorem candidate_sum_prime_bin_normalization_variance_le
-    {T d r t L : ℝ} {n : ℕ} (mass : ℕ → ℝ)
-    (hT : 0 < T) (hd : 0 < d) (hr : r < 1) (hL : 0 ≤ L) (ht : t - T ≤ L)
-    (hmass : ∀ j ∈ Finset.range n, |mass j / d - 1| ≤ r) :
-    (∑ j ∈ Finset.range n, (Real.sqrt (mass j) - Real.sqrt d) ^ 2 *
-      (∫ ω, (harperCandidateLogProcess ω (t - (T + ((j : ℝ) + 1) * d)) /
-        Real.sqrt (T + ((j : ℝ) + 1) * d)) ^ 2 ∂mu)) ≤
-      ((n : ℝ) * d) * r ^ 2 * ((1 + L) / T) := by
-  have hpoint (j : ℕ) (hj : j ∈ Finset.range n) :
-      (Real.sqrt (mass j) - Real.sqrt d) ^ 2 *
-        (∫ ω, (harperCandidateLogProcess ω (t - (T + ((j : ℝ) + 1) * d)) /
-          Real.sqrt (T + ((j : ℝ) + 1) * d)) ^ 2 ∂mu) ≤
-        d * r ^ 2 * ((1 + L) / T) := by
-    have hm := candidate_sqrt_mass_difference_sq_le
-      (candidate_prime_bin_mass_pos_of_relative_error hd hr (hmass j hj)).le hd (hmass j hj)
-    have hjd : 0 ≤ ((j : ℝ) + 1) * d := by positivity
-    have hc := candidate_integral_logCoefficient_sq_le hT
-      (show T ≤ T + ((j : ℝ) + 1) * d by linarith) hL
-      (show t - (T + ((j : ℝ) + 1) * d) ≤ L by linarith)
-    exact mul_le_mul hm hc (integral_nonneg fun _ => sq_nonneg _) (by positivity)
-  calc
-    _ ≤ ∑ _j ∈ Finset.range n, d * r ^ 2 * ((1 + L) / T) := Finset.sum_le_sum hpoint
-    _ = _ := by simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul]; ring
 
 end Erdos.Problem1144

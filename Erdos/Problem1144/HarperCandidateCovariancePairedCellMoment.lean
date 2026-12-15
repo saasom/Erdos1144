@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovariancePairedCellIntegrability
+module
+
+public import Erdos.Problem1144.HarperCandidateCovariancePairedCellIntegrability
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Finset Set
 open scoped BigOperators
@@ -86,7 +91,7 @@ theorem candidate_exists_screened_squaredDensity_resonance_bound :
   have hsum : Integrable (fun ω =>
       ∑ b : Fin (k + k) → Bool, ∑ p : Equiv.Perm (Fin (k + k)), O b p ω)
       Problem520.μ := by
-    exact integrable_finset_sum _ (fun b _ => integrable_finset_sum _ (fun p _ => hOi b p))
+    exact integrable_finsetSum _ (fun b _ => integrable_finsetSum _ (fun p _ => hOi b p))
   have havg : (∫ ω, (∫ x in {x | |candidateRowPowerFrequency id x - m| ≤ η},
       candidateRowProduct (candidateEulerBandSquaredWeight Y ω) x
       ∂candidateRowPowerMeasure ((volume.restrict (Icc (-M) M)).restrict
@@ -101,9 +106,9 @@ theorem candidate_exists_screened_squaredDensity_resonance_bound :
     exact candidate_integral_row_screenedSquaredDensity_le_reflected_ordered Y ω k
       start (stop - start) W M (Finset.Icc (a - start) (stop - start)) (m : ℝ) η
   apply havg.trans
-  rw [integral_finset_sum _ (fun b _ =>
-    integrable_finset_sum _ (fun p _ => hOi b p))]
-  simp_rw [integral_finset_sum _ (fun p _ => hOi _ p)]
+  rw [integral_finsetSum _ (fun b _ =>
+    integrable_finsetSum _ (fun p _ => hOi b p))]
+  simp_rw [integral_finsetSum _ (fun p _ => hOi _ p)]
   calc
     _ ≤ ∑ _b : Fin (k + k) → Bool, ∑ _p : Equiv.Perm (Fin (k + k)), Q := by
       exact Finset.sum_le_sum fun b _ => Finset.sum_le_sum fun p _ => hO b p

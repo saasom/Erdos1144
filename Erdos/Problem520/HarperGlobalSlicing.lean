@@ -1,4 +1,9 @@
-import Erdos.Problem520.HarperFiniteSlicing
+module
+
+public import Erdos.Problem520.HarperFiniteSlicing
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators Topology
@@ -59,12 +64,12 @@ theorem measureReal_barrier_le_expandedBarrier_of_latticeCell
     exact (mem_harperCoordinateBox.mp homega.2 i).trans (by exact_mod_cast hab)
   have hsUnion : (⋃ m : ℕ, s m) =
       harperPartialSumBarrierSet lower upper := by
-    simpa only [s] using
+    simpa only [s] using!
       iUnion_inter_harperCoordinateBox_natCast_eq
         (harperPartialSumBarrierSet lower upper)
   have hmeasure : Tendsto (fun m ↦ P (s m)) atTop
       (nhds (P (harperPartialSumBarrierSet lower upper))) := by
-    simpa only [hsUnion] using
+    simpa only [hsUnion] using!
       (tendsto_measure_iUnion_atTop (μ := P) hsMono)
   have hreal : Tendsto (fun m ↦ P.real (s m)) atTop
       (nhds (P.real (harperPartialSumBarrierSet lower upper))) := by

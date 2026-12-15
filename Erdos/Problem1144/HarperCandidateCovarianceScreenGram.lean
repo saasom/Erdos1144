@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceScreenWhiteKernel
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceScreenWhiteKernel
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 

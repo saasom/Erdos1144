@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateTranslationEnvelope
+module
+
+public import Erdos.Problem1144.HarperCandidateTranslationEnvelope
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped BigOperators
@@ -58,7 +63,7 @@ theorem candidate_integrable_logCoefficient_difference_sq (x y u v : ℝ) :
   have hv := (memLp_two_iff_integrable_sq
     (candidate_integrable_logProcess v).aestronglyMeasurable).mpr
     (candidate_integrable_logProcess_sq v)
-  simpa only [div_eq_mul_inv] using
+  simpa only [div_eq_mul_inv] using!
     ((hu.mul_const (Real.sqrt x)⁻¹).sub (hv.mul_const (Real.sqrt y)⁻¹)).integrable_sq
 
 /-- Coefficient replacement splits into the complete-process translation
@@ -102,7 +107,7 @@ theorem candidate_integral_logCoefficient_difference_sq_le
     nlinarith
   have hD : Integrable (fun ω ↦
       (harperCandidateLogProcess ω u - harperCandidateLogProcess ω v) ^ 2) mu := by
-    simpa only [show v + (u - v) = u by ring] using
+    simpa only [show v + (u - v) = u by ring] using!
       candidate_integrable_logProcess_translation_sq (u - v) v
   have hV := candidate_integrable_logProcess_sq v
   have hcoeff := candidate_integrable_logCoefficient_difference_sq x y u v
@@ -179,7 +184,7 @@ theorem candidate_sum_weighted_logCoefficient_difference_sq_le
       (hleft j hj i hi) (hordered j hj i hi) (hright j hj i hi) hbL hL
     have hlen : (a + ((j + k : ℕ) : ℝ) * h) - (a + (j : ℝ) * h) =
         (k : ℝ) * h := by push_cast; ring
-    simpa only [hlen] using hp
+    simpa only [hlen] using! hp
   have hbin (j : ℕ) (hj : j ∈ Finset.range n) :
       (∑ i ∈ s j, weight j i * (∫ ω,
         (harperCandidateLogProcess ω (v j i) / Real.sqrt (x j i) -

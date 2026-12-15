@@ -1,6 +1,11 @@
-import Erdos.Problem520.HarperEulerProduct
-import Mathlib.Analysis.Fourier.Inversion
-import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+module
+
+public import Erdos.Problem520.HarperEulerProduct
+public import Mathlib.Analysis.Fourier.Inversion
+public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set
 open scoped BigOperators FourierTransform ComplexConjugate
@@ -33,7 +38,7 @@ private theorem integrable_cauchyFourierSeed :
     intro u hu
     unfold cauchyFourierSeed
     rw [abs_of_nonpos hu]
-    congr 1
+
     push_cast
     ring_nf
     exact measurableSet_Iic
@@ -44,12 +49,12 @@ private theorem integrable_cauchyFourierSeed :
     intro u hu
     unfold cauchyFourierSeed
     rw [abs_of_pos hu]
-    congr 1
+
     push_cast
     ring_nf
     exact measurableSet_Ioi
   rw [← integrableOn_univ]
-  simpa only [Iic_union_Ioi] using hleft.union hright
+  simpa only [Iic_union_Ioi] using! hleft.union hright
 
 private theorem cauchyComplexAlgebra (b : ℝ) :
     (((1 / 2 : ℝ) : ℂ) - (b : ℂ) * Complex.I)⁻¹ -
@@ -57,8 +62,8 @@ private theorem cauchyComplexAlgebra (b : ℝ) :
         ((((1 / 4 : ℝ) + b ^ 2)⁻¹ : ℝ) : ℂ) := by
   apply Complex.ext <;>
     norm_num [Complex.inv_re, Complex.inv_im, Complex.normSq_apply,
-      Complex.div_re, Complex.div_im, ← Complex.ofReal_pow] <;>
-    field_simp <;>
+      Complex.div_re, Complex.div_im, ← Complex.ofReal_pow];
+    field_simp;
     ring_nf
 
 private theorem fourier_cauchyFourierSeed (w : ℝ) :
@@ -77,7 +82,7 @@ private theorem fourier_cauchyFourierSeed (w : ℝ) :
     have hmeas : AEStronglyMeasurable integrand := by
       exact (hexp.smul continuous_cauchyFourierSeed).aestronglyMeasurable
     apply (integrable_norm_iff hmeas).mp
-    convert integrable_cauchyFourierSeed.norm using 1
+    convert! integrable_cauchyFourierSeed.norm using 1
     funext u
     unfold integrand
     rw [norm_smul, Complex.norm_exp]
@@ -117,7 +122,7 @@ private theorem fourier_cauchyFourierSeed (w : ℝ) :
   unfold leftRate rightRate
   push_cast
   simpa [Complex.exp_zero, div_eq_mul_inv, mul_assoc, mul_comm,
-    mul_left_comm, pow_two] using
+    mul_left_comm, pow_two] using!
     cauchyComplexAlgebra (2 * Real.pi * w)
 
 private theorem integrable_fourier_cauchyFourierSeed :
@@ -175,10 +180,10 @@ theorem integral_complexExp_mul_div_cauchyKernel (u : ℝ) :
       rw [show inner ℝ w u = w * u by
         change u * w = w * u
         ring]
-      simp only [smul_eq_mul, one_div, one_mul]
+      simp only [smul_eq_mul, one_div]
       congr 2
       · congr 2
-        push_cast
+
         ring_nf
   rw [hmatch, hscaled] at hinv
   unfold cauchyFourierSeed at hinv
@@ -191,7 +196,7 @@ theorem integral_complexExp_mul_div_cauchyKernel (u : ℝ) :
     exact mul_inv_cancel₀ hne
   simp only [Complex.real_smul, ← mul_assoc] at hmul
   rw [hcoef, one_mul] at hmul
-  simpa only [g, Complex.real_smul] using hmul
+  simpa only [g, Complex.real_smul] using! hmul
 
 private theorem integrable_complexExp_mul_div_cauchyKernel (u : ℝ) :
     Integrable (fun t : ℝ ↦
@@ -221,7 +226,7 @@ private theorem integrable_complexExp_mul_div_cauchyKernel (u : ℝ) :
       unfold e
       rw [Complex.norm_exp]
       norm_num)
-  simpa [e, div_eq_mul_inv] using hprod
+  simpa [e, div_eq_mul_inv] using! hprod
 
 /-- The real Cauchy-kernel identity used term-by-term in the finite
 Harman--Parseval expansion. -/
@@ -356,12 +361,12 @@ theorem integral_finiteDirichletCosineDensity
       intro j hj
       ring
     _ = ∑ i ∈ s, ∑ j ∈ s, ∫ t : ℝ, term i j t := by
-      rw [integral_finset_sum s]
+      rw [integral_finsetSum s]
       · apply Finset.sum_congr rfl
         intro i hi
-        rw [integral_finset_sum s (hterm i hi)]
+        rw [integral_finsetSum s (hterm i hi)]
       · intro i hi
-        exact integrable_finset_sum s (hterm i hi)
+        exact integrable_finsetSum s (hterm i hi)
     _ = ∑ i ∈ s, ∑ j ∈ s,
         (a i * a j / (Real.sqrt (d i) * Real.sqrt (d j))) *
           (2 * Real.pi *
@@ -486,7 +491,7 @@ theorem abs_ΨReal_sq_eq_sum_powerset_maxIndicator
   intro T hT
   by_cases hSz : (freshProduct S : ℝ) ≤ z <;>
     by_cases hTz : (freshProduct T : ℝ) ≤ z <;>
-      simp [hSz, hTz, max_le_iff]
+      simp [hSz, hTz]
 
 /-- Exact finite double-sum formula for the existing inverse-square smooth
 energy. -/
@@ -502,7 +507,7 @@ theorem smoothEnergy_eq_sum_powerset_max
   have hprodPos (S : Finset ℕ) (hS : S ∈ P) :
       0 < (freshProduct S : ℝ) := by
     have hsub : S ⊆ (y + 1).primesBelow := by
-      simpa only [P, Finset.mem_powerset] using hS
+      simpa only [P, Finset.mem_powerset] using! hS
     have hnat : 0 < freshProduct S :=
       freshProduct_pos_of_primes fun p hp ↦
         Nat.prime_of_mem_primesBelow (hsub hp)
@@ -545,14 +550,14 @@ theorem smoothEnergy_eq_sum_powerset_max
           if max (freshProduct S : ℝ) (freshProduct T : ℝ) ≤ z then
             freshCharacter omega S * freshCharacter omega T / z ^ 2
           else 0 := by
-      rw [integral_finset_sum P]
+      rw [integral_finsetSum P]
       · apply Finset.sum_congr rfl
         intro S hS
-        rw [integral_finset_sum P]
+        rw [integral_finsetSum P]
         intro T hT
         exact integrableOn_tailIndicator_div_sq (hmaxPos S hS T hT) _
       · intro S hS
-        exact integrable_finset_sum P fun T hT ↦
+        exact integrable_finsetSum P fun T hT ↦
           integrableOn_tailIndicator_div_sq (hmaxPos S hS T hT) _
     _ = ∑ S ∈ P, ∑ T ∈ P,
         freshCharacter omega S * freshCharacter omega T /
@@ -575,7 +580,7 @@ private theorem log_freshProduct
 
 /-- Square root of a squarefree prime product. -/
 private theorem sqrt_freshProduct
-    {S : Finset ℕ} (hprime : ∀ p ∈ S, p.Prime) :
+    {S : Finset ℕ} (_hprime : ∀ p ∈ S, p.Prime) :
     Real.sqrt (freshProduct S : ℝ) =
       ∏ p ∈ S, Real.sqrt (p : ℝ) := by
   unfold freshProduct
@@ -636,7 +641,7 @@ noncomputable def harperDirichletPolynomial
       Complex.exp ((t * Real.log (freshProduct S : ℝ) : ℝ) *
         Complex.I)
 
-private noncomputable def harperComplexEulerFactor
+noncomputable def harperComplexEulerFactor
     (omega : Omega) (p : ℕ) (t : ℝ) : ℂ :=
   1 + (((ε omega p / Real.sqrt (p : ℝ) : ℝ) : ℂ) *
     Complex.exp ((t * Real.log (p : ℝ) : ℝ) * Complex.I))
@@ -658,7 +663,7 @@ theorem prod_harperComplexEulerFactor_eq_dirichletPolynomial
   exact Nat.prime_of_mem_primesBelow ((Finset.mem_powerset.mp hS) hp)
 
 private theorem normSq_harperComplexEulerFactor
-    (omega : Omega) {p : ℕ} (hp : 0 < p) (t : ℝ) :
+    (omega : Omega) {p : ℕ} (_hp : 0 < p) (t : ℝ) :
     Complex.normSq (harperComplexEulerFactor omega p t) =
       harperEulerFactor omega p t := by
   unfold harperComplexEulerFactor harperEulerFactor
@@ -666,7 +671,7 @@ private theorem normSq_harperComplexEulerFactor
   simp only [Complex.add_re, Complex.add_im, Complex.one_re, Complex.one_im,
     Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
     Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im,
-    zero_mul, sub_zero, zero_add, mul_zero, add_zero]
+    zero_mul, sub_zero, zero_add, add_zero]
   ring
 
 /-- The real Euler-product density is the squared norm of its complex
@@ -771,7 +776,7 @@ theorem integral_harperEulerDensity_div_cauchyKernel
   have hprodPos (S : Finset ℕ) (hS : S ∈ P) :
       0 < (freshProduct S : ℝ) := by
     have hsub : S ⊆ (y + 1).primesBelow := by
-      simpa only [P, Finset.mem_powerset] using hS
+      simpa only [P, Finset.mem_powerset] using! hS
     have hnat : 0 < freshProduct S :=
       freshProduct_pos_of_primes fun p hp ↦
         Nat.prime_of_mem_primesBelow (hsub hp)
@@ -780,7 +785,7 @@ theorem integral_harperEulerDensity_div_cauchyKernel
     (fun S ↦ freshCharacter omega S)
     (fun S ↦ (freshProduct S : ℝ)) hprodPos
   simpa only [P, harperEulerDensity_eq_sum_powerset_cosine,
-    smoothEnergy_eq_sum_powerset_max] using h
+    smoothEnergy_eq_sum_powerset_max] using! h
 
 /-- Continuity in the vertical parameter; in particular the density is
 integrable on every bounded interval. -/
@@ -810,8 +815,8 @@ theorem integrable_harperEulerDensity_div_cauchyKernel
         Real.log (freshProduct T : ℝ))).const_mul _
   have hsum : Integrable (fun t : ℝ ↦
       ∑ S ∈ P, ∑ T ∈ P, term S T t) :=
-    integrable_finset_sum P fun S hS ↦
-      integrable_finset_sum P fun T hT ↦ hterm S T
+    integrable_finsetSum P fun S hS ↦
+      integrable_finsetSum P fun T hT ↦ hterm S T
   apply hsum.congr
   exact ae_of_all volume fun t ↦ by
     change (∑ S ∈ P, ∑ T ∈ P, term S T t) =

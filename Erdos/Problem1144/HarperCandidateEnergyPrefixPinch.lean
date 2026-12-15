@@ -1,6 +1,12 @@
-import Erdos.Problem1144.HarperCandidateEnergyPrefixTaylor
-import Erdos.Problem1144.HarperCandidateEnergyTwoHeightScheduled
-import Erdos.Problem1144.HarperRankinBlockIndependence
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateEnergyPrefixTaylor
+public import Erdos.Problem1144.HarperCandidateEnergyTwoHeightScheduled
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open Erdos.Problem520
@@ -95,7 +101,6 @@ private theorem candidate_rankinPrefix_oscillation_bound :
       exact Nat.add_left_cancel h
     _ ≤ ∑' j, E j := hE.sum_le_tsum _ (fun j hj => hE0 j)
 
-
 private theorem candidate_rankinPrefix_log_upper
     (y start m : ℕ) {a : ℝ} (ha : 0 ≤ a) (t : ℝ) (eta : HarperPrimeCube y) :
     Real.log (candidateRankinSubsetNormalizedDensity y
@@ -111,13 +116,13 @@ private theorem candidate_rankinPrefix_log_upper
     have h := pow_le_pow_left₀ (harperRankinEulerRadius_nonneg p.1 a)
       (harperRankinEulerRadius_le_inv_sqrt
         (Nat.prime_of_mem_primesBelow p.property).one_le ha) 2
-    simpa [inv_pow, Real.sq_sqrt (Nat.cast_nonneg p.1)] using h
+    simpa [inv_pow, Real.sq_sqrt (Nat.cast_nonneg p.1)] using! h
   have hfour : (∑ p ∈ P, harperRankinEulerRadius p.1 a ^ 4) ≤ 1 := by
     calc
       _ ≤ ∑ p ∈ P, (p.1 : ℝ)⁻¹ ^ 2 := by
         apply Finset.sum_le_sum
         intro p hp
-        simpa only [← pow_mul, Nat.reduceMul] using pow_le_pow_left₀ (sq_nonneg _) (hrad p) 2
+        simpa only [← pow_mul, Nat.reduceMul] using! pow_le_pow_left₀ (sq_nonneg _) (hrad p) 2
       _ ≤ harperPrimeSquareBudget y := Finset.sum_le_sum_of_subset_of_nonneg
         P.subset_univ (fun p hp hnp => by positivity)
       _ ≤ 1 := harperPrimeSquareBudget_le_one y
@@ -181,7 +186,7 @@ theorem candidate_exists_rankinLogBallot_prefixDensity_le_powTwo_div_fourth :
   have hosc := ho start m y (by omega) hym a ha t ht
   have hrecip := (hr 1 start n y (by omega) hy t
     (by rw [abs_of_nonneg (show 0 ≤ t by linarith [ht.1])]; norm_num; linarith [ht.1])
-    (by rw [abs_of_nonneg (show 0 ≤ t by linarith [ht.1])]; simpa using ht.2) k).1
+    (by rw [abs_of_nonneg (show 0 ≤ t by linarith [ht.1])]; simpa using! ht.2) k).1
   have hsum : (∑ p ∈ harperScheduledPrimeRangeFrom y start m, (p.1 : ℝ)⁻¹) ≤
       (m : ℝ) * Real.log 2 + L := by
     rw [sum_inv_harperScheduledPrimeRangeFrom_eq,

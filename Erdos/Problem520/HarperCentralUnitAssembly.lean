@@ -1,5 +1,9 @@
-import Erdos.Problem520.HarperDyadicEnergyAssembly
-import Erdos.Problem520.HarperParsevalTail
+module
+
+public import Erdos.Problem520.HarperDyadicEnergyAssembly
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set
 open scoped BigOperators ENNReal
@@ -48,13 +52,13 @@ theorem abs_bounds_of_mem_harperOuterCentralBand
     (1 / 2 : ℝ) < |t| ∧ |t| ≤ 1 := by
   cases positive with
   | false =>
-      simp only [harperOuterCentralBand, Bool.false_eq_true, if_false,
+      simp only [harperOuterCentralBand, Bool.false_eq_true, ite_false,
         Set.mem_Ico] at ht
       have htneg : t < 0 := ht.2.trans (by norm_num)
       rw [abs_of_neg htneg]
       constructor <;> linarith
   | true =>
-      simp only [harperOuterCentralBand, if_true, Set.mem_Ioc] at ht
+      simp only [harperOuterCentralBand, ite_true, Set.mem_Ioc] at ht
       have htpos : 0 < t := (by norm_num : (0 : ℝ) < 1 / 2).trans ht.1
       rwa [abs_of_pos htpos]
 
@@ -62,7 +66,7 @@ theorem disjoint_harperOuterCentralBand_false_core :
     Disjoint (harperOuterCentralBand false) (harperDyadicCore 0) := by
   rw [Set.disjoint_left]
   intro t htOuter htCore
-  simp only [harperOuterCentralBand, Bool.false_eq_true, if_false,
+  simp only [harperOuterCentralBand, Bool.false_eq_true, ite_false,
     Set.mem_Ico] at htOuter
   simp only [harperDyadicCore, Set.mem_Icc, harperDyadicRadius] at htCore
   norm_num at htCore
@@ -75,11 +79,11 @@ theorem disjoint_harperOuterCentralBand_false_union_core_true :
   rw [Set.disjoint_left]
   intro t htLeft htRight
   rcases htLeft with htOuter | htCore
-  · simp only [harperOuterCentralBand, Bool.false_eq_true, if_false,
-      if_true, Set.mem_Ico, Set.mem_Ioc] at htOuter htRight
+  · simp only [harperOuterCentralBand, Bool.false_eq_true, ite_false,
+      ite_true, Set.mem_Ico, Set.mem_Ioc] at htOuter htRight
     linarith
   · simp only [harperDyadicCore, Set.mem_Icc, harperDyadicRadius] at htCore
-    simp only [harperOuterCentralBand, if_true, Set.mem_Ioc] at htRight
+    simp only [harperOuterCentralBand, ite_true, Set.mem_Ioc] at htRight
     norm_num at htCore
     linarith
 
@@ -89,7 +93,7 @@ theorem harperCentralUnitSet_split :
         harperOuterCentralBand true := by
   ext t
   simp only [harperCentralUnitSet, harperOuterCentralBand,
-    Bool.false_eq_true, if_false, if_true, harperDyadicCore,
+    Bool.false_eq_true, ite_false, ite_true, harperDyadicCore,
     harperDyadicRadius, Set.mem_Icc, Set.mem_Ico, Set.mem_Ioc,
     Set.mem_union]
   norm_num
@@ -120,7 +124,7 @@ theorem harperEulerSetEnergy_centralUnit_split
         |>.integrableOn_compact isCompact_Icc
     exact hIcc.mono_set (by
       intro t ht
-      simp only [harperOuterCentralBand, Bool.false_eq_true, if_false,
+      simp only [harperOuterCentralBand, Bool.false_eq_true, ite_false,
         Set.mem_Ico] at ht
       exact ⟨ht.1, by linarith [ht.2]⟩)
   have hcore :=
@@ -134,7 +138,7 @@ theorem harperEulerSetEnergy_centralUnit_split
         |>.integrableOn_compact isCompact_Icc
     exact hIcc.mono_set (by
       intro t ht
-      simp only [harperOuterCentralBand, if_true, Set.mem_Ioc] at ht
+      simp only [harperOuterCentralBand, ite_true, Set.mem_Ioc] at ht
       exact ⟨by linarith [ht.1], ht.2⟩)
   unfold harperEulerSetEnergy at ⊢
   rw [harperCentralUnitSet_split,
@@ -161,13 +165,13 @@ theorem harperEulerUnitInterval_zero_subset_centralUnit
   intro t ht
   cases positive with
   | false =>
-      simp only [harperEulerUnitInterval, Bool.false_eq_true, if_false,
+      simp only [harperEulerUnitInterval, Bool.false_eq_true, ite_false,
         Set.mem_Ioc] at ht
       simp only [harperCentralUnitSet, Set.mem_Icc]
       norm_num at ht ⊢
       exact ⟨by linarith, by linarith⟩
   | true =>
-      simp only [harperEulerUnitInterval, if_true, Set.mem_Ico] at ht
+      simp only [harperEulerUnitInterval, ite_true, Set.mem_Ico] at ht
       simp only [harperCentralUnitSet, Set.mem_Icc]
       norm_num at ht ⊢
       exact ⟨by linarith, by linarith⟩
@@ -323,7 +327,3 @@ theorem integral_harperEulerLocalEnergy_zero_twoThird_le_of_centralUnit
 
 end Problem520
 end Erdos
-
-#print axioms Erdos.Problem520.harperEulerSetEnergy_centralUnit_split
-#print axioms Erdos.Problem520.integral_harperEulerSetEnergy_centralUnit_twoThird_le
-#print axioms Erdos.Problem520.integral_harperEulerLocalEnergy_zero_twoThird_le_of_centralUnit

@@ -1,5 +1,10 @@
-import Erdos.Problem520.HarperTiltedBounds
-import Mathlib.Analysis.Complex.Exponential
+module
+
+public import Erdos.Problem520.HarperTiltedBounds
+public import Mathlib.Analysis.Complex.Exponential
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory
 open scoped BigOperators ComplexConjugate
@@ -66,7 +71,7 @@ theorem integral_harperCenteredLinearPrimeIncrement_sq
         ∂harperTiltedCoin p t) =
       harperCenteredLinearPrimeVariance p t u := by
   simpa only [harperCenteredLinearPrimeIncrement,
-    harperCenteredLinearPrimeVariance] using
+    harperCenteredLinearPrimeVariance] using!
       integral_harperLinearPrimeIncrement_sub_mean_sq p t u
 
 /-- Cubic absolute moment inherited from the uniform pointwise envelope. -/
@@ -75,7 +80,7 @@ theorem integral_abs_harperCenteredLinearPrimeIncrement_pow_three_le
     (∫ b, |harperCenteredLinearPrimeIncrement p t u b| ^ 3
         ∂harperTiltedCoin p t) ≤
       8 * (Real.sqrt (p : ℝ))⁻¹ ^ 3 := by
-  simpa only [harperCenteredLinearPrimeIncrement] using
+  simpa only [harperCenteredLinearPrimeIncrement] using!
     integral_abs_harperLinearPrimeIncrement_sub_mean_pow_three_le hp t u
 
 /-- The purely imaginary exponent used in the one-coordinate
@@ -378,7 +383,7 @@ theorem harperTiltedLinearPrimeBlockCharacteristic_eq_prod
           Complex.exp
             (harperCharacteristicExponent p.1.1 t u v (eta p.1))
           ∂harperTiltedCubeLaw y t := by
-      simpa only [g, coord, Function.comp_apply] using hprod
+      simpa only [g, coord, Function.comp_apply] using! hprod
     _ = ∏ p : S,
         harperTiltedLinearPrimeCharacteristic p.1.1 t u v := by
       apply Finset.prod_congr rfl

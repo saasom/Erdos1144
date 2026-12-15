@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateWeightedEulerIntervalSplit
-import Erdos.Problem1144.HarperCandidateEnergyNormalizerUpper
+module
+
+public import Erdos.Problem1144.HarperCandidateWeightedEulerIntervalSplit
+public import Erdos.Problem1144.HarperCandidateEnergyNormalizerUpper
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set
 open scoped BigOperators
@@ -59,7 +64,7 @@ private theorem cutoff_log_bounds {U : ℝ} (hU : 0 < U) (hU1 : U ≤ 1 / 4) :
       linarith [Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)]
     exact hl4.trans ((le_div_iff₀ (by positivity : 0 < 2 * U)).mpr (by nlinarith))
   have he : (4 : ℝ) ≤ Real.exp L := by
-    simpa only [Real.exp_log (by norm_num : (0 : ℝ) < 4)] using Real.exp_le_exp.mpr hL
+    simpa only [Real.exp_log (by norm_num : (0 : ℝ) < 4)] using! Real.exp_le_exp.mpr hL
   have hy : 4 ≤ ⌊Real.exp L⌋₊ := (Nat.le_floor_iff (Real.exp_pos L).le).mpr he
   have hypos : (0 : ℝ) < (⌊Real.exp L⌋₊ : ℝ) := by exact_mod_cast (by omega : 0 < ⌊Real.exp L⌋₊)
   have hfloor := Nat.lt_floor_add_one (Real.exp L)
@@ -74,7 +79,7 @@ private theorem cutoff_log_bounds {U : ℝ} (hU : 0 < U) (hU1 : U ≤ 1 / 4) :
   rw [Real.log_exp] at hupper
   refine ⟨hy, ?_, hupper⟩
   have : L / 2 ≤ Real.log (⌊Real.exp L⌋₊ : ℝ) := by linarith
-  simpa only [L, div_div, show (2 : ℝ) * U * 2 = 4 * U by ring] using this
+  simpa only [L, div_div, show (2 : ℝ) * U * 2 = 4 * U by ring] using! this
 
 /-- An absolute constant for the actual normalized small-height energy. -/
 def candidateEulerIntervalMomentConstant : ℝ :=

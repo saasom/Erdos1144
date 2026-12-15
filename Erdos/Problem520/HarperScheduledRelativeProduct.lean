@@ -1,5 +1,9 @@
-import Erdos.Problem520.HarperScheduledRelativeInterval
-import Erdos.Problem520.HarperFiniteSlicing
+module
+
+public import Erdos.Problem520.HarperFiniteSlicing
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators Topology
@@ -85,7 +89,7 @@ theorem eventually_harperScheduledStrongBudget_le_width_mul_relativeGaussianMass
   have hrightNonneg : 0 ≤ (1 / 4 : ℝ) * Real.sqrt n := by positivity
   have haSq : (|a| + 1) ^ 2 ≤
       ((1 / 4 : ℝ) * Real.sqrt n) ^ 2 :=
-    (sq_le_sq₀ haNonneg hrightNonneg).2 (by simpa only [n] using ha)
+    (sq_le_sq₀ haNonneg hrightNonneg).2 (by simpa only [n] using! ha)
   have hq : q ≤ n / 8 := by
     dsimp [q]
     nlinarith
@@ -112,7 +116,7 @@ theorem eventually_harperScheduledStrongBudget_le_width_mul_relativeGaussianMass
   have hdenPos : 0 < 2 * D ^ 2 * Real.exp q := by positivity
   have hdiv : 260 / T ≤ 1 / (2 * D ^ 2 * Real.exp q) := by
     apply (div_le_div_iff₀ hTPos hdenPos).2
-    convert hcross using 1 <;> ring
+    convert! hcross using 1 <;> ring
   calc
     260 / harperScheduledStrongComparisonFrequency j = 260 / T := rfl
     _ ≤ 1 / (2 * D ^ 2 * Real.exp q) := hdiv
@@ -123,79 +127,6 @@ theorem eventually_harperScheduledStrongBudget_le_width_mul_relativeGaussianMass
       rw [show -2 * (|a| + 1) ^ 2 = -(2 * (|a| + 1) ^ 2) by ring,
         Real.exp_neg]
       field_simp [Real.exp_ne_zero]
-
-/-- One moderate scheduled cell incurs only the summable multiplicative
-loss `1 + (j+1)⁻²`. -/
-theorem exists_eventually_harperScheduledRelativeIntervalProbability_le_one_add_width_mul_gaussian
-    (M : ℕ) :
-    ∃ J : ℕ, ∀ j : ℕ, J ≤ j → ∀ y : ℕ,
-      harperBlockEndpoint (j + 1) ≤ y →
-        ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M →
-          ∀ a : ℝ,
-            |a| + 1 ≤ (1 / 4 : ℝ) *
-              Real.sqrt (((2 ^ j : ℕ) : ℝ)) →
-            (harperCenteredLinearBlockLaw y
-              (harperScheduledPrimeBlock y j) t t).real
-                (Ioc a (a + harperScheduledRelativeIntervalWidth j)) ≤
-              (1 + harperScheduledRelativeIntervalWidth j) *
-                (harperGaussianBlockLaw y
-                  (harperScheduledPrimeBlock y j) t t).real
-                    (Ioc a (a + harperScheduledRelativeIntervalWidth j)) := by
-  obtain ⟨Jcdf, hJcdf⟩ :=
-    exists_eventually_harperScheduledDiagonalCDFDistance_le_strong_unconditional M
-  obtain ⟨Jvar, hJvar⟩ :=
-    exists_eventually_harperScheduledDiagonalVariance_third_threeEighths M
-  obtain ⟨Jbudget, hJbudget⟩ := eventually_atTop.1
-    eventually_harperScheduledStrongBudget_le_width_mul_relativeGaussianMass
-  refine ⟨max (max Jcdf Jvar) Jbudget, ?_⟩
-  intro j hj y hy t htLower htUpper a ha
-  have hjcdf : Jcdf ≤ j :=
-    (le_max_left Jcdf Jvar).trans (le_max_left _ Jbudget) |>.trans hj
-  have hjvar : Jvar ≤ j :=
-    (le_max_right Jcdf Jvar).trans (le_max_left _ Jbudget) |>.trans hj
-  have hjbudget : Jbudget ≤ j := (le_max_right _ Jbudget).trans hj
-  let rho := harperCenteredLinearBlockLaw y
-    (harperScheduledPrimeBlock y j) t t
-  let nu := harperGaussianBlockLaw y
-    (harperScheduledPrimeBlock y j) t t
-  let delta := harperScheduledRelativeIntervalWidth j
-  have hdist : harperCDFDistance rho nu ≤
-      130 / harperScheduledStrongComparisonFrequency j :=
-    hJcdf j hjcdf y hy t htLower htUpper
-  have habs : |rho.real (Ioc a (a + delta)) -
-      nu.real (Ioc a (a + delta))| ≤ 2 * harperCDFDistance rho nu :=
-    abs_measureReal_Ioc_sub_le_two_mul_cdfDistance rho nu
-      (by dsimp [delta]; linarith [harperScheduledRelativeIntervalWidth_pos j])
-  have hvar := hJvar j hjvar y hy t htLower htUpper
-  have hgaussian :
-      (delta / 2) * Real.exp (-2 * (|a| + 1) ^ 2) ≤
-        nu.real (Ioc a (a + delta)) := by
-    dsimp only [nu, harperGaussianBlockLaw]
-    exact gaussianReal_real_Ioc_ge_of_variance_mem
-      (v := harperLinearBlockVarianceNNReal y
-        (harperScheduledPrimeBlock y j) t t)
-      (by simpa only [coe_harperLinearBlockVarianceNNReal] using hvar.1.le)
-      (by simpa only [coe_harperLinearBlockVarianceNNReal] using hvar.2.le)
-      (by simpa only [delta] using harperScheduledRelativeIntervalWidth_pos j)
-      (by simpa only [delta] using harperScheduledRelativeIntervalWidth_le_one j)
-  have hbudget := hJbudget j hjbudget a ha
-  have herr : rho.real (Ioc a (a + delta)) -
-      nu.real (Ioc a (a + delta)) ≤
-        delta * nu.real (Ioc a (a + delta)) := by
-    calc
-      rho.real (Ioc a (a + delta)) - nu.real (Ioc a (a + delta)) ≤
-          |rho.real (Ioc a (a + delta)) -
-            nu.real (Ioc a (a + delta))| := le_abs_self _
-      _ ≤ 2 * harperCDFDistance rho nu := habs
-      _ ≤ 2 * (130 / harperScheduledStrongComparisonFrequency j) := by gcongr
-      _ = 260 / harperScheduledStrongComparisonFrequency j := by ring
-      _ ≤ delta * ((delta / 2) *
-          Real.exp (-2 * (|a| + 1) ^ 2)) := by simpa only [delta] using hbudget
-      _ ≤ delta * nu.real (Ioc a (a + delta)) := by
-        gcongr
-        exact (harperScheduledRelativeIntervalWidth_pos j).le
-  dsimp only [rho, nu, delta] at herr ⊢
-  linarith
 
 theorem sum_range_harperScheduledRelativeIntervalWidth_le_two (n : ℕ) :
     (∑ j ∈ Finset.range n, harperScheduledRelativeIntervalWidth j) ≤ 2 := by
@@ -220,7 +151,7 @@ theorem sum_range_harperScheduledRelativeIntervalWidth_le_two (n : ℕ) :
             calc
               (((m : ℝ) + 1) ^ 2)⁻¹ ≤
                   ((m : ℝ) * ((m : ℝ) + 1))⁻¹ := by
-                simpa only [one_div] using
+                simpa only [one_div] using!
                   one_div_le_one_div_of_le (mul_pos hmpos hsuccpos)
                     (by nlinarith)
               _ = 1 / (m : ℝ) - 1 / ((m : ℝ) + 1) := by
@@ -274,13 +205,13 @@ theorem prod_one_add_harperScheduledRelativeIntervalWidth_le_exp_two
         (1 + harperScheduledRelativeIntervalWidth (start + (i : ℕ)))) ≤
         ∏ i : Fin n,
           Real.exp (harperScheduledRelativeIntervalWidth (start + (i : ℕ))) := by
-      apply Finset.prod_le_prod
+      apply Finset.prod_le_prod₀
       · intro i hi
         exact add_nonneg zero_le_one
           (harperScheduledRelativeIntervalWidth_pos
             (start + (i : ℕ))).le
       · intro i hi
-        simpa only [add_comm] using
+        simpa only [add_comm] using!
           Real.add_one_le_exp
             (harperScheduledRelativeIntervalWidth (start + (i : ℕ)))
     _ = Real.exp (∑ i : Fin n,
@@ -288,74 +219,6 @@ theorem prod_one_add_harperScheduledRelativeIntervalWidth_le_exp_two
       rw [Real.exp_sum]
     _ ≤ Real.exp 2 := Real.exp_le_exp.mpr
       (sum_fin_harperScheduledRelativeIntervalWidth_le_two start n)
-
-/-- Uniform relative comparison of every moderate scheduled lattice cell.
-The constant is `exp 2`, with no path-length loss. -/
-theorem exists_eventually_harperScheduledModerateCoordinateCell_le_exp_two_mul_gaussian
-    (M : ℕ) :
-    ∃ J : ℕ, ∀ start : ℕ, J ≤ start → ∀ n y : ℕ,
-      harperBlockEndpoint (start + n) ≤ y →
-        ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M →
-          ∀ z : Fin n → ℤ,
-            (∀ i : Fin n,
-              |(z i : ℝ) *
-                  harperScheduledRelativeIntervalWidth (start + (i : ℕ))| + 1 ≤
-                (1 / 4 : ℝ) *
-                  Real.sqrt (((2 ^ (start + (i : ℕ)) : ℕ) : ℝ))) →
-            (Measure.pi (fun i : Fin n ↦
-              harperCenteredLinearBlockLaw y
-                (harperScheduledPrimeBlock y (start + (i : ℕ))) t t)).real
-                (harperLatticeIocCell
-                  (fun i : Fin n ↦
-                    harperScheduledRelativeIntervalWidth (start + (i : ℕ))) z) ≤
-              Real.exp 2 *
-                (Measure.pi (fun i : Fin n ↦
-                  harperGaussianBlockLaw y
-                    (harperScheduledPrimeBlock y (start + (i : ℕ))) t t)).real
-                  (harperLatticeIocCell
-                    (fun i : Fin n ↦
-                      harperScheduledRelativeIntervalWidth (start + (i : ℕ))) z) := by
-  obtain ⟨J, hJ⟩ :=
-    exists_eventually_harperScheduledRelativeIntervalProbability_le_one_add_width_mul_gaussian M
-  refine ⟨J, ?_⟩
-  intro start hstart n y hy t htLower htUpper z hz
-  let rho : Fin n → Measure ℝ := fun i ↦
-    harperCenteredLinearBlockLaw y
-      (harperScheduledPrimeBlock y (start + (i : ℕ))) t t
-  let nu : Fin n → Measure ℝ := fun i ↦
-    harperGaussianBlockLaw y
-      (harperScheduledPrimeBlock y (start + (i : ℕ))) t t
-  let delta : Fin n → ℝ := fun i ↦
-    harperScheduledRelativeIntervalWidth (start + (i : ℕ))
-  let C : Fin n → ℝ := fun i ↦ 1 + delta i
-  have hendpoint (i : Fin n) :
-      harperBlockEndpoint (start + (i : ℕ) + 1) ≤ y := by
-    exact (monotone_harperBlockEndpoint (by omega)).trans hy
-  have hstarti (i : Fin n) : J ≤ start + (i : ℕ) := by omega
-  have hcoord (i : Fin n) :
-      (rho i).real (Ioc ((z i : ℝ) * delta i)
-        ((z i : ℝ) * delta i + delta i)) ≤
-        C i * (nu i).real (Ioc ((z i : ℝ) * delta i)
-          ((z i : ℝ) * delta i + delta i)) := by
-    exact hJ (start + (i : ℕ)) (hstarti i) y (hendpoint i)
-      t htLower htUpper ((z i : ℝ) * delta i)
-      (by simpa only [delta] using hz i)
-  have hprod := measureReal_pi_coordinateCell_le_prod_mul rho nu C
-    (fun i ↦ (z i : ℝ) * delta i) delta hcoord
-  have hCprod : (∏ i, C i) ≤ Real.exp 2 := by
-    simpa only [C, delta] using
-      prod_one_add_harperScheduledRelativeIntervalWidth_le_exp_two start n
-  have hQnonneg : 0 ≤ (Measure.pi nu).real
-      (harperCoordinateIocCell (fun i ↦ (z i : ℝ) * delta i) delta) :=
-    measureReal_nonneg
-  calc
-    (Measure.pi rho).real (harperLatticeIocCell delta z) ≤
-        (∏ i, C i) *
-          (Measure.pi nu).real (harperLatticeIocCell delta z) := by
-      simpa only [harperLatticeIocCell] using hprod
-    _ ≤ Real.exp 2 *
-        (Measure.pi nu).real (harperLatticeIocCell delta z) := by
-      exact mul_le_mul_of_nonneg_right hCprod (by positivity)
 
 end Problem520
 end Erdos

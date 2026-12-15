@@ -1,7 +1,14 @@
-import Erdos.Problem1144.HarperCandidateCovarianceScreenWhiteKernel
-import Erdos.Problem1144.HarperCandidateCovarianceFrequencyRemainder
-import Erdos.Problem1144.HarperCandidateCovarianceTerminalFrequency
-import Erdos.Problem1144.HarperCandidateCovarianceReflection
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateCovarianceScreenWhiteKernel
+public import Erdos.Problem1144.HarperCandidateCovarianceFrequencyRemainder
+public import Erdos.Problem1144.HarperCandidateCovarianceTerminalFrequency
+public import Erdos.Problem1144.HarperCandidateCovarianceReflection
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 
@@ -40,7 +47,7 @@ theorem candidate_mem_retainedFrequencySet_neg (start N d M : ℕ) (W : ℝ)
     -t ∈ candidateCovarianceRetainedFrequencySet start N d M W s ω ↔
       t ∈ candidateCovarianceRetainedFrequencySet start N d M W s ω := by
   simp only [candidateCovarianceRetainedFrequencySet, mem_inter_iff,
-    candidate_mem_screenedHeightSet_neg, candidateCovarianceFrequencyWindow, mem_setOf_eq, abs_neg]
+    candidate_mem_screenedHeightSet_neg, candidateCovarianceFrequencyWindow, mem_ofPred_eq, abs_neg]
 
 /-- Common coefficient-error budget: all outside-annulus energy and the
 literal screen deletion on the common mesh event, with Parseval normalization. -/
@@ -84,7 +91,7 @@ theorem candidate_retainedWhiteKernel_distance_le (y start N d M : ℕ) (W : ℝ
         (measurable_id.prodMk measurable_const)).compl
   have hFi : Integrable F := by
     simp only [F, candidate_criticalEuler_norm_sq_eq_cauchyDensity]
-    convert Problem520.integrable_harperEulerDensity_div_cauchyKernel y ω using 1 <;> norm_num
+    convert! Problem520.integrable_harperEulerDensity_div_cauchyKernel y ω using 1; norm_num
   have hFn : ∀ t, 0 ≤ F t := fun t => sq_nonneg _
   have hsub : Icc (-H) H \ S ⊆ Iᶜ ∪ (I ∩ D) := by
     intro t ht
@@ -114,7 +121,7 @@ theorem candidate_retainedWhiteKernel_distance_le (y start N d M : ℕ) (W : ℝ
   change (1 / (2 * Real.pi * T)) * (∫ t in Icc (-H) H \ S, F t) ≤ _
   unfold candidateCovarianceRetainedError
   rw [show candidateCovarianceFrequencyWindow d M = I from rfl, hR, hC]
-  simpa only [one_div, div_eq_mul_inv, mul_comm, one_mul] using
+  simpa only [one_div, div_eq_mul_inv, mul_comm, one_mul] using!
     mul_le_mul_of_nonneg_left he (by positivity : 0 ≤ 1 / (2 * Real.pi * T))
 
 set_option backward.isDefEq.respectTransparency false in
@@ -152,7 +159,7 @@ theorem candidate_exists_retainedError_integral_bound :
   rw [integral_div, integral_add hiR hiD, heR]
   have hh := div_le_div_of_nonneg_right (add_le_add hrem hdel)
     (by positivity : 0 ≤ 2 * Real.pi * T)
-  convert hh using 1 <;> ring
+  convert! hh using 1; ring
 
 end
 end Erdos.Problem1144

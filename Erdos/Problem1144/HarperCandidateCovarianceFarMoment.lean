@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateCovarianceFarMass
-import Erdos.Problem1144.HarperCandidateCovarianceHalfDensityEnvelope
-import Erdos.Problem1144.HarperCandidateCovarianceFarGapIntegral
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceFarMass
+public import Erdos.Problem1144.HarperCandidateCovarianceHalfDensityEnvelope
+public import Erdos.Problem1144.HarperCandidateCovarianceFarGapIntegral
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 
@@ -32,7 +37,7 @@ private theorem integral_rowWeight_le (Y : ℕ) (T B : ℝ) (z : ℝ × ℝ) :
   have hp : Measurable (fun ω : Omega => (z, ω)) := measurable_const.prodMk measurable_id
   have hm0 := (candidate_measurable_eulerBandRowWeight_joint Y T B).comp hp
   have hm : Measurable (fun ω : Omega => candidateEulerBandRowWeight Y ω T B z) := by
-    simpa only [Function.comp_apply] using hm0
+    simpa only [Function.comp_apply] using! hm0
   have hn (ω : Omega) : 0 ≤ candidateEulerBandRowWeight Y ω T B z := by
     unfold candidateEulerBandRowWeight
     positivity
@@ -41,7 +46,7 @@ private theorem integral_rowWeight_le (Y : ℕ) (T B : ℝ) (z : ℝ × ℝ) :
       rw [Real.norm_eq_abs, abs_of_nonneg (hn ω)]
       exact candidate_eulerBandRowWeight_le_halfDensityPair Y ω T B z)
   have hb := integral_mono hri hi (fun ω => candidate_eulerBandRowWeight_le_halfDensityPair Y ω T B z)
-  simpa only [integral_mul_const, integral_const_mul] using hb
+  simpa only [integral_mul_const, integral_const_mul] using! hb
 
 /-- The actual common far mass has a uniform expectation bound. This
 combines the arithmetic half-density moment, exact Fubini, both clipped

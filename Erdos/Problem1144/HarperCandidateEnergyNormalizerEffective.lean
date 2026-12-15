@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateEnergyNormalizer
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyNormalizer
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter
 open scoped Topology
@@ -9,7 +14,7 @@ private theorem candidate_log_floor_exp_lower {L : ℝ} (hL : Real.log 4 ≤ L) 
     4 ≤ ⌊Real.exp L⌋₊ ∧ L / 2 ≤ Real.log (⌊Real.exp L⌋₊ : ℝ) ∧
       Real.log (⌊Real.exp L⌋₊ : ℝ) ≤ L := by
   have hexp : (4 : ℝ) ≤ Real.exp L := by
-    simpa only [Real.exp_log (by norm_num : (0 : ℝ) < 4)] using Real.exp_le_exp.mpr hL
+    simpa only [Real.exp_log (by norm_num : (0 : ℝ) < 4)] using! Real.exp_le_exp.mpr hL
   have hz : 4 ≤ ⌊Real.exp L⌋₊ := (Nat.le_floor_iff (Real.exp_pos L).le).mpr hexp
   have hzpos : (0 : ℝ) < (⌊Real.exp L⌋₊ : ℝ) := by exact_mod_cast (by omega : 0 < ⌊Real.exp L⌋₊)
   have hzR : (4 : ℝ) ≤ (⌊Real.exp L⌋₊ : ℝ) := by exact_mod_cast hz
@@ -76,21 +81,9 @@ theorem candidate_rankinNormalizer_lower_polynomial
     field_simp
   have hs : Real.log 4 ≤ Real.log (y : ℝ) / (1 + (4 * V / Real.log y) * Real.log y) := by
     rw [he]
-    exact (le_div_iff₀ hden).mpr (by simpa only [mul_comm] using hsize)
+    exact (le_div_iff₀ hden).mpr (by simpa only [mul_comm] using! hsize)
   have h := candidate_rankinNormalizer_lower_effective_cutoff hy ha hs
   rw [he] at h
-  convert h using 1 <;> field_simp <;> ring
-
-/-- For each fixed nonnegative `V`, the polynomial normalizer lower bound
-holds eventually, with one absolute numerator constant. -/
-theorem candidate_rankinNormalizer_eventually_lower_polynomial
-    {V : ℝ} (hV : 0 ≤ V) :
-    ∀ᶠ y : ℕ in atTop,
-      candidateRankinNormalizerConstant * Real.log y / (2 * (1 + 4 * V)) ≤
-        harperRankinPrimeEnergyNormalizer y (4 * V / Real.log y) := by
-  have hlog := Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  filter_upwards [eventually_ge_atTop (4 : ℕ),
-    hlog.eventually_ge_atTop ((1 + 4 * V) * Real.log 4)] with y hy hsize
-  exact candidate_rankinNormalizer_lower_polynomial hV hy hsize
+  convert! h using 1; field_simp
 
 end Erdos.Problem1144

@@ -1,7 +1,12 @@
-import Erdos.Problem1144.HarperCandidateCovarianceRetainedDeletion
-import Erdos.Problem1144.HarperCandidateCovarianceScreenMeasurability
-import Erdos.Problem1144.HarperCandidateGaussianGramMaxima
-import Erdos.Problem1144.HarperCandidateCovariancePerronComparison
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceRetainedDeletion
+public import Erdos.Problem1144.HarperCandidateCovarianceScreenMeasurability
+public import Erdos.Problem1144.HarperCandidateGaussianGramMaxima
+public import Erdos.Problem1144.HarperCandidateCovariancePerronComparison
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped BigOperators
@@ -55,7 +60,7 @@ theorem candidate_retainedEuler_band_selected_crossing_le
     (candidate_measurableSet_covarianceCommonMesh start N M W)
     (candidateCovarianceRetainedError y start N d M W T s) hc.1
     (candidate_retainedError_nonneg y start N d M W hT.le s)
-    (fun ω hω i => by simpa only [sub_sq_comm] using
+    (fun ω hω i => by simpa only [sub_sq_comm] using!
       candidate_retainedWhiteKernel_distance_le y start N d M W s hω hH hT B (u i)) K hε
   have hlog : 0 ≤ Real.log (2 * Fintype.card ι) := Real.log_nonneg (by
     have hn : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos
@@ -68,7 +73,7 @@ theorem candidate_retainedEuler_band_selected_crossing_le
       4 * Real.log (2 * Fintype.card ι) *
         (∫ ω, candidateCovarianceRetainedError y start N d M W T s ω ∂mu) /
           (mu.real (candidateCylinder q η) * ε ^ 2) := by
-    simpa only [← mul_div_assoc, div_div] using he
+    simpa only [← mul_div_assoc, div_div] using! he
   dsimp only [candidateRetainedEulerWhiteCrossing, candidateEulerBandWhiteCrossing]
   dsimp only [S] at h
   linarith

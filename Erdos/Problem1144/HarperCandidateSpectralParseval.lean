@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateSpectralTail
-import Mathlib.Analysis.Fourier.LpSpace
+module
+
+public import Erdos.Problem1144.HarperCandidateSpectralTail
+public import Mathlib.Analysis.Fourier.LpSpace
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory FourierTransform
 open scoped ComplexInnerProductSpace Topology
@@ -31,7 +36,7 @@ theorem candidate_literal_fourier_eq_L2_ae {f : ℝ → ℂ}
   change (∫ ξ, (∫ v, Real.fourierChar (-(v * ξ)) • φ v) • f ξ) =
     ∫ x, φ x • (∫ v, Real.fourierChar (-(x * v)) • f v) at hp
   have hp' : (∫ ξ, (𝓕 φ) ξ • f ξ) = ∫ x, φ x • (𝓕 f) x := by
-    simpa only [SchwartzMap.fourier_coe, Real.fourier_real_eq, mul_comm] using hp
+    simpa only [SchwartzMap.fourier_coe, Real.fourier_real_eq, mul_comm] using! hp
   have he : (∫ ξ, (𝓕 φ) ξ • (hf₂.toLp : ℝ → ℂ) ξ) =
       ∫ ξ, (𝓕 φ) ξ • f ξ := by
     apply integral_congr_ae
@@ -39,7 +44,7 @@ theorem candidate_literal_fourier_eq_L2_ae {f : ℝ → ℂ}
     rw [hx]
   rw [he, hp'] at h
   simpa only [φ, Function.comp_apply,
-    Complex.ofRealCLM_apply, Complex.real_smul] using h
+    Complex.ofRealCLM_apply, Complex.real_smul] using! h
 
 /-- An `L¹ ∩ L²` function has a square-integrable literal Fourier transform. -/
 theorem candidate_literal_fourier_memLp_two {f : ℝ → ℂ}
@@ -73,7 +78,7 @@ theorem candidate_literal_fourier_toL2_eq {f : ℝ → ℂ}
         Real.continuous_fourierChar continuous_mul g.integrable hf
       change (∫ ξ, (∫ v, Real.fourierChar (-(v * ξ)) • g v) • f ξ) =
         ∫ x, g x • (∫ v, Real.fourierChar (-(x * v)) • f v) at hp
-      simpa only [SchwartzMap.fourier_coe, Real.fourier_real_eq, mul_comm] using hp
+      simpa only [SchwartzMap.fourier_coe, Real.fourier_real_eq, mul_comm] using! hp
     _ = ∫ x, g x • (hF₂.toLp : ℝ → ℂ) x := by
       apply integral_congr_ae
       filter_upwards [hF₂.coeFn_toLp] with x hx

@@ -1,6 +1,13 @@
-import Erdos.Problem520.HarperEulerProduct
-import Mathlib.Analysis.PSeries
-import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem520.HarperEulerProduct
+public import Mathlib.Analysis.PSeries
+public import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory
 open scoped BigOperators ComplexConjugate
@@ -84,7 +91,7 @@ theorem harperEulerFactor_pos
   have hpR : (1 : ℝ) < (p : ℝ) := by exact_mod_cast hp.one_lt
   have hsqrtOne : (1 : ℝ) < Real.sqrt (p : ℝ) := by
     rw [Real.lt_sqrt (by norm_num)]
-    simpa using hpR
+    simpa using! hpR
   have htermLt : ‖harperComplexPrimeTerm omega p t‖ < 1 := by
     rw [norm_harperComplexPrimeTerm omega hp.pos t]
     exact (inv_lt_one₀ (Real.sqrt_pos.2 (by positivity))).2 hsqrtOne
@@ -108,7 +115,7 @@ theorem norm_harperComplexPrimeTerm_le_half
     rw [Real.le_sqrt (by norm_num) (by positivity)]
     norm_num
     exact hp
-  simpa [one_div] using inv_anti₀ (by norm_num : (0 : ℝ) < 2) hsqrt
+  simpa [one_div] using! inv_anti₀ (by norm_num : (0 : ℝ) < 2) hsqrt
 
 /-- The quadratic Taylor polynomial for `log (1 + z)`. -/
 noncomputable def harperLogQuadratic (z : ℂ) : ℂ := z - z ^ 2 / 2
@@ -182,30 +189,6 @@ theorem harperEulerDensity_pos
     harperEulerFactor_pos omega
       (Nat.prime_of_mem_primesBelow hp) t
 
-/-- Exact logarithmic factorization of the finite Euler density. -/
-theorem log_harperEulerDensity_eq_two_mul_sum_logIncrement
-    (y : ℕ) (omega : Omega) (t : ℝ) :
-    Real.log (harperEulerDensity y omega t) =
-      2 * ∑ p ∈ (y + 1).primesBelow,
-        harperLogPrimeIncrement omega p t := by
-  unfold harperEulerDensity
-  rw [Real.log_prod]
-  · calc
-      (∑ p ∈ (y + 1).primesBelow,
-          Real.log (harperEulerFactor omega p t)) =
-          ∑ p ∈ (y + 1).primesBelow,
-            2 * harperLogPrimeIncrement omega p t := by
-        apply Finset.sum_congr rfl
-        intro p hp
-        rw [harperLogPrimeIncrement_eq_half_log_factor]
-        ring
-      _ = 2 * ∑ p ∈ (y + 1).primesBelow,
-          harperLogPrimeIncrement omega p t := by
-        rw [Finset.mul_sum]
-  · intro p hp
-    exact (harperEulerFactor_pos omega
-      (Nat.prime_of_mem_primesBelow hp) t).ne'
-
 /-- Explicit cubic remainder for the complex logarithm of one Euler factor. -/
 theorem norm_log_one_add_harperPrimeTerm_sub_quadratic_le
     (omega : Omega) {p : ℕ} (hp : 4 ≤ p) (t : ℝ) :
@@ -269,7 +252,7 @@ theorem summable_harperCubicScale :
     Summable (fun n : ℕ ↦ (Real.sqrt (n : ℝ))⁻¹ ^ 3) := by
   have h := Real.summable_nat_rpow.mpr
     (by norm_num : (-3 / 2 : ℝ) < -1)
-  convert h using 1
+  convert! h using 1
   funext n
   rw [← Real.rpow_neg_one, ← Real.rpow_natCast,
     ← Real.rpow_mul (Real.sqrt_nonneg (n : ℝ)), Real.sqrt_eq_rpow,

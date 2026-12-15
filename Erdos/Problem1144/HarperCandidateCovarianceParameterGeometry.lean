@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceParameterSchedule
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceParameterSchedule
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter
 open scoped Topology
@@ -15,11 +20,11 @@ private theorem log_div_log_tendsto :
   have hwithin : Tendsto (fun x : ℝ => Real.log x / x) atTop (𝓝[>] (0 : ℝ)) :=
     tendsto_nhdsWithin_iff.mpr ⟨hzero, hpos⟩
   have hinv := hwithin.inv_tendsto_nhdsGT_zero.comp Real.tendsto_log_atTop
-  simpa only [Function.comp_def, Pi.inv_apply, inv_div] using hinv
+  simpa only [Function.comp_def, Pi.inv_apply, inv_div] using! hinv
 
 private theorem unrounded_order_tendsto :
     Tendsto (fun T : ℝ => Real.log T / (4000 * Real.log (Real.log T))) atTop atTop := by
-  convert log_div_log_tendsto.atTop_div_const (by norm_num : (0 : ℝ) < 4000) using 1
+  convert! log_div_log_tendsto.atTop_div_const (by norm_num : (0 : ℝ) < 4000) using 1
   ext T
   ring
 
@@ -45,7 +50,7 @@ bound. -/
 theorem candidate_covarianceSchedule_order_log_ratio_tendsto :
     Tendsto (fun T : ℝ => (candidateCovarianceScheduleOrder T : ℝ) *
       Real.log (Real.log T) / Real.log T) atTop (𝓝 (1 / 4000 : ℝ)) := by
-  simpa only [div_div_eq_mul_div] using candidate_covarianceSchedule_order_ratio_tendsto
+  simpa only [div_div_eq_mul_div] using! candidate_covarianceSchedule_order_ratio_tendsto
 
 private theorem eventually_window_scalar :
     ∀ᶠ q : ℝ in atTop, 4 * q ^ 2 ≤ Real.exp (q ^ ((1 : ℝ) / 20)) := by
@@ -136,7 +141,7 @@ theorem candidate_eventually_covarianceSchedule_strong_scale (J : ℕ) :
     eventually_gt_atTop (1 : ℝ),
     hq.eventually_ge_atTop (Real.log (Problem520.harperBlockEndpoint 0 : ℝ)),
     candidate_eventually_covarianceSchedule_room J 0] with T hT hT1 hqT hroom
-  have hST : candidateCovarianceScheduleStart J T ≤ candidateEulerTopIndex T := by simpa using hroom
+  have hST : candidateCovarianceScheduleStart J T ≤ candidateEulerTopIndex T := by simpa using! hroom
   have hA := (candidate_covarianceSchedule_start_log_bounds J hqT).2
   have hL := (candidateEulerTopCutoff_log_bounds hT).2
   have hLn : 0 ≤ Real.log (candidateEulerTopCutoff T : ℝ) :=

@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperRankinCharacteristic
-import Erdos.Problem520.HarperCentralBandMoments
+module
+
+public import Erdos.Problem1144.HarperRankinCharacteristic
+public import Erdos.Problem520.HarperCentralBandMoments
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset Filter
 open scoped BigOperators Topology
@@ -179,7 +184,7 @@ theorem exists_harperRankinScheduledCentralBandVarianceWindow :
     have hmassj : |reciprocalMass - Real.log 2| < (1 / 1000 : ℝ) :=
       hmass j hjmass y hy
     have hoscj : |oscillatoryMass| ≤ (1 / 1000 : ℝ) := by
-      simpa only [oscillatoryMass, Problem520.harperScheduledOscillationMass] using
+      simpa only [oscillatoryMass, Problem520.harperScheduledOscillationMass] using!
         hosc d j y hjosc hy t htLower htUpper
     have hblockUpper :
         harperRankinLinearBlockVariance y
@@ -197,7 +202,7 @@ theorem exists_harperRankinScheduledCentralBandVarianceWindow :
         (∑ p ∈ Problem520.harperScheduledPrimeBlock y j,
             Real.cos (t * Real.log (p.1 : ℝ)) ^ 2 / p.1) =
           (1 / 2 : ℝ) * (reciprocalMass + oscillatoryMass) := by
-      simpa only [reciprocalMass, oscillatoryMass] using
+      simpa only [reciprocalMass, oscillatoryMass] using!
         Problem520.sum_harperScheduledPrimeBlock_cos_sq_div y j t
     rw [hcosineIdentity] at hblockUpper
     have hmassUpper := lt_of_abs_lt hmassj
@@ -414,51 +419,7 @@ theorem harperRankinScheduledPrime_radialWeight_of_strongGap
       congr 1
       ring
 
-/-- Fully arithmetic version of the shifted variance window: for each fixed
-`V`, discard finitely many top blocks and the radial-weight premise of
-`exists_harperRankinScheduledCentralBandVarianceWindow` is automatic. -/
-theorem exists_gap_harperRankinScheduledCentralBandVarianceWindow
-    (V : ℝ) (hV : 0 ≤ V) :
-    ∃ gap J : ℕ, ∀ d j y : ℕ, J + d ≤ j →
-      Problem520.harperBlockEndpoint (j + gap + 1) ≤ y →
-        ∀ t : ℝ,
-          (1 / 2 : ℝ) ^ (d + 1) < |t| →
-          |t| ≤ (1 / 2 : ℝ) ^ d →
-            (1 / 4 : ℝ) < harperRankinLinearBlockVariance y
-                (Problem520.harperScheduledPrimeBlock y j)
-                (4 * V / Real.log (y : ℝ)) t t ∧
-              harperRankinLinearBlockVariance y
-                (Problem520.harperScheduledPrimeBlock y j)
-                (4 * V / Real.log (y : ℝ)) t t < 3 / 8 := by
-  obtain ⟨gap, hgap⟩ := exists_harperRankinRadialGap V
-  obtain ⟨J, hwindow⟩ := exists_harperRankinScheduledCentralBandVarianceWindow
-  refine ⟨gap, J, ?_⟩
-  intro d j y hj hy t htLower htUpper
-  have hyNear : Problem520.harperBlockEndpoint (j + 1) ≤ y := by
-    exact (Problem520.monotone_harperBlockEndpoint (by omega)).trans hy
-  have hyOne : 1 < y := by
-    have hbase := Problem520.harperBlockEndpoint_ge_sixteen (j + gap + 1)
-    omega
-  have ha : 0 ≤ 4 * V / Real.log (y : ℝ) := by
-    positivity
-  exact hwindow d j y hj hyNear
-    (4 * V / Real.log (y : ℝ)) t ha
-    (fun p hpS ↦
-      harperRankinScheduledPrime_radialWeight_of_gap hgap hy p hpS)
-    htLower htUpper
-
 end
 
 end Problem1144
 end Erdos
-
-#print axioms Erdos.Problem1144.harperRankinEulerRadius_sq_eq_inv_mul_rpow_neg
-#print axioms Erdos.Problem1144.fifteen_sixteenths_mul_weight_mul_cos_sq_div_le_rankinVariance
-#print axioms Erdos.Problem1144.rankinBlockVariance_lower_of_radialWeight
-#print axioms Erdos.Problem1144.one_fourth_lt_rankinScheduledBlockVariance_of_weight
-#print axioms Erdos.Problem1144.exists_harperRankinScheduledCentralBandVarianceWindow
-#print axioms Erdos.Problem1144.exists_harperRankinRadialGap
-#print axioms Erdos.Problem1144.harperRankinScheduledPrime_radialWeight_of_gap
-#print axioms Erdos.Problem1144.exists_harperRankinStrongRadialGap
-#print axioms Erdos.Problem1144.harperRankinScheduledPrime_radialWeight_of_strongGap
-#print axioms Erdos.Problem1144.exists_gap_harperRankinScheduledCentralBandVarianceWindow

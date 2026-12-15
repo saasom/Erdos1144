@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateTranslationDiscrete
+module
+
+public import Erdos.Problem1144.HarperCandidateTranslationDiscrete
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped BigOperators
@@ -19,17 +24,17 @@ theorem candidate_integral_finset_f_sq (s : Finset ℕ)
     (∫ ω, (∑ n ∈ s, f ω n) ^ 2 ∂mu) =
       ∑ m ∈ s, ∑ n ∈ s, squareIndicator (m * n) := by
   simp_rw [pow_two, Finset.sum_mul_sum]
-  rw [integral_finset_sum]
+  rw [integral_finsetSum]
   · apply Finset.sum_congr rfl
     intro m hm
-    rw [integral_finset_sum]
+    rw [integral_finsetSum]
     · apply Finset.sum_congr rfl
       intro n hn
       exact integral_f_mul_f_eq_squareIndicator (hs m hm) (hs n hn)
     · intro n _
       exact integrable_f_mul_f m n
   · intro m _
-    exact integrable_finset_sum _ fun n _ ↦ integrable_f_mul_f m n
+    exact integrable_finsetSum _ fun n _ ↦ integrable_f_mul_f m n
 
 theorem candidate_integral_finset_f_sq_mono {s t : Finset ℕ}
     (hst : s ⊆ t) (ht : ∀ n ∈ t, 1 ≤ n) :
@@ -134,7 +139,7 @@ theorem candidate_logProcess_difference_sq_le_window {a u v b : ℝ}
   have hAi := candidate_integrable_logProcess_sq u
   have hDi : Integrable (fun ω ↦
       (harperCandidateLogProcess ω v - harperCandidateLogProcess ω u) ^ 2) mu := by
-    simpa only [show u + (v - u) = v by ring] using
+    simpa only [show u + (v - u) = v by ring] using!
       candidate_integrable_logProcess_translation_sq (v - u) u
   have hi := integral_mono hDi ((hJi.const_mul 2).add (hAi.const_mul ((b - a) ^ 2 / 2))) hp
   change _ ≤ ∫ ω, 2 * J ω ^ 2 + (b - a) ^ 2 / 2 * harperCandidateLogProcess ω u ^ 2 ∂mu at hi
@@ -144,73 +149,5 @@ theorem candidate_logProcess_difference_sq_le_window {a u v b : ℝ}
   change (∫ ω, J ω ^ 2 ∂mu) ≤ candidateLogWindowSecondMoment a b at hwin
   change _ ≤ 2 * candidateLogWindowSecondMoment a b + (b - a) ^ 2 / 2 * (∫ ω, _ ∂mu)
   linarith
-
-/-- Uniform arithmetic coefficient replacement for arbitrary nonnegative
-weighted samples within each logarithmic bin. For prime samples the mass
-hypothesis is supplied by the logarithmic prime-bin estimate. -/
-theorem candidate_sum_weighted_logProcess_difference_sq_le
-    {ι : Type*} (s : ℕ → Finset ι) (weight u v : ℕ → ι → ℝ)
-    {a L h C : ℝ} {n k : ℕ} (hh : 0 ≤ h) (hL : 0 ≤ L)
-    (hcover : a + ((n + k : ℕ) : ℝ) * h ≤ L)
-    (hw : ∀ j ∈ Finset.range n, ∀ i ∈ s j, 0 ≤ weight j i)
-    (hmass : ∀ j ∈ Finset.range n, (∑ i ∈ s j, weight j i) ≤ C * h)
-    (hleft : ∀ j ∈ Finset.range n, ∀ i ∈ s j, a + (j : ℝ) * h ≤ u j i)
-    (hordered : ∀ j ∈ Finset.range n, ∀ i ∈ s j, u j i ≤ v j i)
-    (hright : ∀ j ∈ Finset.range n, ∀ i ∈ s j,
-      v j i ≤ a + ((j + k : ℕ) : ℝ) * h) (hC : 0 ≤ C) :
-    (∑ j ∈ Finset.range n, ∑ i ∈ s j, weight j i *
-      (∫ ω, (harperCandidateLogProcess ω (v j i) -
-        harperCandidateLogProcess ω (u j i)) ^ 2 ∂mu)) ≤
-      C * (2 * (k : ℝ) * h * (1 + (n : ℝ) * h * Real.exp ((k : ℝ) * h)) * (1 + L) +
-        ((k : ℝ) * h) ^ 2 / 2 * ((n : ℝ) * h) * (1 + L)) := by
-  let I : ℕ → ℝ := fun j ↦ candidateLogWindowSecondMoment
-    (a + (j : ℝ) * h) (a + ((j + k : ℕ) : ℝ) * h)
-  let R := ((k : ℝ) * h) ^ 2 / 2 * (1 + L)
-  have hR : 0 ≤ R := mul_nonneg (div_nonneg (sq_nonneg _) (by norm_num)) (by linarith)
-  have hpoint (j : ℕ) (hj : j ∈ Finset.range n) (i : ι) (hi : i ∈ s j) :
-      (∫ ω, (harperCandidateLogProcess ω (v j i) -
-        harperCandidateLogProcess ω (u j i)) ^ 2 ∂mu) ≤ 2 * I j + R := by
-    have hp := candidate_logProcess_difference_sq_le_window
-      (hleft j hj i hi) (hordered j hj i hi) (hright j hj i hi)
-    have hlen : (a + ((j + k : ℕ) : ℝ) * h) - (a + (j : ℝ) * h) =
-        (k : ℝ) * h := by push_cast; ring
-    rw [hlen] at hp
-    have hbound : candidateLogSecondMoment (u j i) ≤ 1 + L := by
-      apply candidateLogSecondMoment_le_of_le hL
-      have hjn : j + k ≤ n + k := by have := Finset.mem_range.mp hj; omega
-      have hjnR : ((j + k : ℕ) : ℝ) ≤ (n + k : ℕ) := by exact_mod_cast hjn
-      have hm := mul_le_mul_of_nonneg_right hjnR hh
-      linarith [hordered j hj i hi, hright j hj i hi]
-    have hm := mul_le_mul_of_nonneg_left hbound
-      (div_nonneg (sq_nonneg ((k : ℝ) * h)) (by norm_num : (0 : ℝ) ≤ 2))
-    dsimp only [I, R]
-    linarith
-  have hbin (j : ℕ) (hj : j ∈ Finset.range n) :
-      (∑ i ∈ s j, weight j i * (∫ ω, (harperCandidateLogProcess ω (v j i) -
-        harperCandidateLogProcess ω (u j i)) ^ 2 ∂mu)) ≤ C * h * (2 * I j + R) := by
-    calc
-      _ ≤ ∑ i ∈ s j, weight j i * (2 * I j + R) := by
-        apply Finset.sum_le_sum
-        intro i hi
-        exact mul_le_mul_of_nonneg_left (hpoint j hj i hi) (hw j hj i hi)
-      _ = (∑ i ∈ s j, weight j i) * (2 * I j + R) := (Finset.sum_mul _ _ _).symm
-      _ ≤ _ := mul_le_mul_of_nonneg_right (hmass j hj)
-        (by have hI := candidateLogWindowSecondMoment_nonneg (a + (j : ℝ) * h)
-              (a + ((j + k : ℕ) : ℝ) * h)
-            change 0 ≤ 2 * I j + R
-            change 0 ≤ I j at hI
-            linarith)
-  have hsum := Finset.sum_le_sum (s := Finset.range n) hbin
-  have heq : (∑ j ∈ Finset.range n, C * h * (2 * I j + R)) =
-      C * (2 * (h * ∑ j ∈ Finset.range n, I j) + R * ((n : ℝ) * h)) := by
-    simp only [mul_add, Finset.sum_add_distrib, ← Finset.mul_sum,
-      Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-    ring
-  rw [heq] at hsum
-  have hd := candidate_sum_logWindowSecondMoment_le_mesh hh hL hcover
-  change h * (∑ j ∈ Finset.range n, I j) ≤ _ at hd
-  have hm := mul_le_mul_of_nonneg_left hd (mul_nonneg hC (by norm_num : (0 : ℝ) ≤ 2))
-  dsimp only [R] at hsum
-  nlinarith
 
 end Erdos.Problem1144

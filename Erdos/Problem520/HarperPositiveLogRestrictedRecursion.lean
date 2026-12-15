@@ -1,5 +1,10 @@
-import Erdos.Problem520.HarperExplicitPrefixWindows
-import Erdos.Problem520.HarperMovingHeightUniformConstants
+module
+
+public import Erdos.Problem520.HarperExplicitPrefixWindows
+public import Erdos.Problem520.HarperMovingHeightUniformConstants
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal
@@ -30,17 +35,6 @@ def harperPrefixGoodPositiveLogWitnessEvent
   (harperScheduledCenteredBlockVectorVarying y start n t
       (harperScheduledVerticalCheckpoint start n t)) ⁻¹'
     harperPartialSumBarrierSet lower (harperPrefixPositiveLogBarrier x)
-
-theorem measurableSet_harperPrefixGoodPositiveLogWitnessEvent
-    (y start n : ℕ) (t x : ℝ) (lower : Fin n → ℝ) :
-    MeasurableSet
-      (harperPrefixGoodPositiveLogWitnessEvent
-        y start n t x lower) := by
-  unfold harperPrefixGoodPositiveLogWitnessEvent
-  exact (measurableSet_harperPartialSumBarrierSet lower
-    (harperPrefixPositiveLogBarrier x)).preimage
-      (measurable_harperScheduledCenteredBlockVectorVarying
-        y start n t (harperScheduledVerticalCheckpoint start n t))
 
 /-- The simultaneous prefix window event forces the positive-log witness
 whenever the two displayed deterministic comparisons hold. -/
@@ -231,7 +225,7 @@ theorem sum_fin_prefix_eq_sum_Iic
       ∑ i ∈ Finset.Iic k, f i.val := by
   have h := harperPathPartialSum_eq_sum_prefix
     (v := fun i : Fin n ↦ f i.val) k
-  simpa only [harperPathPartialSum, harperPathPrefix] using h.symm
+  simpa only [harperPathPartialSum, harperPathPrefix] using! h.symm
 
 /-- The explicit prefix windows, their exact first moments, and the sharp
 moving-height arithmetic give a complete recursion step.  The only remaining
@@ -305,7 +299,7 @@ theorem
     simpa only [height, lowerEnergy, upperEnergy, lowerBarrier, x,
       harperExplicitPrefixPositiveLogLowerBarrier,
       harperExplicitPrefixPositiveLogOffset,
-      harperPrefixPositiveLogBarrier] using hbridge
+      harperPrefixPositiveLogBarrier] using! hbridge
   have hrec :=
     integral_harperEulerSetEnergy_rpow_le_of_prefixGoodPositiveLogBridge
       hy hI hIfinite start n M lowerEnergy upperEnergy
@@ -322,7 +316,7 @@ theorem
       htiltUpper
       (fun t ht ↦ (hbridges t ht).1)
       (fun t ht ↦ (hbridges t ht).2)
-      H hH (by simpa only [x, lowerBarrier] using hprob)
+      H hH (by simpa only [x, lowerBarrier] using! hprob)
       hq hqr hr1
   have hbudget :
       harperPrefixEnergyWindowFirstMomentBudget start n M
@@ -330,7 +324,7 @@ theorem
           (harperPrefixEulerNormalizer y start)
           (harperPrefixInverseEulerNormalizer y start) ≤
         Real.exp (-2 * B) := by
-    simpa only [height, lowerEnergy, upperEnergy] using
+    simpa only [height, lowerEnergy, upperEnergy] using!
       harperPrefixEnergyWindowFirstMomentBudget_entropyHeight_le
         y start n M B
   have hbudget0 : 0 ≤
@@ -442,7 +436,7 @@ theorem
     simpa only [height, lowerEnergy, upperEnergy, lowerBarrier, x,
       harperExplicitPrefixPositiveLogLowerBarrier,
       harperExplicitPrefixPositiveLogOffset,
-      harperPrefixPositiveLogBarrier] using hbridge
+      harperPrefixPositiveLogBarrier] using! hbridge
   have hrec :=
     integral_harperEulerSetEnergy_rpow_le_of_prefixGoodPositiveLogBridge
       hy hI hIfinite start n 1 lowerEnergy upperEnergy
@@ -457,10 +451,10 @@ theorem
         (harperPrefixEulerReciprocalFirstMoment_eq_inverseNormalizer
           y start m u).le)
       (fun t ht ↦ by
-        simpa only [Nat.cast_one] using htiltUpperOne t ht)
+        simpa only [Nat.cast_one] using! htiltUpperOne t ht)
       (fun t ht ↦ (hbridges t ht).1)
       (fun t ht ↦ (hbridges t ht).2)
-      H hH (by simpa only [x, lowerBarrier] using hprob)
+      H hH (by simpa only [x, lowerBarrier] using! hprob)
       hq hqr hr1
   have hbudget :
       harperPrefixEnergyWindowFirstMomentBudget start n 1
@@ -468,7 +462,7 @@ theorem
           (harperPrefixEulerNormalizer y start)
           (harperPrefixInverseEulerNormalizer y start) ≤
         Real.exp (-2 * B) := by
-    simpa only [height, lowerEnergy, upperEnergy] using
+    simpa only [height, lowerEnergy, upperEnergy] using!
       harperPrefixEnergyWindowFirstMomentBudget_entropyHeight_le
         y start n 1 B
   have hbudget0 : 0 ≤

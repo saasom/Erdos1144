@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceMixedSurvivorMoment
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceMixedSurvivorMoment
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset Set MeasureTheory
 open scoped BigOperators Classical
@@ -63,18 +68,6 @@ theorem candidate_covarianceGapCutoff_spec (start stop : ℕ) (hss : start ≤ s
       rw [Problem520.invLog_harperBlockEndpoint_eq] at hg
       nlinarith
 
-/-- Every gap smaller than the top inverse logarithm selects the full
-prefix, so it creates no residual interaction. -/
-theorem candidate_covarianceGapCutoff_eq_stop_of_microscopic
-    (start stop : ℕ) (hss : start ≤ stop) (g : ℝ)
-    (hg : g < Problem520.invLog (Problem520.harperBlockEndpoint stop)) :
-    candidateCovarianceGapCutoff start stop g = stop := by
-  obtain ⟨_, hj, hfit, _⟩ := candidate_covarianceGapCutoff_spec start stop hss g
-  by_contra hne
-  have hs := hfit (lt_of_le_of_ne hj hne)
-  have hm := endpoint_invLog_antitone hj
-  linarith
-
 /-- Rounding the selected endpoint gives the explicit bounded
 reciprocal-gap envelope, including microscopic and initially clipped gaps. -/
 theorem candidate_log_gapCutoff_le_envelope
@@ -103,14 +96,14 @@ theorem candidate_log_gapCutoff_le_envelope
     have hgpos : 0 < g := (Problem520.invLog_harperBlockEndpoint_pos stop).trans_le hgs
     rw [max_eq_left hgs]
     rcases hround with hj | hr
-    · simpa only [j, hj] using le_max_left
+    · simpa only [j, hj] using! le_max_left
         (Real.log (Problem520.harperBlockEndpoint start : ℝ)) (2 / g)
     · apply le_trans _ (le_max_right _ _)
       apply (le_div_iff₀ hgpos).mpr
       have hr' : g * Real.log (Problem520.harperBlockEndpoint j : ℝ) < 2 := by
         dsimp only [Problem520.invLog] at hr
         have hh := (lt_div_iff₀ hlogj).mp (show g < 2 /
-          Real.log (Problem520.harperBlockEndpoint j : ℝ) by simpa only [div_eq_mul_inv] using hr)
+          Real.log (Problem520.harperBlockEndpoint j : ℝ) by simpa only [div_eq_mul_inv] using! hr)
         exact hh
       nlinarith
 
@@ -143,21 +136,6 @@ theorem candidate_gapEnvelope_nonneg (start stop : ℕ) (g : ℝ) :
   · exact (Problem520.one_le_log_harperBlockEndpoint stop).trans' (by norm_num)
   · exact (Problem520.one_le_log_harperBlockEndpoint start).trans' (by norm_num) |>.trans
       (le_max_left _ _)
-
-/-- The envelope fits the `A+B/g` hypothesis of the weighted affine
-resonance-slice theorem on every positive gap interval. -/
-theorem candidate_gapEnvelope_le_initial_add_inv (start stop : ℕ) (g : ℝ) (hg : 0 < g) :
-    candidateCovarianceGapEnvelope start stop g ≤
-      Real.log (Problem520.harperBlockEndpoint start : ℝ) + 2 / g := by
-  apply (min_le_right _ _).trans
-  apply max_le
-  · have hdiv : 0 ≤ (2 : ℝ) / g := by positivity
-    linarith
-  · have hdiv : (2 : ℝ) / max g (Problem520.invLog (Problem520.harperBlockEndpoint stop)) ≤
-        2 / g := div_le_div_of_nonneg_left (by norm_num) hg (le_max_left _ _)
-    have hlog : 0 ≤ Real.log (Problem520.harperBlockEndpoint start : ℝ) :=
-      (Problem520.one_le_log_harperBlockEndpoint start).trans' (by norm_num)
-    linarith
 
 theorem candidate_gapEnvelope_le_top (start stop : ℕ) (g : ℝ) :
     candidateCovarianceGapEnvelope start stop g ≤ Real.log (Problem520.harperBlockEndpoint stop : ℝ) :=

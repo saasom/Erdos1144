@@ -1,6 +1,13 @@
-import Erdos.Problem1144.HarperCandidateGaussianReplacement
-import Mathlib.MeasureTheory.Constructions.Pi
-import Mathlib.MeasureTheory.Integral.Prod
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateGaussianReplacement
+public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.MeasureTheory.Integral.Prod
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal
@@ -43,10 +50,10 @@ private theorem candidate_pi_integral_split {n : ℕ}
   have hi : Integrable (fun z => F (e.symm z))
       ((Measure.pi fun j : Fin n => M (i.succAbove j)).prod (M i)) :=
     Integrable.of_bound hm.aestronglyMeasurable D
-      (Filter.Eventually.of_forall fun z => by simpa only [Real.norm_eq_abs] using hD (e.symm z))
+      (Filter.Eventually.of_forall fun z => by simpa only [Real.norm_eq_abs] using! hD (e.symm z))
   calc
     _ = ∫ z, F (e.symm z) ∂((Measure.pi fun j : Fin n => M (i.succAbove j)).prod (M i)) := by
-      simpa only [e.symm_apply_apply] using hp.integral_comp' (fun z => F (e.symm z))
+      simpa only [e.symm_apply_apply] using! hp.integral_comp' (fun z => F (e.symm z))
     _ = _ := integral_prod _ hi
 
 /-- One coordinate of an actual finite product is replaced using the proved
@@ -66,13 +73,13 @@ theorem candidate_pi_coordinate_smooth_replacement {n : ℕ}
   let M' := Function.update M i (gaussianReal 0 1)
   let R : Measure (Fin n → ℝ) := Measure.pi fun j : Fin n => M (i.succAbove j)
   let e := candidatePiSplit i
-  haveI : ∀ j, IsProbabilityMeasure (M' j) := by
+  have : ∀ j, IsProbabilityMeasure (M' j) := by
     intro j
     by_cases hj : j = i
     · subst j
-      simpa only [M', Function.update_self] using
+      simpa only [M', Function.update_self] using!
         (inferInstance : IsProbabilityMeasure (gaussianReal 0 1))
-    · simpa [M', hj] using (inferInstance : IsProbabilityMeasure (M j))
+    · simpa [M', hj] using! (inferInstance : IsProbabilityMeasure (M j))
   have hrest : Measure.pi (fun j : Fin n => M' (i.succAbove j)) = R := by
     congr 1
     funext j
@@ -85,7 +92,7 @@ theorem candidate_pi_coordinate_smooth_replacement {n : ℕ}
   have hi (ν : Measure ℝ) [IsProbabilityMeasure ν] :
       Integrable (fun z : (Fin n → ℝ) × ℝ => F (e.symm z)) (R.prod ν) :=
     Integrable.of_bound (hF.comp e.symm.measurable).aestronglyMeasurable D
-      (Filter.Eventually.of_forall fun z => by simpa only [Real.norm_eq_abs] using hD (e.symm z))
+      (Filter.Eventually.of_forall fun z => by simpa only [Real.norm_eq_abs] using! hD (e.symm z))
   have hiR : Integrable (fun w => ∫ t, F (i.insertNth t w) ∂candidateRademacherLaw) R :=
     (hi candidateRademacherLaw).integral_prod_left
   have hiG : Integrable (fun w => ∫ t, F (i.insertNth t w) ∂gaussianReal 0 1) R :=
@@ -99,9 +106,9 @@ theorem candidate_pi_coordinate_smooth_replacement {n : ℕ}
         (fun t => F (i.insertNth t w)) := by simp only [Fin.update_insertNth]
     apply candidate_rademacher_gaussian_smooth_replacement
       (f := fun t => F (i.insertNth t w)) (C := C) (D := D)
-    · simpa only [heq] using hC3 (i.insertNth 0 w)
+    · simpa only [heq] using! hC3 (i.insertNth 0 w)
     · intro t
-      simpa only [heq] using hC (i.insertNth 0 w) t
+      simpa only [heq] using! hC (i.insertNth 0 w) t
     · exact fun t => hD _
   rw [hsource, htarget]
   change |(∫ w, _ ∂R) - ∫ w, _ ∂R| ≤ _
@@ -134,7 +141,7 @@ theorem candidate_pi_rademacher_gaussian_smooth_replacement {n : ℕ}
   | succ n =>
       let M : ℕ → Fin (n + 1) → Measure ℝ := fun k i =>
         if (i : ℕ) < k then gaussianReal 0 1 else candidateRademacherLaw
-      haveI hM (k : ℕ) : ∀ i, IsProbabilityMeasure (M k i) := by
+      have hM (k : ℕ) : ∀ i, IsProbabilityMeasure (M k i) := by
         intro i
         dsimp [M]
         split <;> infer_instance
@@ -160,13 +167,13 @@ theorem candidate_pi_rademacher_gaussian_smooth_replacement {n : ℕ}
             simp [M, hj, show ((j : ℕ) < k + 1) ↔ (j : ℕ) < k by omega]
         have h := candidate_pi_coordinate_smooth_replacement (M k) i hki F hF hD
           (hC3 i) (hC i)
-        simpa only [E, hupdate, c, dif_pos hk, i] using h
+        simpa only [E, hupdate, c, dite_eq_left hk, i] using! h
       have hsum : (∑ k ∈ Finset.range (n + 1), c k) = ∑ i, C i := by
         rw [← Fin.sum_univ_eq_sum_range]
         apply Finset.sum_congr rfl
         intro i _
         dsimp only [c]
-        rw [dif_pos i.isLt]
+        rw [dite_eq_left i.isLt]
       rw [← hzero, ← hlast]
       change |E 0 - E (n + 1)| ≤ _
       · rw [← Finset.sum_range_sub' E (n + 1)]

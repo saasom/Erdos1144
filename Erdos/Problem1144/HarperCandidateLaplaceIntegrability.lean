@@ -1,9 +1,16 @@
-import Erdos.Problem1144.HarperCandidateSquareError
-import Erdos.Problem1144.HarperCandidateLogProcess
-import Erdos.Problem1144.HarperCandidateEnvelope
-import Mathlib.NumberTheory.Harmonic.Bounds
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.MeasureTheory.Integral.Prod
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateSquareError
+public import Erdos.Problem1144.HarperCandidateLogProcess
+public import Erdos.Problem1144.HarperCandidateEnvelope
+public import Mathlib.NumberTheory.Harmonic.Bounds
+public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+public import Mathlib.MeasureTheory.Integral.Prod
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped BigOperators
@@ -64,10 +71,10 @@ theorem candidate_integrable_logProcess (t : ℝ) :
   filter_upwards [] with ω
   change ‖harperCandidateLogProcess ω t‖ ≤ (⌊Real.exp t⌋₊ : ℝ) / Real.exp (t / 2)
   by_cases ht : 0 ≤ t
-  · simp only [harperCandidateLogProcess, if_pos ht, Real.norm_eq_abs, abs_div,
+  · simp only [harperCandidateLogProcess, ite_eq_left ht, Real.norm_eq_abs, abs_div,
       abs_of_pos (Real.exp_pos _)]
     exact div_le_div_of_nonneg_right (abs_S_le ω _) (Real.exp_pos _).le
-  · simp only [harperCandidateLogProcess, if_neg ht, norm_zero]
+  · simp only [harperCandidateLogProcess, ite_eq_right ht, norm_zero]
     positivity
 
 theorem candidate_integrable_logProcess_sq (t : ℝ) :
@@ -80,8 +87,8 @@ theorem candidate_integrable_logProcess_sq (t : ℝ) :
         normSum_eq_cutoffNormSum_succ, Nat.sub_add_cancel hcut]
     simp_rw [heq, mul_pow]
     exact (candidate_integrable_normSum_sq _).mul_const _
-  · simpa only [harperCandidateLogProcess, if_neg ht, zero_pow (by decide : 2 ≠ 0)]
-      using (integrable_const (μ := mu) (0 : ℝ))
+  · simpa only [harperCandidateLogProcess, ite_eq_right ht, zero_pow (by decide : 2 ≠ 0)]
+      using! (integrable_const (μ := mu) (0 : ℝ))
 
 /-- Candidate equation (2), with the explicit constant one. -/
 theorem candidate_integral_logProcess_sq_le {t : ℝ} (ht : 0 ≤ t) :
@@ -102,10 +109,10 @@ theorem candidate_integral_logProcess_sq_le {t : ℝ} (ht : 0 ≤ t) :
       have hf : harperCandidateLogNormalization t ^ 2 ≤ 1 := by nlinarith [hfactor.1, hfactor.2]
       exact mul_le_of_le_one_right (sq_nonneg _) hf
     _ ≤ (harmonic ⌊Real.exp t⌋₊ : ℝ) := by
-      simpa only [Nat.sub_add_cancel hcut] using
+      simpa only [Nat.sub_add_cancel hcut] using!
         candidate_integral_normSum_sq_le_harmonic (⌊Real.exp t⌋₊ - 1)
     _ ≤ 1 + t := by
-      simpa only [Real.log_exp] using
+      simpa only [Real.log_exp] using!
         harmonic_floor_le_one_add_log (Real.exp t) (Real.one_le_exp_iff.mpr ht)
 
 /-- A deliberately simple first-moment consequence sufficient for Fubini. -/
@@ -127,11 +134,11 @@ exponential damping rate. -/
 theorem candidate_integrable_laplace_majorant {T : ℝ} (hT : 0 < T) :
     IntegrableOn (fun t : ℝ ↦ Real.exp (-t / T) * (2 + t)) (Ioi 0) := by
   have hi : IntegrableOn (fun t : ℝ ↦ t * Real.exp (-t / T)) (Ioi 0) := by
-    simpa only [Real.rpow_one, div_eq_mul_inv, mul_comm, mul_neg, neg_mul] using
+    simpa only [Real.rpow_one, div_eq_mul_inv, mul_comm, mul_neg, neg_mul] using!
       integrableOn_rpow_mul_exp_neg_mul_rpow
         (s := 1) (p := 1) (b := T⁻¹) (by norm_num) (by norm_num) (inv_pos.mpr hT)
   have he : IntegrableOn (fun t : ℝ ↦ Real.exp (-t / T)) (Ioi 0) := by
-    simpa only [div_eq_mul_inv, mul_comm, mul_neg, neg_mul] using
+    simpa only [div_eq_mul_inv, mul_comm, mul_neg, neg_mul] using!
       integrableOn_exp_mul_Ioi (a := -T⁻¹) (neg_lt_zero.mpr (inv_pos.mpr hT)) 0
   have hs : IntegrableOn (fun t : ℝ ↦ 2 * Real.exp (-t / T) +
       t * Real.exp (-t / T)) (Ioi 0) := (he.const_mul 2).add hi

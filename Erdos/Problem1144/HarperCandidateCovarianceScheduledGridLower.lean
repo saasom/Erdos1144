@@ -1,8 +1,13 @@
-import Erdos.Problem1144.HarperCandidateCovarianceScheduledGridDegree
-import Erdos.Problem1144.HarperCandidateCovarianceScheduledRetained
-import Erdos.Problem1144.HarperCandidateCovarianceRetainedCrossing
-import Erdos.Problem1144.HarperCandidateCovarianceCrossingThreshold
-import Erdos.Problem1144.HarperCandidateGaussianScheduledSize
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceScheduledGridDegree
+public import Erdos.Problem1144.HarperCandidateCovarianceScheduledRetained
+public import Erdos.Problem1144.HarperCandidateCovarianceRetainedCrossing
+public import Erdos.Problem1144.HarperCandidateCovarianceCrossingThreshold
+public import Erdos.Problem1144.HarperCandidateGaussianScheduledSize
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter MeasureTheory ProbabilityTheory Set
 open scoped Topology
@@ -40,7 +45,7 @@ theorem candidate_eventually_grid_gaussian_size {v : ℝ} (hv : 0 < v)
       _ ≤ c := hc
   have hh := hg.trans (mul_le_mul_of_nonneg_right hsize (gaussianPDFReal_nonneg _ _ _))
   simpa only [show v / 4 * (1 + Real.log T) ^ (-(1 : ℝ) / 2) =
-    (v * (1 + Real.log T) ^ (-(1 : ℝ) / 2)) / 4 by ring] using hh
+    (v * (1 + Real.log T) ^ (-(1 : ℝ) / 2)) / 4 by ring] using! hh
 
 /-- On the literal rounded screen, the crossing lower bound is one quarter
 of the retained variance probability, with the common degree failure removed.
@@ -91,13 +96,13 @@ theorem candidate_scheduledGrid_retained_crossing_lower
         candidateRetainedWhiteVarianceFloor, candidateWeightedGram, one_mul, ← sq,
         candidateEulerTopCutoff, candidateCovarianceScheduleSelected,
         candidateCovarianceScheduleStrong, Nat.add_sub_cancel_left,
-        candidateCovarianceScheduleLength, u] using hi) (fun ω _ => hsize ω)
+        candidateCovarianceScheduleLength, u] using! hi) (fun ω _ => hsize ω)
   have hh' : Q.real (V ∩ D) / 4 ≤
         ∫ ω, candidateCovarianceScheduledRetainedCrossing J β u T selector K ω ∂Q := by
     simpa only [candidateCovarianceScheduledRetainedCrossing,
       candidateEulerTopCutoff, candidateCovarianceScheduleSelected,
       candidateCovarianceScheduleStrong, Nat.add_sub_cancel_left,
-      candidateCovarianceScheduleLength, u] using hh
+      candidateCovarianceScheduleLength, u] using! hh
   change (Q.real V - Q.real Dᶜ) / 4 ≤ _
   linarith
 

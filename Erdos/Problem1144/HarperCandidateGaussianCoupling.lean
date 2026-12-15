@@ -1,6 +1,13 @@
-import Erdos.Problem1144.HarperCandidateGaussianComparison
-import Erdos.Problem1144.HarperCandidateCovariance
-import Mathlib.MeasureTheory.Function.L2Space
+module
+
+public import Mathlib.Probability.Distributions.Gaussian.Fernique
+
+public import Erdos.Problem1144.HarperCandidateGaussianComparison
+public import Erdos.Problem1144.HarperCandidateCovariance
+public import Mathlib.MeasureTheory.Function.L2Space
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Matrix WithLp
 open scoped BigOperators RealInnerProductSpace
@@ -21,10 +28,6 @@ noncomputable def candidateGaussianCoordinates {ι κ : Type*} [Fintype ι] [Fin
   map_add' x y := by ext j; simp
   map_smul' a x := by ext j; simp
   cont := Continuous.comp' (by fun_prop) (continuous_pi (by dsimp; fun_prop))
-
-@[simp] theorem candidateGaussianCoordinates_apply
-    {ι κ : Type*} [Fintype ι] [Fintype κ] (e : κ → ι)
-    (x : EuclideanSpace ℝ ι) (j : κ) : candidateGaussianCoordinates e x j = x (e j) := rfl
 
 /-- Every coordinate subfamily has exactly its Gaussian submatrix law,
 including repeated coordinates and singular covariance matrices. -/
@@ -71,7 +74,7 @@ theorem candidate_gaussian_eval_memLp_two
     MemLp (fun x => x i) 2 (multivariateGaussian (0 : EuclideanSpace ℝ ι) A) := by
   have h := (IsGaussian.memLp_two_id (μ := gaussianReal 0 (A i i).toNNReal)).comp_measurePreserving
     (measurePreserving_eval_multivariateGaussian (μ := 0) hA (i := i))
-  simpa using h
+  simpa using! h
 
 /-- In a centered Gaussian vector, coordinate-difference second moments
 are the corresponding quadratic covariance expression. -/
@@ -103,7 +106,7 @@ theorem candidate_gaussian_gram_difference_secondMoment
       (candidateWeightedGram ν f (fun _ => 1))) = ∫ v, (f i v - f j v) ^ 2 ∂ν := by
   have hA : (candidateWeightedGram ν f (fun _ => 1)).PosSemidef :=
     candidateWeightedGram_posSemidef ν f (fun _ => 1)
-      (fun i j => by simpa only [one_mul] using (hf i).integrable_mul (hf j))
+      (fun i j => by simpa only [one_mul] using! (hf i).integrable_mul (hf j))
       (ae_of_all _ fun _ => Or.inl zero_le_one)
   rw [candidate_gaussian_coordinate_difference_secondMoment hA]
   simp only [candidateWeightedGram, one_mul]
@@ -137,7 +140,7 @@ theorem candidate_gaussian_gram_coupling_failure_le
     | inr i => exact hg i
   let A := candidateWeightedGram ν F (fun _ => 1)
   have hA : A.PosSemidef := candidateWeightedGram_posSemidef ν F (fun _ => 1)
-    (fun i j => by simpa only [one_mul] using (hF i).integrable_mul (hF j))
+    (fun i j => by simpa only [one_mul] using! (hF i).integrable_mul (hF j))
     (ae_of_all _ fun _ => Or.inl zero_le_one)
   let Γ := multivariateGaussian (0 : EuclideanSpace ℝ (ι ⊕ ι)) A
   change Γ.real {x | ∃ i, ε ≤ |x (Sum.inl i) - x (Sum.inr i)|} ≤ _
@@ -157,14 +160,14 @@ theorem candidate_gaussian_gram_coupling_failure_le
       have hevent : {x : EuclideanSpace ℝ (ι ⊕ ι) | ε ^ 2 ≤ (x (Sum.inl i) - x (Sum.inr i)) ^ 2} =
           {x | ε ≤ |x (Sum.inl i) - x (Sum.inr i)|} := by
         ext x
-        simpa only [Set.mem_setOf_eq, sq_abs] using
+        simpa only [Set.mem_ofPred_eq, sq_abs] using!
           (sq_le_sq₀ hε.le (abs_nonneg (x (Sum.inl i) - x (Sum.inr i))))
       rw [hevent] at hm
       have he := candidate_gaussian_gram_difference_secondMoment ν F hF (Sum.inl i) (Sum.inr i)
       change (∫ x, (x (Sum.inl i) - x (Sum.inr i)) ^ 2 ∂Γ) = _ at he
       rw [he] at hm
       exact (le_div_iff₀ (sq_pos_of_pos hε)).mpr
-        (by simpa only [mul_comm, F, Sum.elim_inl, Sum.elim_inr] using hm)
+        (by simpa only [mul_comm, F, Sum.elim_inl, Sum.elim_inr] using! hm)
     _ = _ := (Finset.sum_div _ _ _).symm
 
 /-- Kernel approximation transfers selected absolute maxima under the actual
@@ -187,7 +190,7 @@ theorem candidate_gaussian_gram_selected_crossing_le
     | inr i => exact hg i
   let A := candidateWeightedGram ν F (fun _ => 1)
   have hA : A.PosSemidef := candidateWeightedGram_posSemidef ν F (fun _ => 1)
-    (fun i j => by simpa only [one_mul] using (hF i).integrable_mul (hF j))
+    (fun i j => by simpa only [one_mul] using! (hF i).integrable_mul (hF j))
     (ae_of_all _ fun _ => Or.inl zero_le_one)
   let Γ := multivariateGaussian (0 : EuclideanSpace ℝ (ι ⊕ ι)) A
   have hmeas (c : ℝ) : MeasurableSet {x : EuclideanSpace ℝ ι | ∃ i ∈ J, c < |x i|} := by

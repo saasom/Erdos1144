@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidatePrimeWhiteComparisonLaws
-import Erdos.Problem1144.HarperCandidatePrimeNormalizationRates
+module
+
+public import Erdos.Problem1144.HarperCandidatePrimeWhiteComparisonLaws
+public import Erdos.Problem1144.HarperCandidatePrimeNormalizationRates
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators Topology
@@ -53,14 +58,14 @@ theorem candidate_eventually_scaled_comparisonMassError_lt (sf : Bool)
       ∑ j ∈ Finset.range n, (Real.sqrt (candidateComparisonBinMass T h j) - Real.sqrt h) ^ 2 *
         ((2 + D * T) / T) := by
     unfold candidateComparisonMassError
-    rw [integral_finset_sum _ (fun j _ ↦
+    rw [integral_finsetSum _ (fun j _ ↦
       (candidate_integrable_comparisonEndpoint_sq sf t T h j).const_mul _)]
     simp_rw [integral_const_mul]
     apply Finset.sum_le_sum
     intro j _
     apply mul_le_mul_of_nonneg_left _ (sq_nonneg _)
-    convert candidate_integral_comparisonEndpoint_sq_le sf hT hh hL
-      (show t - T ≤ D * T + 1 by linarith) j using 1 <;> ring
+    convert! candidate_integral_comparisonEndpoint_sq_le sf hT hh hL
+      (show t - T ≤ D * T + 1 by linarith) j using 1; ring
   apply (mul_le_mul_of_nonneg_left hb (Real.rpow_nonneg hT.le q)).trans_lt
   exact he n hn
 
@@ -128,12 +133,12 @@ theorem candidate_eventually_prime_white_selected_crossing_le
       ((candidate_integrable_comparisonPrimeEnergy sf (t i) T h n).add
         (candidate_integrable_comparisonMassError sf (t i) T h n)).add
           (candidate_integrable_comparisonWhiteError sf hT hh (hc i))
-    rw [integral_finset_sum _ (fun i _ ↦ hi i)]
+    rw [integral_finsetSum _ (fun i _ ↦ hi i)]
     calc
       _ ≤ ∑ _i : Fin m, B / T ^ q := by
         apply Finset.sum_le_sum
         intro i _
-        exact (le_div_iff₀ hr).mpr (by simpa only [mul_comm] using (he (t i) n (ht i) hn (hc i)).le)
+        exact (le_div_iff₀ hr).mpr (by simpa only [mul_comm] using! (he (t i) n (ht i) hn (hc i)).le)
       _ = (m : ℝ) * (B / T ^ q) := by simp
       _ ≤ T ^ q * (B / T ^ q) := mul_le_mul_of_nonneg_right hm (by positivity)
       _ = B := mul_div_cancel₀ _ hr.ne'
@@ -165,28 +170,5 @@ theorem candidate_eventually_prime_white_ceil_selected_crossing_le
   have hc := candidate_macroscopic_ceil_bin_coverage hβ hT hδ hδ1
   exact he _ m t hm hc.2 (fun i ↦ by linarith [ht i])
     (fun i ↦ (ht i).trans hc.1) J hJ K
-
-/-- The fully identified form: white-noise Gram crossings are bounded by
-crossings of the actual independent-prime standard-normal sum. -/
-theorem candidate_eventually_prime_white_actual_selected_crossing_le
-    (sf : Bool) (s : Finset ℕ) (η : s → Bool) (β q : ℝ) {ν ε ρ : ℝ}
-    (hβ : 1 ≤ β) (hν : 0 < ν) (hνPNT : ν < 1 / 10) (hε : 0 < ε) (hρ : 0 < ρ) :
-    ∀ᶠ T : ℝ in atTop,
-      let δ := Real.exp (-(T ^ ν))
-      let n := ⌈((β - 1) * T) / δ⌉₊
-      ∀ m : ℕ, ∀ t : Fin m → ℝ,
-      (m : ℝ) ≤ T ^ q → (∀ i, t i ≤ β * T) →
-      ∀ (J : Omega → Finset (Fin m)), (∀ i, MeasurableSet {ω | i ∈ J ω}) → ∀ K : ℝ,
-      (∫ ω, candidateComparisonWhiteCrossing sf t T J (K + 3 * ε) ω
-        ∂candidateCylinderLaw s η) ≤
-      (∫ ω, (Measure.pi (fun _ : candidatePrimeWhiteIndex T δ n ↦ gaussianReal 0 1)).real
-        {g | ∃ i ∈ J ω, K < |∑ p : candidatePrimeWhiteIndex T δ n,
-          (candidateComparisonProcess sf ω (t i - Real.log (p.2.val : ℝ)) /
-            Real.sqrt p.2.val) * g p|} ∂candidateCylinderLaw s η) + ρ := by
-  filter_upwards [candidate_eventually_prime_white_ceil_selected_crossing_le
-    sf s η β q hβ hν hνPNT hε hρ] with T he
-  dsimp only
-  intro m t hm ht J hJ K
-  simpa only [candidate_comparison_prime_crossing_eq_pi] using he m t hm ht J hJ K
 
 end Erdos.Problem1144

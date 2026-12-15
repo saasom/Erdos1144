@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateStationaryGaussianComparison
-import Erdos.Problem1144.HarperCandidateStationaryTailCovariance
-import Erdos.Problem1144.HarperCandidatePrimeWhiteComparisonCrossing
+module
+
+public import Erdos.Problem1144.HarperCandidateStationaryGaussianComparison
+public import Erdos.Problem1144.HarperCandidateStationaryTailCovariance
+public import Erdos.Problem1144.HarperCandidatePrimeWhiteComparisonCrossing
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Matrix
 open scoped BigOperators
@@ -45,7 +50,7 @@ theorem candidate_comparisonWhiteCovariance_posSemidef {ι : Type*} [Finite ι]
   rw [← candidate_comparisonWhite_gram_eq_whiteCovariance sf ω u hT]
   apply candidateWeightedGram_posSemidef _ _ _
   · intro i j
-    simpa only [one_mul] using (candidate_memLp_comparisonWhite sf ω (u i) hT).integrable_mul
+    simpa only [one_mul] using! (candidate_memLp_comparisonWhite sf ω (u i) hT).integrable_mul
       (candidate_memLp_comparisonWhite sf ω (u j) hT)
   · exact ae_of_all _ fun _ => Or.inl zero_le_one
 
@@ -71,7 +76,7 @@ private theorem damped_entry_integrable {a : ℝ → ℝ} {σ : ℝ}
       (a (v - x) * Real.exp (-σ * (v - x)))) := by
   have hu := ha.comp_measurePreserving (volume.measurePreserving_sub_left u)
   have hv := ha.comp_measurePreserving (volume.measurePreserving_sub_left v)
-  convert (hu.integrable_mul hv).const_mul (1 / L) using 1
+  convert! (hu.integrable_mul hv).const_mul (1 / L) using 1
   funext x
   dsimp only [Function.comp_def, Pi.mul_apply]
   ring
@@ -80,7 +85,7 @@ private theorem shifted_entry_integrable {a : ℝ → ℝ} {σ : ℝ}
     (ha : MemLp (fun t => Real.exp (-σ * t) * a t) 2 volume) (u v L t₀ : ℝ) :
     Integrable (fun x => Real.exp (2 * σ * (x - t₀)) / L * a (u - x) * a (v - x)) := by
   have h := (damped_entry_integrable ha u v L).const_mul (Real.exp (σ * (u + v - 2 * t₀)))
-  convert h using 1
+  convert! h using 1
   funext x
   have he : Real.exp (σ * (u + v - 2 * t₀)) * Real.exp (-σ * (u - x)) *
       Real.exp (-σ * (v - x)) = Real.exp (2 * σ * (x - t₀)) := by
@@ -103,7 +108,7 @@ theorem candidateStationaryCovariance_translate {ι : Type*}
   have h := integral_add_right_eq_self (μ := volume)
     (fun x => (1 / L) * (a (u i - x) * Real.exp (-σ * (u i - x))) *
       (a (u j - x) * Real.exp (-σ * (u j - x)))) (-b)
-  convert h using 1
+  convert! h using 1
   congr 1
   funext x
   congr 3 <;> ring
@@ -120,7 +125,7 @@ theorem candidateCylinderLaw_ae_squarefree_white_stationary_domination
   intro m u
   apply candidate_stationary_squarefree_covariance_domination _ u hσ.le hV
   · intro i j
-    convert (shifted_entry_integrable hω.2.2 (u i) (u j) V V).const_mul
+    convert! (shifted_entry_integrable hω.2.2 (u i) (u j) V V).const_mul
       (Real.exp (-σ * (u i - V)) * Real.exp (-σ * (u j - V))) using 1
     funext x
     ring
@@ -129,7 +134,7 @@ theorem candidateCylinderLaw_ae_squarefree_white_stationary_domination
       harperCandidateSquarefreeLogProcess ω (u j - x)) (volume.restrict (Ici V)) :=
         white_entry_integrable true ω (u i) (u j) hV
     change Integrable _ (volume.restrict (Ici V))
-    convert hi.const_mul
+    convert! hi.const_mul
       (Real.exp (-σ * (u i - V)) * Real.exp (-σ * (u j - V))) using 1
     funext x
     change _ = _ * ((1 / x) * harperCandidateSquarefreeLogProcess ω (u i - x) *
@@ -153,7 +158,7 @@ theorem candidateCylinderLaw_ae_complete_stationary_split
   · ext i j
     simp only [candidateStationaryCovariance, candidateStationaryTruncatedCovariance,
       candidateStationaryExtensionCovariance, candidateWeightedGram, Matrix.add_apply]
-    simpa only [compl_Ici] using (integral_add_compl measurableSet_Ici (hi i j)).symm
+    simpa only [compl_Ici] using! (integral_add_compl measurableSet_Ici (hi i j)).symm
   · exact candidateWeightedGram_posSemidef _ _ _ (fun i j => (hi i j).integrableOn)
       (ae_of_all _ fun _ => Or.inl (by positivity))
   · exact candidateWeightedGram_posSemidef _ _ _ (fun i j => (hi i j).integrableOn)

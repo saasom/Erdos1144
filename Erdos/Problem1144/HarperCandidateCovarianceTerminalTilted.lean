@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceGrowingHeightDeletion
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceGrowingHeightDeletion
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal
@@ -37,7 +42,7 @@ theorem candidate_gaussianExpanded_terminalBarrier_probability_le_all_lengths
       linarith [hterminal last hlast, hwidth last]
   have h := candidate_gaussianWalkTerminalNear_probability_le_all_lengths n hn v
     (x + 2) (r + 4) (by linarith) (by linarith) hlo hhi
-  convert (measureReal_mono hsub).trans h using 1 <;> congr 1 <;> ring
+  convert! (measureReal_mono hsub).trans h using 1; congr 1; ring
 
 theorem candidate_exists_growingHeight_tilted_terminalBarrier_probability_le_all_lengths :
     ∃ J : ℕ, ∀ start M : ℕ, J ≤ start →
@@ -105,7 +110,6 @@ theorem candidate_exists_growingHeight_tilted_terminalBarrier_probability_le_all
         (Problem520.harperTiltedCubeLaw y t).real (path ⁻¹' boxᶜ) := measureReal_union_le _ _
     _ ≤ _ := add_le_add hmod htail
 
-
 theorem candidate_exists_centralBand_tilted_terminalBarrier_probability_le_all_lengths :
     ∃ J : ℕ, ∀ d start : ℕ, J + d ≤ start → ∀ n : ℕ, 3 ≤ n → ∀ y : ℕ,
       Problem520.harperBlockEndpoint (start + n) ≤ y →
@@ -168,7 +172,6 @@ theorem candidate_exists_centralBand_tilted_terminalBarrier_probability_le_all_l
     _ ≤ (Problem520.harperTiltedCubeLaw y t).real (path ⁻¹' (barrier ∩ box)) +
         (Problem520.harperTiltedCubeLaw y t).real (path ⁻¹' boxᶜ) := measureReal_union_le _ _
     _ ≤ _ := add_le_add hmod htail
-
 
 end
 

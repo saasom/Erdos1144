@@ -1,7 +1,12 @@
-import Erdos.Problem1144.HarperCandidateCovarianceRetainedVarianceLower
-import Erdos.Problem1144.HarperCandidateCovarianceScheduledDeletionDecay
-import Erdos.Problem1144.HarperCandidateCovarianceScheduledMeshDecay
-import Erdos.Problem1144.HarperCandidateCovarianceTopComparison
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceRetainedVarianceLower
+public import Erdos.Problem1144.HarperCandidateCovarianceScheduledDeletionDecay
+public import Erdos.Problem1144.HarperCandidateCovarianceScheduledMeshDecay
+public import Erdos.Problem1144.HarperCandidateCovarianceTopComparison
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped Topology

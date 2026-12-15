@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateStationaryTimeGeometry
-import Erdos.Problem1144.HarperCandidateSpectralCovarianceTail
-import Erdos.Problem1144.HarperCandidateSchedule
+module
+
+public import Erdos.Problem1144.HarperCandidateStationaryTimeGeometry
+public import Erdos.Problem1144.HarperCandidateSpectralCovarianceTail
+public import Erdos.Problem1144.HarperCandidateSchedule
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Matrix Filter
 open scoped Topology
@@ -100,7 +105,7 @@ theorem candidate_exists_ae_squarefree_complete_white_comparison :
     change (Q + E - c • candidateSpectralCovariance
       (volume.restrict {τ : ℝ | |τ| ≤ Real.log T ^ 2}) v
       (candidateLogSpectralDensity (harperCandidateSquarefreeLogProcess ω) σ V)).PosSemidef at hh
-    simpa only [L, candidateSquarefreeLowCovariance, hVσ] using hh
+    simpa only [L, candidateSquarefreeLowCovariance, hVσ] using! hh
   have hlast : (lam • B - candidateCovarianceDiagonal d Q).PosSemidef :=
     hlastω m u β t₀ (candidateScheduleD κ T) huβ huD
   have hr : ∀ i ∈ J, r₀ ≤ |r i| := by

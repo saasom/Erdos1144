@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateWeightedEulerIntervalBounds
-import Erdos.Problem1144.HarperCandidateZetaUpper
-import Erdos.Problem1144.HarperRankinRestrictedGraph
+module
+
+public import Erdos.Problem1144.HarperCandidateWeightedEulerIntervalBounds
+public import Erdos.Problem1144.HarperCandidateZetaUpper
+public import Erdos.Problem1144.HarperRankinRestrictedGraph
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators
@@ -14,20 +19,6 @@ def candidateFiniteSpectralEnergy (y : ℕ) (σ : ℝ) (ω : Problem520.Omega) :
   σ * ∫ t : ℝ, candidateCompleteZetaWeight σ t *
     harperRankinEulerDensity y (2 * σ) ω t
 
-/-- Every real observable of the finite Euler path factors through a finite
-prime cube, even when the observable involves an improper integral. -/
-theorem candidate_measurable_euler_functional (y : ℕ) (a : ℝ)
-    (F : (ℝ → ℝ) → ℝ) :
-    Measurable (fun ω => F (harperRankinEulerDensity y a ω)) := by
-  have he : (fun ω => F (harperRankinEulerDensity y a ω)) =
-      (fun η : Problem520.HarperPrimeCube y =>
-        F (fun t => harperRankinCubeDensity y a t η)) ∘
-        Problem520.harperPrimeRestriction y := by
-    funext ω
-    simp only [Function.comp_def, harperRankinCubeDensity_harperPrimeRestriction]
-  rw [he]
-  exact (measurable_of_finite _).comp (Problem520.measurable_harperPrimeRestriction y)
-
 theorem candidate_integrable_euler_functional (y : ℕ) (a : ℝ)
     (F : (ℝ → ℝ) → ℝ) :
     Integrable (fun ω => F (harperRankinEulerDensity y a ω)) Problem520.μ := by
@@ -37,14 +28,14 @@ theorem candidate_integrable_euler_functional (y : ℕ) (a : ℝ)
   have h := hmp.integrable_comp_of_integrable
     (g := fun η : Problem520.HarperPrimeCube y =>
       F (fun t => harperRankinCubeDensity y a t η)) Integrable.of_finite
-  simpa only [Function.comp_def, harperRankinCubeDensity_harperPrimeRestriction] using h
+  simpa only [Function.comp_def, harperRankinCubeDensity_harperPrimeRestriction] using! h
 
 theorem candidate_integral_euler_functional (y : ℕ) (a : ℝ)
     (F : (ℝ → ℝ) → ℝ) :
     (∫ ω, F (harperRankinEulerDensity y a ω) ∂Problem520.μ) =
       ∫ η, F (fun t => harperRankinCubeDensity y a t η)
         ∂Problem520.harperFairCubeLaw y := by
-  simpa only [harperRankinCubeDensity_harperPrimeRestriction] using
+  simpa only [harperRankinCubeDensity_harperPrimeRestriction] using!
     Problem520.integral_comp_harperPrimeRestriction_mu y
       (fun η => F (fun t => harperRankinCubeDensity y a t η))
 
@@ -53,7 +44,7 @@ theorem candidate_integral_shifted_euler_density (y : ℕ) (a t : ℝ) :
     (∫ ω, harperRankinEulerDensity y a ω t ∂Problem520.μ) =
       harperRankinPrimeEnergyNormalizer y a := by
   have h := integral_harperRankinTiltedCubeLaw_eq_omega y a t (fun _ => 1)
-  simp only [integral_const, probReal_univ, smul_eq_mul, one_mul, mul_one,
+  simp only [integral_const, probReal_univ, smul_eq_mul, mul_one,
     normalizedHarperRankinEulerDensity, integral_div] at h
   exact (div_eq_one_iff_eq (harperRankinPrimeEnergyNormalizer_pos y a).ne').mp h.symm
 
@@ -86,12 +77,12 @@ theorem candidate_integral_weight_mul_euler (y : ℕ) (a : ℝ)
     have he : Problem520.harperPrimeRestriction y ω = η := by
       funext p
       simp [Problem520.harperPrimeRestriction, ω, p.2]
-    simpa only [← he, harperRankinCubeDensity_harperPrimeRestriction] using
+    simpa only [← he, harperRankinCubeDensity_harperPrimeRestriction] using!
       candidate_integrable_weight_mul_euler y a ω hw
   have hswap : (∫ η, (∫ t, w t * harperRankinCubeDensity y a t η) ∂P) =
       ∫ t, ∫ η, w t * harperRankinCubeDensity y a t η ∂P := by
     simp_rw [integral_fintype (Integrable.of_finite : Integrable _ P), smul_eq_mul]
-    rw [integral_finset_sum _ (fun η _ => (hi η).const_mul _)]
+    rw [integral_finsetSum _ (fun η _ => (hi η).const_mul _)]
     simp_rw [integral_const_mul]
   rw [hswap]
   simp_rw [integral_const_mul]
@@ -114,7 +105,7 @@ theorem candidate_integrable_complete_zeta_weight {σ : ℝ}
   have hu := hi.union (hb σ hσ).1
   have he : Icc (-1 : ℝ) 1 ∪ {t : ℝ | 1 ≤ |t|} = univ := by
     ext t
-    simp only [Set.mem_union, Set.mem_Icc, Set.mem_setOf_eq, Set.mem_univ, iff_true]
+    simp only [Set.mem_union, Set.mem_Icc, Set.mem_ofPred_eq, Set.mem_univ, iff_true]
     by_cases ht : 1 ≤ |t|
     · exact Or.inr ht
     · exact Or.inl (abs_le.mp (le_of_lt (lt_of_not_ge ht)))
@@ -126,11 +117,6 @@ theorem candidateFiniteSpectralEnergy_nonneg (y : ℕ) {σ : ℝ}
   mul_nonneg hσ (integral_nonneg fun t =>
     mul_nonneg (candidateCompleteZetaWeight_nonneg σ t)
       (harperRankinEulerDensity_nonneg y (2 * σ) ω t))
-
-theorem candidate_measurable_finiteSpectralEnergy (y : ℕ) (σ : ℝ) :
-    Measurable (candidateFiniteSpectralEnergy y σ) :=
-  candidate_measurable_euler_functional y (2 * σ)
-    (fun f => σ * ∫ t, candidateCompleteZetaWeight σ t * f t)
 
 theorem candidate_integrable_finiteSpectralEnergy_rpow (y : ℕ) (σ q : ℝ) :
     Integrable (fun ω => candidateFiniteSpectralEnergy y σ ω ^ q) Problem520.μ :=

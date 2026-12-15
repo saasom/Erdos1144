@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperRankinRestrictedGraph
+module
+
+public import Erdos.Problem1144.HarperRankinRestrictedGraph
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped ENNReal
@@ -25,22 +30,6 @@ noncomputable def harperRankinTwoHeightCubeMass
     harperRankinCubeDensity y a t eta *
       harperRankinCubeDensity y a s eta
     ∂Measure.pi (fun _ : Problem520.HarperPrimeIndex y ↦ Problem520.coin)
-
-theorem harperRankinTwoHeightCubeMass_nonneg
-    (y : ℕ) (a t s : ℝ)
-    (A : Set (Problem520.HarperPrimeCube y)) :
-    0 ≤ harperRankinTwoHeightCubeMass y a t s A := by
-  unfold harperRankinTwoHeightCubeMass
-  exact setIntegral_nonneg (Set.toFinite A).measurableSet fun eta _heta ↦
-    mul_nonneg
-      (by
-        unfold harperRankinCubeDensity harperRankinCoordinateFactor
-        exact Finset.prod_nonneg fun p _hp ↦
-          harperRankinEulerFactor_nonneg (fun _ ↦ eta p) p.1 a t)
-      (by
-        unfold harperRankinCubeDensity harperRankinCoordinateFactor
-        exact Finset.prod_nonneg fun p _hp ↦
-          harperRankinEulerFactor_nonneg (fun _ ↦ eta p) p.1 a s)
 
 /-- Pull the shifted two-height mass back to the infinite Rademacher space. -/
 theorem integral_harperRankinEulerDensity_mul_restrict_eq_twoHeightCubeMass
@@ -142,9 +131,9 @@ theorem integral_sq_harperRankinRestrictedGraphEnergy_eq_twoHeightCubeMass
     F (w.1.1, w.2) * F (w.1.2, w.2)
   have hfinite : volume harperLowerVerticalBand ≠ ∞ := by
     simp [harperLowerVerticalBand, Real.volume_Icc]
-  letI : IsFiniteMeasure nu := isFiniteMeasure_restrict.2 hfinite
+  let : IsFiniteMeasure nu := isFiniteMeasure_restrict.2 hfinite
   have hFmeas : Measurable F := by
-    simpa only [F] using
+    simpa only [F] using!
       (measurable_harperRankinEulerDensity_joint y a).indicator hG
   have hHmeas : Measurable H := by
     apply Measurable.mul
@@ -171,7 +160,7 @@ theorem integral_sq_harperRankinRestrictedGraphEnergy_eq_twoHeightCubeMass
       (∫ t, F (t, omega) ∂nu) ^ (2 : ℕ) =
         ∫ ts, H (ts, omega) ∂nu.prod nu := by
     have hFt : Integrable (fun t ↦ F (t, omega)) nu := by
-      simpa only [F, nu] using
+      simpa only [F, nu] using!
         integrableOn_harperRankinRestrictedGraphDensity y a hG omega
     have hprod : Integrable
         (fun ts : ℝ × ℝ ↦ F (ts.1, omega) * F (ts.2, omega))
@@ -200,7 +189,7 @@ theorem integral_sq_harperRankinRestrictedGraphEnergy_eq_twoHeightCubeMass
       (∫ omega, H (ts, omega) ∂Problem520.μ) =
         harperRankinTwoHeightCubeMass y a ts.1 ts.2
           (A ts.1 ∩ A ts.2) := by
-    simpa only [H, F] using
+    simpa only [H, F] using!
       integral_graphIndicator_harperRankinEulerDensity_mul_eq_twoHeightCubeMass
         A hsection ts.1 ts.2
   have hraw :
@@ -228,10 +217,6 @@ theorem integral_sq_harperRankinRestrictedGraphEnergy_eq_twoHeightCubeMass
     rw [div_pow, mul_pow, hsquare]
     ring]
   rw [integral_div, integral_const_mul, hraw]
-
-#print axioms Erdos.Problem1144.harperRankinTwoHeightCubeMass_nonneg
-#print axioms Erdos.Problem1144.integral_harperRankinEulerDensity_mul_restrict_eq_twoHeightCubeMass
-#print axioms Erdos.Problem1144.integral_sq_harperRankinRestrictedGraphEnergy_eq_twoHeightCubeMass
 
 end
 

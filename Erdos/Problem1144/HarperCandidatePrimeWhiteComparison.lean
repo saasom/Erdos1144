@@ -1,8 +1,12 @@
-import Erdos.Problem1144.HarperCandidateTranslationWhiteKernel
-import Erdos.Problem1144.HarperCandidateGaussianRealization
-import Erdos.Problem1144.HarperCandidateGaussianLinear
-import Erdos.Problem1144.HarperCandidatePrimeNormalization
-import Erdos.Problem1144.HarperCandidateSpectralTail
+module
+
+public import Erdos.Problem1144.HarperCandidateTranslationWhiteKernel
+public import Erdos.Problem1144.HarperCandidateGaussianRealization
+public import Erdos.Problem1144.HarperCandidatePrimeNormalization
+public import Erdos.Problem1144.HarperCandidateSpectralTail
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Matrix
 open scoped BigOperators
@@ -75,10 +79,6 @@ theorem candidate_memLp_comparisonProcess (sf : Bool) (t : ℝ) :
   · exact candidate_integrable_logProcess_sq t
   · exact candidate_integrable_squarefreeLog_pow t 2
 
-theorem candidateComparisonBinMass_nonneg (T h : ℝ) (j : ℕ) :
-    0 ≤ candidateComparisonBinMass T h j :=
-  Finset.sum_nonneg fun _ hp ↦ candidate_logPrimeBin_weight_nonneg hp
-
 /-- The prime kernel is exactly the coefficient of its independent standard
 normal prime noise, with the logarithmic weight canceled. -/
 theorem candidateComparisonPrime_eq (sf : Bool) (ω : Omega) (t T h : ℝ) (n : ℕ)
@@ -100,7 +100,7 @@ theorem candidate_comparison_primeStep_gram_eq {ι : Type*} (sf : Bool) (ω : Om
       (fun _ ↦ 1) =
     candidateWeightedGram Measure.count (fun i ↦ candidateComparisonMassBin sf ω (t i) T h n)
       (fun _ ↦ 1) := by
-  rw [candidate_finite_gram_eq_mul_conjTranspose, candidate_finite_gram_eq_mul_conjTranspose]
+  erw [candidate_finite_gram_eq_mul_conjTranspose, candidate_finite_gram_eq_mul_conjTranspose]
   have he := candidate_gaussian_bin_gram_eq
     (fun i (j : Fin n) ↦ candidateComparisonEndpoint sf ω (t i) T h j)
     (fun (j : Fin n) (p : ↥(candidateLogPrimeBin (T + (j : ℝ) * h) h)) ↦

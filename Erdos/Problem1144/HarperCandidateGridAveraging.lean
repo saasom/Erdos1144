@@ -1,5 +1,10 @@
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.MeasureTheory.Integral.Average
+module
+
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+public import Mathlib.MeasureTheory.Integral.Average
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped BigOperators
@@ -40,15 +45,15 @@ theorem candidate_integral_shifted_grid_sum
     intro i hi
     have hc := candidate_intervalIntegrable_gridCell hh (Finset.mem_range.mp hi) hF
     have ht := hc.comp_add_left (a + (i : ℝ) * h)
-    convert ht using 1 <;> push_cast <;> ring
-  rw [intervalIntegral.integral_finset_sum hi]
+    convert! ht using 1 <;> push_cast <;> ring
+  rw [intervalIntegral.integral_finsetSum hi]
   have heq : ∀ i : ℕ, (∫ s in (0 : ℝ)..h, F (a + (i : ℝ) * h + s)) =
       ∫ t in (a + (i : ℝ) * h)..(a + ((i + 1 : ℕ) : ℝ) * h), F t := by
     intro i
     rw [intervalIntegral.integral_comp_add_left]
     congr 1 <;> push_cast <;> ring
   simp_rw [heq]
-  simpa using intervalIntegral.sum_integral_adjacent_intervals
+  simpa using! intervalIntegral.sum_integral_adjacent_intervals
     (a := fun i : ℕ ↦ a + (i : ℝ) * h) (n := m)
     (fun i hi ↦ candidate_intervalIntegrable_gridCell hh hi hF)
 
@@ -66,15 +71,15 @@ theorem candidate_exists_shift_grid_average_le
     intro i hi
     have hc := candidate_intervalIntegrable_gridCell hh.le (Finset.mem_range.mp hi) hF
     have ht := hc.comp_add_left (a + (i : ℝ) * h)
-    convert ht using 1 <;> push_cast <;> ring
+    convert! ht using 1 <;> push_cast <;> ring
   have hsum : IntervalIntegrable
       (fun s ↦ ∑ i ∈ Finset.range m, F (a + (i : ℝ) * h + s)) volume 0 h := by
-    convert IntervalIntegrable.sum (Finset.range m) hi using 1
+    convert! IntervalIntegrable.sum (Finset.range m) hi using 1
     ext s
     simp
   obtain ⟨s, hs, hav⟩ := exists_le_setAverage
     (μ := volume) (s := Set.Ioc (0 : ℝ) h)
-    (by simpa [Real.volume_Ioc] using hh) (by simp [Real.volume_Ioc]) hsum.1
+    (by simpa [Real.volume_Ioc] using! hh) (by simp [Real.volume_Ioc]) hsum.1
   refine ⟨s, hs, ?_⟩
   rw [setAverage_eq, Real.volume_real_Ioc_of_le hh.le, sub_zero,
     ← intervalIntegral.integral_of_le hh.le,

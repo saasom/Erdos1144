@@ -1,7 +1,13 @@
-import Erdos.Problem1144.HarperCandidateSpectralLimit
-import Erdos.Problem1144.HarperCandidateSpectralWindow
-import Erdos.Problem1144.HarperCandidateGaussianMaxima
-import Mathlib.NumberTheory.Harmonic.ZetaAsymp
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateSpectralLimit
+public import Erdos.Problem1144.HarperCandidateSpectralWindow
+public import Erdos.Problem1144.HarperCandidateGaussianMaxima
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped BigOperators Topology ENNReal NNReal
@@ -14,7 +20,7 @@ theorem candidate_squarefree_dirichletMass_le {σ : ℝ} (hσ : 0 < σ) :
     (∑' n : ℕ, (n : ℝ) ^ (-(1 + 2 * σ))) ≤ 1 + 1 / (2 * σ) := by
   have hp : 1 < 1 + 2 * σ := by linarith
   have hz := ZetaAsymptotics.zeta_limit_aux1 hp
-  have hnonneg : 0 ≤ (1 + 2 * σ) * ZetaAsymptotics.term_tsum (1 + 2 * σ) :=
+  have hnonneg : 0 ≤ (1 + 2 * σ) * ZetaAsymptotics.termTSum (1 + 2 * σ) :=
     mul_nonneg (by linarith) (tsum_nonneg fun n => ZetaAsymptotics.term_nonneg _ _)
   have hsum : Summable (fun n : ℕ => (n : ℝ) ^ (-(1 + 2 * σ))) :=
     Real.summable_nat_rpow.mpr (by linarith)
@@ -72,10 +78,10 @@ private theorem candidate_inv_sq_positive_tail {H : ℝ} (hH : 0 < H) :
     rw [Real.rpow_neg_ofNat, zpow_neg, zpow_ofNat]
     simp only [one_div]
   constructor
-  · simpa only [heq] using integrableOn_Ioi_rpow_of_lt (by norm_num : (-2 : ℝ) < -1) hH
+  · simpa only [heq] using! integrableOn_Ioi_rpow_of_lt (by norm_num : (-2 : ℝ) < -1) hH
   · have h := integral_Ioi_rpow_of_lt (by norm_num : (-2 : ℝ) < -1) hH
     simpa only [heq, show (-2 : ℝ) + 1 = -1 by norm_num,
-      Real.rpow_neg_one, div_neg, div_one, neg_neg, one_div] using h
+      Real.rpow_neg_one, div_neg, div_one, neg_neg, one_div] using! h
 
 /-- Both frequency tails have inverse-square mass exactly `2/H`. -/
 theorem candidate_inv_sq_absolute_tail {H : ℝ} (hH : 0 < H) :
@@ -84,14 +90,14 @@ theorem candidate_inv_sq_absolute_tail {H : ℝ} (hH : 0 < H) :
   have hpos := candidate_inv_sq_positive_tail hH
   have hneg : IntegrableOn (fun τ : ℝ => 1 / τ ^ 2) (Iio (-H)) := by
     have hp : IntegrableOn (fun τ : ℝ => 1 / τ ^ 2) (Ioi (-(-H))) := by
-      simpa only [neg_neg] using hpos.1
-    simpa only [neg_sq] using hp.comp_neg_Iio
+      simpa only [neg_neg] using! hpos.1
+    simpa only [neg_sq] using! hp.comp_neg_Iio
   have hnegeq : (∫ τ in Iio (-H), 1 / τ ^ 2) = 1 / H := by
     have h := integral_comp_neg_Iic (-H) (fun τ : ℝ => 1 / τ ^ 2)
-    simpa only [neg_neg, neg_sq, hpos.2, integral_Iic_eq_integral_Iio] using h
+    simpa only [neg_neg, neg_sq, hpos.2, integral_Iic_eq_integral_Iio] using! h
   have hset : {τ : ℝ | H < |τ|} = Iio (-H) ∪ Ioi H := by
     ext τ
-    simp only [mem_setOf_eq, mem_union, mem_Iio, mem_Ioi, lt_abs]
+    simp only [mem_ofPred_eq, mem_union, mem_Iio, mem_Ioi, lt_abs]
     constructor
     · rintro (h | h)
       · exact Or.inr h
@@ -154,7 +160,7 @@ theorem candidate_integral_squarefree_fourier_tail_le
   have h := integral_mono_ae hi.integral_prod_left
     ((candidate_inv_sq_absolute_tail hH).1.const_mul (1 + 1 / (2 * σ))) hbound
   rw [integral_const_mul, (candidate_inv_sq_absolute_tail hH).2] at h
-  convert h using 1
+  convert! h using 1
   ring
 
 /-- The stationary squarefree spectral tail variance with scale `V=1/σ`.
@@ -203,7 +209,7 @@ theorem candidate_integral_squarefreeSpectralTailVariance_le
   rw [integral_const_mul]
   have h := mul_le_mul_of_nonneg_left (candidate_integral_squarefree_fourier_tail_le hσ hH)
     (show 0 ≤ σ / (2 * Real.pi) by positivity)
-  convert h using 1
+  convert! h using 1
   field_simp
 
 /-- Conditioning on a fixed finite assignment changes a nonnegative moment
@@ -220,7 +226,7 @@ theorem candidateCylinderLaw_integral_nonneg_le
       ENNReal.toReal_inv]
     change (mu.real (candidateCylinder s η))⁻¹ * (∫ ω in candidateCylinder s η, f ω ∂mu) ≤ _
     have h := setIntegral_le_integral hi (ae_of_all _ hn) (s := candidateCylinder s η)
-    simpa only [div_eq_mul_inv, mul_comm] using
+    simpa only [div_eq_mul_inv, mul_comm] using!
       mul_le_mul_of_nonneg_left h
         (inv_nonneg.mpr (show 0 ≤ mu.real (candidateCylinder s η) from measureReal_nonneg))
 
@@ -240,53 +246,4 @@ theorem candidateCylinderLaw_integral_squarefreeSpectralTailVariance_le
   exact div_le_div_of_nonneg_right (candidate_integral_squarefreeSpectralTailVariance_le hσ hH)
     measureReal_nonneg
 
-/-- The proved high-frequency variance bound feeds the conditional Gaussian
-maximum estimate directly. Gaussian coordinates may be arbitrarily correlated. -/
-theorem candidate_gaussian_maximum_tail_le_squarefreeSpectralTail
-    {Ξ ι : Type*} [MeasurableSpace Ξ] [Fintype ι] [Nonempty ι]
-    {P : Measure Ξ} [IsProbabilityMeasure P]
-    (s : Finset ℕ) (η : s → Bool) {d H r : ℝ} (hd : 0 < d) (hH : 0 < H)
-    {X : ι → Omega × Ξ → ℝ} {v : Omega → ι → ℝ≥0}
-    (hXmeas : ∀ i, Measurable (X i))
-    (hX : ∀ ω i, P.map (fun ξ => X i (ω, ξ)) = ProbabilityTheory.gaussianReal 0 (v ω i))
-    (hv : ∀ ω i, (v ω i : ℝ) ≤ candidateSquarefreeSpectralTailVariance ω d H)
-    (hr : 0 < r) :
-    ((candidateCylinderLaw s η).prod P).real {z | ∃ i, r ≤ |X i z|} ≤
-      4 * Real.log (2 * Fintype.card ι) *
-        ((d + 1 / 2) / (Real.pi * H * mu.real (candidateCylinder s η))) / r ^ 2 +
-        1 / (2 * Fintype.card ι) := by
-  let V : Omega → ℝ≥0 := fun ω => ⟨candidateSquarefreeSpectralTailVariance ω d H,
-    candidateSquarefreeSpectralTailVariance_nonneg ω hd.le H⟩
-  have hVi := candidateCylinderLaw_integral_squarefreeSpectralTailVariance_le s η hd hH
-  have h := candidate_gaussian_maximum_tail_le_log_variance
-    (V := V) hXmeas ((measurable_candidateSquarefreeSpectralTailVariance d H).subtype_mk)
-    hX (fun ω i => hv ω i) hVi.1 hr
-  apply h.trans
-  apply add_le_add _ le_rfl
-  apply div_le_div_of_nonneg_right _ (sq_nonneg _)
-  apply mul_le_mul_of_nonneg_left hVi.2
-  have hn : (1 : ℝ) ≤ Fintype.card ι := by exact_mod_cast Fintype.card_pos
-  exact mul_nonneg (by norm_num) (Real.log_nonneg (by linarith))
-
-/-- On the candidate's eventual damping range `0<σ≤1`, the expected
-stationary tail variance is bounded by a fixed multiple of `1/H`. -/
-theorem candidateCylinderLaw_integral_squarefreeSpectralTailVariance_le_small_damping
-    (s : Finset ℕ) (η : s → Bool) {σ H : ℝ}
-    (hσ : 0 < σ) (hσone : σ ≤ 1) (hH : 0 < H) :
-    (∫ ω, candidateSquarefreeSpectralTailVariance ω σ H ∂candidateCylinderLaw s η) ≤
-      3 / (2 * Real.pi * H * mu.real (candidateCylinder s η)) := by
-  apply (candidateCylinderLaw_integral_squarefreeSpectralTailVariance_le s η hσ hH).2.trans
-  have hq : 0 < mu.real (candidateCylinder s η) :=
-    ENNReal.toReal_pos (mu_candidateCylinder_ne_zero s η) (measure_ne_top _ _)
-  apply (div_le_div_iff₀ (by positivity : 0 < Real.pi * H * mu.real (candidateCylinder s η))
-    (by positivity : 0 < 2 * Real.pi * H * mu.real (candidateCylinder s η))).mpr
-  nlinarith [mul_le_mul_of_nonneg_right hσone
-    (show 0 ≤ 2 * Real.pi * H * mu.real (candidateCylinder s η) by positivity)]
-
 end Erdos.Problem1144
-
-#print axioms Erdos.Problem1144.candidate_squarefree_dirichletMass_le
-#print axioms Erdos.Problem1144.candidate_integral_squarefreeAngularFourier_norm_sq_le
-#print axioms Erdos.Problem1144.candidate_integral_squarefree_fourier_tail_le
-#print axioms Erdos.Problem1144.candidateCylinderLaw_integral_squarefreeSpectralTailVariance_le
-#print axioms Erdos.Problem1144.candidate_gaussian_maximum_tail_le_squarefreeSpectralTail

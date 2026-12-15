@@ -1,7 +1,12 @@
-import Erdos.Problem1144.Targets
-import Mathlib.MeasureTheory.Constructions.Cylinders
-import Mathlib.MeasureTheory.Measure.SeparableMeasure
-import Mathlib.Probability.ConditionalProbability
+module
+
+public import Erdos.Problem1144.Targets
+public import Mathlib.MeasureTheory.Constructions.Cylinders
+public import Mathlib.MeasureTheory.Measure.SeparableMeasure
+public import Mathlib.Probability.ConditionalProbability
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped ENNReal symmDiff BigOperators
@@ -40,14 +45,14 @@ theorem exists_candidate_measurableCylinder_concentration
   have herrR : ν.real (E ∆ C) < δ * ν.real E / 2 := by
     exact (ENNReal.toReal_lt_of_lt_ofReal herr)
   have hEC : ν.real E - ν.real C ≤ ν.real (E ∆ C) :=
-    (le_measureReal_diff (μ := ν) (s₁ := E) (s₂ := C)).trans
+    (le_measureReal_sdiff (μ := ν) (s₁ := E) (s₂ := C)).trans
       (measureReal_mono (by intro x hx; exact Or.inl hx))
   have hCE : ν.real (C \ E) ≤ ν.real (E ∆ C) :=
     measureReal_mono (by intro x hx; exact Or.inr hx)
   have hChalf : ν.real E / 2 < ν.real C := by nlinarith
   have hClarge : 0 < ν.real C := by linarith
   have hdiff : ν.real (C \ E) < δ * ν.real C := by nlinarith
-  have hsplit := measureReal_inter_add_diff (μ := ν) (s := C) hE
+  have hsplit := measureReal_inter_add_sdiff (μ := ν) (s := C) hE
   exact ⟨C, hC, hClarge, by nlinarith⟩
 
 /-- A single finite assignment, including harmless non-prime coordinates. -/
@@ -107,14 +112,14 @@ theorem exists_candidateCylinder_concentration
   have hsum (ξ : Measure Omega) [IsFiniteMeasure ξ] :
       (∑ η ∈ B.toFinset, ξ.real (candidateCylinder s η)) =
         ξ.real (cylinder s B) := by
-    simpa only [candidateCylinder, cylinder, Set.coe_toFinset] using
+    simpa only [candidateCylinder, cylinder, Set.coe_toFinset] using!
       (sum_measureReal_preimage_singleton (μ := ξ) B.toFinset
         (f := s.restrict) (fun η _ => measurableSet_candidateCylinder s η))
   have hsumE : (∑ η ∈ B.toFinset, ν.real (candidateCylinder s η ∩ E)) =
       ν.real (cylinder s B ∩ E) := by
     have h := hsum (ν.restrict E)
     simpa only [measureReal_restrict_apply (measurableSet_candidateCylinder s _),
-      measureReal_restrict_apply hCmeas] using h
+      measureReal_restrict_apply hCmeas] using! h
   obtain ⟨η, hη⟩ : ∃ η : s → Bool,
       (1 - δ) * ν.real (candidateCylinder s η) <
         ν.real (candidateCylinder s η ∩ E) := by
@@ -138,7 +143,7 @@ def candidateUpperEnvelope (M : ℝ) : Set Omega :=
 
 theorem measurableSet_candidateUpperEnvelope (M : ℝ) :
     MeasurableSet (candidateUpperEnvelope M) := by
-  simpa only [candidateUpperEnvelope, setOf_forall] using
+  simpa only [candidateUpperEnvelope, ofPred_forall] using!
     (MeasurableSet.iInter fun N =>
       measurableSet_le (measurable_normSum N) (measurable_const (a := M)))
 
@@ -152,7 +157,7 @@ theorem candidate_positive_frequently_of_no_upperEnvelope (omega : Omega)
   intro N₀
   obtain ⟨M, hM⟩ := exists_nat_gt (max A (Real.sqrt (N₀ + 1 : ℕ)))
   have hnot := h M
-  simp only [candidateUpperEnvelope, mem_setOf_eq, not_forall, not_le] at hnot
+  simp only [candidateUpperEnvelope, mem_ofPred_eq, not_forall, not_le] at hnot
   obtain ⟨N, hN⟩ := hnot
   refine ⟨N, ?_, (le_max_left _ _).trans (hM.le.trans hN.le)⟩
   by_contra! hsmall
@@ -190,7 +195,7 @@ theorem erdos1144_of_candidateCylinderEnvelopeGap
     obtain ⟨δ, hδ, hδone, hbound⟩ := hgap M
     exact candidate_upperEnvelope_null_of_cylinder_gap M hδ hδone hbound
   have hae : ∀ᵐ omega ∂mu, ∀ M : ℕ, omega ∉ candidateUpperEnvelope M :=
-    ae_all_iff.mpr (fun M => by simpa only [ae_iff, not_not, setOf_mem_eq] using hnull M)
+    ae_all_iff.mpr (fun M => by simpa only [ae_iff, not_not, ofPred_mem_eq] using! hnull M)
   exact hae.mono fun omega h => candidate_positive_frequently_of_no_upperEnvelope omega h
 
 /-- Normalized fixed-cylinder version of the final endpoint. -/

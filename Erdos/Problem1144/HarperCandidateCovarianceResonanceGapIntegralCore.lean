@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateCovarianceGapResonance
-import Erdos.Problem1144.HarperCandidateCovarianceGapProduct
-import Erdos.Problem1144.HarperCandidateCovarianceResonanceSliceGapMass
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceGapResonance
+public import Erdos.Problem1144.HarperCandidateCovarianceGapProduct
+public import Erdos.Problem1144.HarperCandidateCovarianceResonanceSliceGapMass
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set
 open scoped BigOperators
@@ -51,10 +56,10 @@ private theorem other_product {n : ℕ} (hn : 1 ≤ n) (j : Fin (n + 1))
   | zero => omega
   | succ n =>
     rw [Fin.prod_univ_castSucc]
-    simp only [Fin.succAbove_ne_last_last hj, if_pos, Nat.add_sub_cancel]
+    simp only [Fin.succAbove_ne_last_last hj, ite_eq_left, Nat.add_sub_cancel]
     have he (i : Fin n) : j.succAbove i.castSucc ≠ Fin.last (n + 1) :=
       Fin.succAbove_ne_last hj (Fin.castSucc_ne_last i)
-    simp only [he, if_false, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+    simp only [he, ite_false, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
     ring
 
 /-- A large internal gap gives a weighted affine slice, with the endpoint
@@ -62,7 +67,7 @@ coordinate contributing exactly its length and every other gap retaining
 its one-dimensional mass. -/
 theorem candidate_integral_gapBox_large_resonance_le {n : ℕ} (hn : 1 ≤ n)
     (c : Fin (n + 1) → ℤ) (j : Fin n) (hc : c j.castSucc ≠ 0)
-    {M ε K δ U : ℝ} (hM : 0 ≤ M) (hε : 0 ≤ ε) (hK : 0 ≤ K) (hU : 0 ≤ U)
+    {M ε K δ U : ℝ} (hM : 0 ≤ M) (hε : 0 ≤ ε) (hK : 0 ≤ K) (_hU : 0 ≤ U)
     (m : ℤ) (G : ℝ → ℝ) (hG : Measurable G)
     (hGi : IntegrableOn G (Icc 0 M))
     (hGn : ∀ x ∈ Icc (0 : ℝ) M, 0 ≤ G x)
@@ -81,13 +86,13 @@ theorem candidate_integral_gapBox_large_resonance_le {n : ℕ} (hn : 1 ≤ n)
   have hwother (i : Fin n) : w (j.castSucc.succAbove i) =
       fun x => if j.castSucc.succAbove i = Fin.last n then 1 else G x := by
     funext x
-    simp only [w, Fin.succAbove_ne, if_false]
+    simp only [w, Fin.succAbove_ne, ite_false]
   have hwi (i : Fin (n + 1)) : IntegrableOn (w i) (Icc 0 M) := by
     by_cases hi : i = j.castSucc
     · subst i; rw [hwj]; exact hGi.indicator measurableSet_Ici
     · by_cases hl : i = Fin.last n
-      · simp only [w, if_neg hi, if_pos hl]; exact integrable_const 1
-      · simpa only [w, if_neg hi, if_neg hl] using hGi
+      · simp only [w, ite_eq_right hi, ite_eq_left hl]; exact integrable_const 1
+      · simpa only [w, ite_eq_right hi, ite_eq_right hl] using! hGi
   have hwn (i : Fin (n + 1)) (x : ℝ) (hx : x ∈ Icc (0 : ℝ) M) : 0 ≤ w i x := by
     dsimp only [w]
     split_ifs
@@ -120,17 +125,17 @@ theorem candidate_integral_gapBox_large_resonance_le {n : ℕ} (hn : 1 ≤ n)
           intro i _
           by_cases hi : i = j.castSucc
           · subst i; simp [w, Set.indicator_apply, hd]
-          · simp only [w, if_neg hi]
+          · simp only [w, ite_eq_right hi]
         rw [hprod, box_product]
-        simp [Set.indicator_apply, hd]
+        simp [hd]
       · have hz : w j.castSucc (x j.castSucc) = 0 := by
-          rw [hwj]; simp [Set.indicator_apply, hd]
+          rw [hwj]; simp [hd]
         rw [Finset.prod_eq_zero (Finset.mem_univ j.castSucc) hz]
-        simp [Set.indicator_apply, hd]
+        simp [hd]
     by_cases hr : |(∑ i, (c i : ℝ) * x i) - (m : ℝ)| ≤ ε
-    · simp only [Set.indicator_apply, Set.mem_setOf_eq, hr, if_true, true_and]
-      simpa only [Set.indicator_apply, Set.mem_setOf_eq] using hp
-    · simp only [Set.indicator_apply, Set.mem_setOf_eq, hr, if_false, false_and]
+    · simp only [Set.indicator_apply, Set.mem_ofPred_eq, hr, ite_true, true_and]
+      simpa only [Set.indicator_apply, Set.mem_ofPred_eq] using! hp
+    · simp only [Set.indicator_apply, Set.mem_ofPred_eq, hr, ite_false, false_and]
   simp_rw [heq] at hs
   have hI : 0 ≤ ∫ x in Icc (0 : ℝ) M, G x :=
     setIntegral_nonneg measurableSet_Icc hGn
@@ -140,7 +145,7 @@ theorem candidate_integral_gapBox_large_resonance_le {n : ℕ} (hn : 1 ≤ n)
     have hi (i : Fin n) :
         (∫ x in Icc (0 : ℝ) M, if j.castSucc.succAbove i = Fin.last n then (1 : ℝ) else G x) =
           if j.castSucc.succAbove i = Fin.last n then M else ∫ x in Icc (0 : ℝ) M, G x := by
-      split_ifs <;> simp [setIntegral_const, Real.volume_real_Icc_of_le hM]
+      split_ifs <;> simp [Real.volume_real_Icc_of_le hM]
     simp_rw [hi]
     exact other_product hn j.castSucc (Fin.castSucc_ne_last j) _ M
   rw [hprod] at hs

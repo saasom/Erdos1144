@@ -1,13 +1,18 @@
-import Erdos.Problem1144.HarperCandidateCovarianceGapCoordinates
-import Erdos.Problem1144.HarperCandidateCovarianceResonanceGap
-import Erdos.Problem1144.HarperCandidateCovarianceResonanceSliceCoordinate
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceGapCoordinates
+public import Erdos.Problem1144.HarperCandidateCovarianceResonanceGap
+public import Erdos.Problem1144.HarperCandidateCovarianceResonanceSliceCoordinate
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set
 open scoped BigOperators
 
 namespace Erdos.Problem1144
 
-private def finiteSignExtension {n : ℕ} (ε : Fin n → ℤ) (j : ℕ) : ℤ :=
+def finiteSignExtension {n : ℕ} (ε : Fin n → ℤ) (j : ℕ) : ℤ :=
   if h : j < n then ε ⟨j, h⟩ else 0
 
 /-- Integer coefficients of the actual signed height sum in gap coordinates.
@@ -22,7 +27,7 @@ theorem candidateGapCoefficients_apply_gap (n : ℕ) (ε : Fin (n + 1) → ℤ) 
       -candidateSignedGapCoefficient
         (fun j => if h : j < n + 1 then ε ⟨j, h⟩ else 0) i.val := by
   unfold candidateGapCoefficients
-  rw [if_neg (Fin.castSucc_ne_last i)]
+  rw [ite_eq_right (Fin.castSucc_ne_last i)]
   rfl
 
 theorem candidateGapCoefficients_apply_last (n : ℕ) (ε : Fin (n + 1) → ℤ) :
@@ -40,10 +45,10 @@ theorem candidate_signedHeights_eq_gapCoefficients (n : ℕ)
   let u : ℕ → ℝ := fun j => if h : j < n + 1 then t ⟨j, h⟩ else 0
   have hE (i : Fin (n + 1)) : E i.val = ε i := by
     dsimp only [E, finiteSignExtension]
-    rw [dif_pos i.isLt]
+    rw [dite_eq_left i.isLt]
   have hu (i : Fin (n + 1)) : u i.val = t i := by
     dsimp only [u]
-    rw [dif_pos i.isLt]
+    rw [dite_eq_left i.isLt]
   have hgap (j : Fin n) : u (j.val + 1) - u j.val = t j.succ - t j.castSucc := by
     change u j.succ.val - u j.castSucc.val = _
     rw [hu, hu]
@@ -54,7 +59,7 @@ theorem candidate_signedHeights_eq_gapCoefficients (n : ℕ)
       ((∑ i, ε i : ℤ) : ℝ) * t (Fin.last n) -
         ∑ j : Fin n, (candidateSignedGapCoefficient E j.val : ℝ) *
           (t j.succ - t j.castSucc) := by
-    simpa only [hgap, hE, hu, show u n = t (Fin.last n) from hu (Fin.last n)] using h
+    simpa only [hgap, hE, hu, show u n = t (Fin.last n) from hu (Fin.last n)] using! h
   rw [hmain]
   conv_rhs => rw [Fin.sum_univ_castSucc]
   simp only [candidateGapCoefficients_apply_gap, candidateGapCoefficients_apply_last,
@@ -72,12 +77,12 @@ private theorem gapCoefficient_even_ne_zero (n : ℕ) (ε : Fin (n + 1) → ℤ)
     have he' : 2 * r = n := congrArg Fin.val he
     omega
   unfold candidateGapCoefficients
-  rw [if_neg hi]
+  rw [ite_eq_right hi]
   apply neg_ne_zero.mpr
   apply candidate_signedGapCoefficient_even_index_ne_zero
   intro i hi
   have hi' : i < n + 1 := by omega
-  simpa only [finiteSignExtension, dif_pos hi'] using hε ⟨i, hi'⟩
+  simpa only [finiteSignExtension, dite_eq_left hi'] using! hε ⟨i, hi'⟩
 
 /-- The actual finite gap coefficient vector has at least `k` nonzero
 internal entries whenever there are at least `2k` signed heights. -/
@@ -98,7 +103,7 @@ theorem candidate_gapCoefficients_internal_nonzero_card_ge (n : ℕ)
     apply Fin.ext
     have he : 2 * a.val = 2 * b.val := congrArg Fin.val hab
     omega
-  simpa only [Finset.card_univ, Fintype.card_fin] using Finset.card_le_card_of_injOn f hmap hinj
+  simpa only [Finset.card_univ, Fintype.card_fin] using! Finset.card_le_card_of_injOn f hmap hinj
 
 /-- The literal gap coordinates admit the strict small-gap alternative
 needed by the paid screen: either at least `k` gaps are below `δ`, or a

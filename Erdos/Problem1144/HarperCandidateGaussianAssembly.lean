@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateGaussianConditional
-import Erdos.Problem1144.HarperCandidateScheduleAssembly
-import Mathlib.Data.Finset.Sort
+module
+
+public import Erdos.Problem1144.HarperCandidateGaussianConditional
+public import Erdos.Problem1144.HarperCandidateScheduleAssembly
+public import Mathlib.Data.Finset.Sort
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Filter Set
 open scoped BigOperators Topology
@@ -77,7 +82,7 @@ theorem candidateSchedule_gaussian_replacement_error_tendsto_zero
     · filter_upwards [candidateScheduleM_eventually_le_time hκ] with T hT
       exact mul_le_mul_of_nonneg_right
         (pow_le_pow_left₀ (Nat.cast_nonneg _) hT 3) (Real.exp_pos _).le
-  simpa only [mul_zero, mul_assoc] using hz.const_mul C
+  simpa only [mul_zero, mul_assoc] using! hz.const_mul C
 
 /-- The closed replacement chain transfers the scheduled Gaussian lower
 mass with no fixed loss. Half of the requested error is assigned to Gaussian

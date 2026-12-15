@@ -1,5 +1,12 @@
-import Erdos.Problem520.HarperPrimeBlockArithmetic
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem520.HarperPrimeBlockArithmetic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter MeasureTheory Set
 open scoped Topology
@@ -27,7 +34,7 @@ theorem candidate_log_floor_exp_error {u : ℝ} (hu : 0 ≤ u) :
   have hfloor : (A : ℝ) ≤ Real.exp u := Nat.floor_le (Real.exp_pos u).le
   have hnext : Real.exp u < (A : ℝ) + 1 := Nat.lt_floor_add_one (Real.exp u)
   have hlog : Real.log (A : ℝ) ≤ u := by
-    simpa using Real.log_le_log hApos hfloor
+    simpa using! Real.log_le_log hApos hfloor
   refine ⟨sub_nonneg.mpr hlog, ?_⟩
   have h := Real.log_le_sub_one_of_pos (div_pos (Real.exp_pos u) hApos)
   rw [Real.log_div (Real.exp_ne_zero u) hApos.ne', Real.log_exp] at h
@@ -125,7 +132,7 @@ theorem exists_candidate_prime_bin_mass_error :
     have he : u / 4 ≤ Real.log (Real.sqrt A) := by
       rw [Real.log_sqrt hApos.le]
       linarith
-    simpa only [Real.exp_log (Real.sqrt_pos.mpr hApos)] using Real.exp_le_exp.mpr he
+    simpa only [Real.exp_log (Real.sqrt_pos.mpr hApos)] using! Real.exp_le_exp.mpr he
   have hdelta : Problem520.mediumThetaBlockDelta c C A B ≤
       C * Real.exp (-c * (u / 2) ^ ((1 : ℝ) / 10)) +
         2 * (u + 1) * Real.exp (-u / 4) := by
@@ -150,7 +157,7 @@ theorem exists_candidate_prime_bin_mass_error :
       linarith
     calc
       (A : ℝ)⁻¹ = 1 / (A : ℝ) := (one_div _).symm
-      _ ≤ 2 / Real.exp u := (div_le_div_iff₀ hApos (Real.exp_pos u)).mpr (by simpa using he)
+      _ ≤ 2 / Real.exp u := (div_le_div_iff₀ hApos (Real.exp_pos u)).mpr (by simpa using! he)
       _ = _ := by ring
   exact hm.trans (by linarith)
 
@@ -283,6 +290,6 @@ theorem candidate_eventually_log_prime_bin_relative_error
   calc
     _ ≤ T ^ q * (candidatePrimeBinError c C β T / δ) :=
       mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right hm hδ.le) (Real.rpow_nonneg hT.le q)
-    _ < ε := by simpa only [mul_div_assoc] using hsmall
+    _ < ε := by simpa only [mul_div_assoc] using! hsmall
 
 end Erdos.Problem1144

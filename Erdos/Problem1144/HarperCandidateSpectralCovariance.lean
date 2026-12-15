@@ -1,5 +1,11 @@
-import Erdos.Problem1144.HarperCandidateSpectralCovarianceIntegrability
-import Erdos.Problem1144.HarperCandidateCovariance
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateSpectralCovarianceIntegrability
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set FourierTransform
 open scoped BigOperators ComplexInnerProductSpace
@@ -63,7 +69,7 @@ theorem candidateSpectralCovariance_sub_posSemidef {ι : Type*} [Finite ι]
     (fun i j => candidate_integrable_sin_product h₀ (u i) (u j))
     (fun i j => candidate_integrable_sin_product h₁ (u i) (u j))
     (hw.mono fun _ h => Or.inl h)
-  convert hc.add hs using 1
+  convert! hc.add hs using 1
   ext i j
   simp only [candidateSpectralCovariance, Matrix.sub_apply, Matrix.add_apply]
   ring
@@ -122,7 +128,7 @@ theorem candidate_real_translate_covariance_fourier {f : ℝ → ℝ}
     have h := congrFun
       (Fourier.fourierIntegral_comp_add_right Real.fourierChar volume F a) ξ
     simpa only [Real.fourier_real_eq, Fourier.fourierIntegral_def,
-      Function.comp_apply] using h
+      Function.comp_apply] using! h
   have hre : (∫ ξ, ‖𝓕 F ξ‖ ^ 2 *
       (Real.cos (2 * Real.pi * (u * ξ)) * Real.cos (2 * Real.pi * (v * ξ)) +
        Real.sin (2 * Real.pi * (u * ξ)) * Real.sin (2 * Real.pi * (v * ξ)))) =
@@ -141,7 +147,7 @@ theorem candidate_real_translate_covariance_fourier {f : ℝ → ℝ}
     rw [hc, Complex.ofReal_re] at hr
     exact hr
   rw [hre]
-  convert (integral_neg_eq_self (fun x => f (x + u) * f (x + v)) volume) using 1
+  convert! (integral_neg_eq_self (fun x => f (x + u) * f (x + v)) volume) using 1
   congr 1
   funext x
   simp only [sub_eq_add_neg, add_comm]
@@ -157,7 +163,7 @@ theorem candidateLogSpectralDensity_integrable {a : ℝ → ℝ} {σ L : ℝ}
   have hdiv := (hF.comp_div (by positivity : 2 * Real.pi ≠ 0)).div_const
     (2 * Real.pi * L)
   simpa only [candidateLogSpectralDensity, Real.fourier_real_eq,
-    Fourier.fourierIntegral_def] using hdiv
+    Fourier.fourierIntegral_def] using! hdiv
 
 /-- Evaluating the spectral matrix combines the cosine and sine Gram terms. -/
 theorem candidateSpectralCovariance_apply {ι : Type*}
@@ -216,22 +222,6 @@ theorem candidateStationaryCovariance_eq_spectral {ι : Type*}
   simp only [g, hi, hj, candidateLogSpectralDensity, Real.fourier_real_eq,
     Fourier.fourierIntegral_def, f]
   ring
-
-/-- Every fixed cylinder almost surely admits the exact time/Fourier
-covariance identity for both actual processes and every finite grid. -/
-theorem candidateCylinderLaw_ae_stationaryCovariance_eq_spectral
-    (s : Finset ℕ) (η : s → Bool) {σ : ℝ} (hσ : 0 < σ) :
-    ∀ᵐ ω ∂candidateCylinderLaw s η, ∀ (m : ℕ) (u : Fin m → ℝ) (L : ℝ),
-      candidateStationaryCovariance (harperCandidateLogProcess ω) u σ L =
-        candidateSpectralCovariance volume u
-          (candidateLogSpectralDensity (harperCandidateLogProcess ω) σ L) ∧
-      candidateStationaryCovariance (harperCandidateSquarefreeLogProcess ω) u σ L =
-        candidateSpectralCovariance volume u
-          (candidateLogSpectralDensity (harperCandidateSquarefreeLogProcess ω) σ L) := by
-  filter_upwards [candidateCylinderLaw_ae_damped_L1_L2 s η hσ] with ω hω
-  intro m u L
-  exact ⟨candidateStationaryCovariance_eq_spectral _ u σ L hω.1.1 hω.1.2,
-    candidateStationaryCovariance_eq_spectral _ u σ L hω.2.1 hω.2.2⟩
 
 /-- The actual stationary complete covariance dominates the retained
 squarefree spectral window. All Fourier and time-domain regularity here is

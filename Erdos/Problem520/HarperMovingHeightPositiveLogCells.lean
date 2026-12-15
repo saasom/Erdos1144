@@ -1,6 +1,11 @@
-import Erdos.Problem520.HarperMovingHeightMoments
-import Erdos.Problem520.HarperVarianceExplicitBarrier
-import Erdos.Problem520.HarperTiltedLargeCoordinate
+module
+
+public import Erdos.Problem520.HarperMovingHeightMoments
+public import Erdos.Problem520.HarperVarianceExplicitBarrier
+public import Erdos.Problem520.HarperTiltedLargeCoordinate
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators Topology NNReal
@@ -17,30 +22,6 @@ then completely uniform in the height cutoff `M`.  Combining the moderate
 relative estimate with the variance-one large-cell fallback gives the global
 Gaussian-mixture cell envelope with the same single shifted cutoff.
 -/
-
-/-- Moving-height specialization of the variance-explicit strong CDF
-comparison.  The cutoff is absolute; all dependence on the height window is
-recorded by the explicit logarithmic shift. -/
-theorem exists_harperScheduledMovingHeightCDFDistance_le_strong :
-    ∃ J : ℕ, ∀ M j y : ℕ,
-      J + Nat.clog 2 (M + 1) ≤ j →
-        harperBlockEndpoint (j + 1) ≤ y →
-          ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M → ∀ u : ℝ,
-            |u - t| *
-                Real.log (harperBlockEndpoint (j + 1) : ℝ) ≤
-                  (1 / 64 : ℝ) →
-              harperCDFDistance
-                  (harperCenteredLinearBlockLaw y
-                    (harperScheduledPrimeBlock y j) t u)
-                  (harperGaussianBlockLaw y
-                    (harperScheduledPrimeBlock y j) t u) ≤
-                130 / harperScheduledStrongComparisonFrequency j := by
-  obtain ⟨J, hJ⟩ :=
-    exists_harperScheduledMovingHeightOffDiagonalVariance_quarter_half
-  refine ⟨J, ?_⟩
-  intro M j y hj hy t htLower htUpper u hscale
-  exact harperScheduledOffDiagonalCDFDistance_le_strong_of_variance_quarter
-    (hJ M j y hj hy t htLower htUpper u hscale).1
 
 /-- Uniform moving-height relative local limit estimate on every scheduled
 moderate cell. -/

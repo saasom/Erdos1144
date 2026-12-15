@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateGaussianSlepian
-import Erdos.Problem1144.HarperCandidateGaussianLowerTail
-import Erdos.Problem1144.HarperGaussianBallotLower
+module
+
+public import Erdos.Problem1144.HarperCandidateGaussianSlepian
+public import Erdos.Problem1144.HarperCandidateGaussianLowerTail
+public import Erdos.Problem1144.HarperGaussianBallotLower
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Matrix
 open scoped BigOperators Topology MatrixOrder
@@ -15,16 +20,16 @@ theorem candidate_iidGaussian_box_probability (m : ℕ) (K : ℝ) :
       ((gaussianReal 0 1).real (Iic K)) ^ m := by
   have he : {z : Fin m → ℝ | ∀ i, z i ≤ K} = Set.pi Set.univ (fun _ => Iic K) := by
     ext z
-    simp only [mem_setOf_eq, mem_pi, mem_univ, true_implies, mem_Iic]
+    simp only [mem_ofPred_eq, mem_pi, mem_univ, true_implies, mem_Iic]
   rw [he, Measure.real, Measure.pi_pi]
-  simp [ENNReal.toReal_prod, Measure.real]
+  simp [Measure.real]
 
 /-- Exact upper-maximum probability for independent standard Gaussians. -/
 theorem candidate_iidGaussian_max_probability (m : ℕ) (K : ℝ) :
     (candidatePiGaussian m).real {z | ∃ i, K < z i} =
       1 - ((gaussianReal 0 1).real (Iic K)) ^ m := by
   have hs : MeasurableSet {z : Fin m → ℝ | ∀ i, z i ≤ K} := by
-    simp only [setOf_forall]
+    simp only [ofPred_forall]
     exact MeasurableSet.iInter fun i => measurableSet_le (measurable_pi_apply i) measurable_const
   have he : {z : Fin m → ℝ | ∃ i, K < z i} = {z | ∀ i, z i ≤ K}ᶜ := by ext z; simp
   rw [he, measureReal_compl hs, probReal_univ, candidate_iidGaussian_box_probability]
@@ -33,7 +38,7 @@ theorem candidate_iidGaussian_max_probability (m : ℕ) (K : ℝ) :
 probability. This is a literal product-law lower bound with no conditioning
 or Gaussian-comparison premise. -/
 theorem candidate_commonGaussian_max_lower (m : ℕ) {r : ℝ}
-    (hr0 : 0 ≤ r) (hr1 : r < 1) (K : ℝ) :
+    (_hr0 : 0 ≤ r) (hr1 : r < 1) (K : ℝ) :
     (1 / 2 : ℝ) * (1 - ((gaussianReal 0 1).real (Iic (K / Real.sqrt (1 - r)))) ^ m) ≤
       ((gaussianReal 0 1).prod (candidatePiGaussian m)).real
         {z | ∃ i, K < Real.sqrt r * z.1 + Real.sqrt (1 - r) * z.2 i} := by
@@ -63,7 +68,7 @@ theorem candidate_equicorrelation_gram (m : ℕ) {r : ℝ} (hr0 : 0 ≤ r) (hr1 
     candidateEquicorrelationCoefficients m r * (candidateEquicorrelationCoefficients m r)ᴴ =
       candidateEquicorrelation m r := by
   ext i j
-  simp [Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_succ,
+  simp [Matrix.mul_apply, Fin.sum_univ_succ,
     candidateEquicorrelationCoefficients, candidateEquicorrelation, ite_mul, mul_ite,
     ← pow_two, Real.sq_sqrt hr0, Real.sq_sqrt (sub_nonneg.mpr hr1)]
 
@@ -89,11 +94,11 @@ theorem candidate_measurePreserving_commonGaussian (m : ℕ) {r : ℝ}
   have h := (candidate_measurePreserving_pi_gaussian_linear
     (candidateEquicorrelationCoefficients m r)).comp he.symm
   rw [candidate_equicorrelation_gram m hr0 hr1] at h
-  convert h using 1
+  convert! h using 1
   funext z
   ext i
   simp [e, candidateEquicorrelationCoefficients, Fin.sum_univ_succ,
-    MeasurableEquiv.piFinSuccAbove_symm_apply, Function.comp_def]
+    MeasurableEquiv.piFinSuccAbove_symm_apply]
 
 /-- Explicit maximum lower bound for an equicorrelated Gaussian vector. -/
 theorem candidate_equicorrelatedGaussian_max_lower (m : ℕ) {r : ℝ}
@@ -102,7 +107,7 @@ theorem candidate_equicorrelatedGaussian_max_lower (m : ℕ) {r : ℝ}
       (multivariateGaussian (0 : EuclideanSpace ℝ (Fin m))
         (candidateEquicorrelation m r)).real {z | ∃ i, K < z i} := by
   have hset : MeasurableSet {z : EuclideanSpace ℝ (Fin m) | ∃ i, K < z i} := by
-    simp only [setOf_exists]
+    simp only [ofPred_exists]
     exact MeasurableSet.iUnion fun i => measurableSet_lt measurable_const (by fun_prop)
   have h := (candidate_measurePreserving_commonGaussian m hr0 hr1.le).measureReal_preimage
     hset.nullMeasurableSet
@@ -124,7 +129,7 @@ theorem candidate_unitGaussian_max_lower {m : ℕ}
   · intro i
     simp [candidateEquicorrelation, hdiag]
   · intro i j hij
-    simpa [candidateEquicorrelation, hij] using hcov i j hij
+    simpa [candidateEquicorrelation, hij] using! hcov i j hij
 
 /-- A fully explicit exponential form of the Gaussian maximum lower bound. -/
 theorem candidate_unitGaussian_max_lower_exp {m : ℕ}

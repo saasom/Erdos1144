@@ -1,4 +1,10 @@
-import Erdos.Problem1144.HarperRankinGaussianFixedStart
+module
+
+public import Erdos.Problem1144.HarperRankinScheduledCDF
+public import Erdos.Problem1144.HarperGaussianFixedStart
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Measure ProbabilityTheory Set
 open scoped BigOperators
@@ -70,7 +76,7 @@ theorem iIndepFun_harperRankinScheduledCenteredBlockSums
       (fun i : Fin n ↦ fun eta : Problem520.HarperPrimeCube y ↦
         fun p : κ i ↦ eta p.1)
       (harperRankinTiltedCubeLaw y a t) := by
-    simpa only [embed] using
+    simpa only [embed] using!
       Problem520.iIndepFun_piCurry_of_iIndepFun
         (fun p : (i : Fin n) × κ i ↦
           fun eta : Problem520.HarperPrimeCube y ↦ eta (embed p))
@@ -110,7 +116,7 @@ theorem map_harperRankinScheduledCenteredBlockVector_eq_pi
     (fun i ↦ (hmeas i).aemeasurable)).mp
       (iIndepFun_harperRankinScheduledCenteredBlockSums y start n a t)
   simpa only [harperRankinScheduledCenteredBlockVector,
-    harperRankinCenteredLinearBlockLaw] using h
+    harperRankinCenteredLinearBlockLaw] using! h
 
 theorem measurable_harperRankinScheduledCenteredBlockVector
     (y start n : ℕ) (a t : ℝ) :
@@ -142,129 +148,6 @@ def harperRankinLogBallotCubeEvent
     Problem520.harperPartialSumBarrierSet
       (harper1144LogBallotLowerBarrier start n)
       (harper1144LogBallotUpperBarrier n)
-
-theorem measurableSet_harperRankinLogBallotCubeEvent
-    (y start n : ℕ) (a t : ℝ) :
-    MeasurableSet (harperRankinLogBallotCubeEvent y start n a t) := by
-  unfold harperRankinLogBallotCubeEvent
-  exact (Problem520.measurableSet_harperPartialSumBarrierSet _ _).preimage
-    (measurable_harperRankinScheduledCenteredBlockVector y start n a t)
-
-/-- Complete one-height lower bound on the literal Rankin-tilted prime cube. -/
-theorem exists_gap_harperRankinLogBallotFixedStart_cube_lower
-    (V : ℝ) (hV : 0 ≤ V) :
-    ∃ gap J : ℕ, ∀ start : ℕ, J ≤ start → ∀ n : ℕ, 0 < n →
-      ∀ y : ℕ,
-        Problem520.harperBlockEndpoint (start + n + gap) ≤ y →
-          ∀ t ∈ harperLowerVerticalBand,
-            (3 / 16 : ℝ) *
-                Real.exp
-                  (-2 - harper1144GaussianLogFenceCertificateBudget) /
-                  Real.sqrt (n : ℝ) ≤
-              (harperRankinTiltedCubeLaw y
-                (4 * V / Real.log (y : ℝ)) t).real
-                (harperRankinLogBallotCubeEvent y start n
-                  (4 * V / Real.log (y : ℝ)) t) := by
-  obtain ⟨gap, J, hproduct⟩ :=
-    exists_gap_harperRankinLogBallotFixedStart_product_lower V hV
-  refine ⟨gap, J, ?_⟩
-  intro start hstart n hn y hy t ht
-  rw [harperRankinLogBallotCubeEvent,
-    harperRankinTiltedCubeLaw_real_preimage_centeredBlockVector_eq_pi
-      y start n (4 * V / Real.log (y : ℝ)) t
-      (Problem520.harperPartialSumBarrierSet
-        (harper1144LogBallotLowerBarrier start n)
-        (harper1144LogBallotUpperBarrier n))
-      (Problem520.measurableSet_harperPartialSumBarrierSet _ _)]
-  exact hproduct start hstart n hn y hy t ht
-
-/-- Critical-scale form of the shifted one-height theorem.  The terminal
-Rankin gap only strengthens the endpoint hypothesis and does not change the
-log-log normalization. -/
-theorem exists_gap_harperRankinLogBallotFixedStart_cube_ge_criticalScale
-    (V : ℝ) (hV : 0 ≤ V) :
-    ∃ delta : ℝ, 0 < delta ∧ ∃ gap J : ℕ,
-      ∀ start : ℕ, J ≤ start → ∀ n y : ℕ, 0 < n → 4 ≤ y →
-        Problem520.harperBlockEndpoint (start + n + gap) ≤ y →
-          ∀ t ∈ harperLowerVerticalBand,
-            delta * harperInitialCriticalScale y ≤
-              (harperRankinTiltedCubeLaw y
-                (4 * V / Real.log (y : ℝ)) t).real
-                (harperRankinLogBallotCubeEvent y start n
-                  (4 * V / Real.log (y : ℝ)) t) := by
-  obtain ⟨gap, J, hone⟩ :=
-    exists_gap_harperRankinLogBallotFixedStart_cube_lower V hV
-  let c : ℝ := (3 / 16 : ℝ) *
-    Real.exp (-2 - harper1144GaussianLogFenceCertificateBudget)
-  let delta : ℝ := c / 2
-  refine ⟨delta, by dsimp only [delta, c]; positivity, gap, J, ?_⟩
-  intro start hstart n y hn hy4 hendpoint t ht
-  have hendpointBase :
-      Problem520.harperBlockEndpoint (start + n) ≤ y :=
-    (Problem520.monotone_harperBlockEndpoint (by omega)).trans hendpoint
-  let L : ℝ := 1 + Problem520.logLogNat y
-  have hL : 0 < L := by
-    dsimp only [L]
-    exact Problem520.one_add_logLogNat_pos_of_four_le hy4
-  have hindex := half_index_le_logLogNat_of_harperBlockEndpoint_le
-    hendpointBase
-  have hnL : (n : ℝ) ≤ 4 * L := by
-    push_cast at hindex
-    have hstartR : 0 ≤ (start : ℝ) := by positivity
-    have hnHalf : (n : ℝ) / 2 ≤ Problem520.logLogNat y := by
-      nlinarith
-    have hnR' : 0 < (n : ℝ) := by exact_mod_cast hn
-    dsimp only [L]
-    nlinarith
-  have hnR : 0 < (n : ℝ) := by exact_mod_cast hn
-  have hsqrt : Real.sqrt (n : ℝ) ≤ 2 * Real.sqrt L := by
-    calc
-      Real.sqrt (n : ℝ) ≤ Real.sqrt (4 * L) :=
-        Real.sqrt_le_sqrt hnL
-      _ = 2 * Real.sqrt L := by
-        rw [Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 4)]
-        norm_num
-  have hinv : (2 * Real.sqrt L)⁻¹ ≤
-      (Real.sqrt (n : ℝ))⁻¹ := by
-    simpa only [one_div] using
-      one_div_le_one_div_of_le (Real.sqrt_pos.2 hnR) hsqrt
-  have hcritical : harperInitialCriticalScale y / 2 ≤
-      (Real.sqrt (n : ℝ))⁻¹ := by
-    have hrewrite : harperInitialCriticalScale y = (Real.sqrt L)⁻¹ := by
-      unfold harperInitialCriticalScale
-      rw [Real.sqrt_eq_rpow, ← Real.rpow_neg hL.le]
-      congr 2
-      ring
-    rw [hrewrite]
-    have hsqrtL : Real.sqrt L ≠ 0 := (Real.sqrt_pos.2 hL).ne'
-    calc
-      (Real.sqrt L)⁻¹ / 2 = (2 * Real.sqrt L)⁻¹ := by
-        field_simp
-      _ ≤ (Real.sqrt (n : ℝ))⁻¹ := hinv
-  have hraw := hone start hstart n hn y hendpoint t ht
-  calc
-    delta * harperInitialCriticalScale y =
-        c * (harperInitialCriticalScale y / 2) := by
-      dsimp only [delta]
-      ring
-    _ ≤ c * (Real.sqrt (n : ℝ))⁻¹ := by
-      gcongr
-    _ = (3 / 16 : ℝ) *
-          Real.exp (-2 - harper1144GaussianLogFenceCertificateBudget) /
-            Real.sqrt (n : ℝ) := by
-      dsimp only [c]
-      rw [div_eq_mul_inv]
-      ring
-    _ ≤ _ := hraw
-
-#print axioms
-  Erdos.Problem1144.map_harperRankinScheduledCenteredBlockVector_eq_pi
-#print axioms
-  Erdos.Problem1144.harperRankinTiltedCubeLaw_real_preimage_centeredBlockVector_eq_pi
-#print axioms
-  Erdos.Problem1144.exists_gap_harperRankinLogBallotFixedStart_cube_lower
-#print axioms
-  Erdos.Problem1144.exists_gap_harperRankinLogBallotFixedStart_cube_ge_criticalScale
 
 end
 

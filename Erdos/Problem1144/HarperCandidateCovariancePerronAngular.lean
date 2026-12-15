@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovariancePerronFinite
+module
+
+public import Erdos.Problem1144.HarperCandidateCovariancePerronFinite
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set FourierTransform
 open scoped Topology
@@ -95,7 +100,7 @@ theorem candidate_memLp_two_finiteEuler_bandInverse (Y : ℕ) (ω : Omega) (H : 
   have hgi : Integrable (S.indicator (𝓕 f)) :=
     (integrable_indicator_iff measurableSet_Icc).mpr hc.integrableOn_Icc
   have hg₂ : MemLp (S.indicator (𝓕 f)) 2 :=
-    (candidate_literal_fourier_memLp_two hf hf₂).indicator measurableSet_Icc
+    (candidate_literal_fourier_memLp_two hf hf₂).indicator measurableSet_Icc.nullMeasurableSet
   have he : candidateCovarianceBandInverse (candidateEulerAngularApprox Y 0 ω) H =
       (𝓕⁻ (S.indicator (𝓕 f)) : ℝ → ℂ) := by
     funext x
@@ -105,7 +110,7 @@ theorem candidate_memLp_two_finiteEuler_bandInverse (Y : ℕ) (ω : Omega) (H : 
       funext ξ
       have hF := candidate_eulerLogProcess_fourier_eq Y ω (2 * Real.pi * ξ)
       have hF' : (𝓕 f) ξ = candidateEulerAngularApprox Y 0 ω (2 * Real.pi * ξ) := by
-        simpa only [mul_div_cancel_left₀ ξ (by positivity : 2 * Real.pi ≠ 0)] using hF
+        simpa only [mul_div_cancel_left₀ ξ (by positivity : 2 * Real.pi ≠ 0)] using! hF
       by_cases hξ : ξ ∈ S
       · have hξ' := (scaled_band_mem H ξ).mp hξ
         simp [hξ, hξ', hF']

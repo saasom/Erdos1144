@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateTranslationPrimeCoefficients
+module
+
+public import Erdos.Problem1144.HarperCandidateTranslationPrimeCoefficients
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped BigOperators
@@ -52,7 +57,7 @@ theorem candidateWhiteStepSecondMoment_le_bin
     (hTz.trans hx.1) hx.2 (by linarith [hx.1] : (z + h) - x ≤ h)
     (le_refl (t - (z + h))) (by linarith [hx.2] : t - (z + h) ≤ t - x)
     (by linarith [hx.1] : t - x ≤ t - z) htL hL
-  simpa only [show (t - z) - (t - (z + h)) = h by ring] using he
+  simpa only [show (t - z) - (t - (z + h)) = h by ring] using! he
 
 theorem candidate_integrableOn_whiteStepSecondMoment
     {t T z h L : ℝ} (hT : 0 < T) (hTz : T ≤ z) (hh : 0 ≤ h)
@@ -82,7 +87,7 @@ theorem candidate_integral_whiteStepSecondMoment_le_bin
       filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
       exact candidateWhiteStepSecondMoment_le_bin hT hTz hh htL hL ⟨hx.1.le, hx.2⟩)
   simpa only [integral_const, smul_eq_mul, measureReal_restrict_apply_univ,
-    Real.volume_real_Ioc_of_le (by linarith : z ≤ z + h), add_sub_cancel_left] using hi
+    Real.volume_real_Ioc_of_le (by linarith : z ≤ z + h), add_sub_cancel_left] using! hi
 
 /-- The literal white-noise coefficient step error over all complete bins.
 Its leading term is `O(h L²/T)` when `n*h = O(L)`. -/
@@ -123,7 +128,7 @@ theorem candidate_sum_integral_whiteStepSecondMoment_le
   have hd := candidate_sum_logWindowSecondMoment_le_mesh hh hL hcover
   have hd' : h * (∑ j ∈ Finset.range n, F j) ≤
       h * (1 + (n : ℝ) * h * Real.exp h) * (1 + L) := by
-    simpa only [Nat.cast_one, one_mul] using hd
+    simpa only [Nat.cast_one, one_mul] using! hd
   have hsum := Finset.sum_le_sum (s := Finset.range n) (fun j _ ↦ hbin j)
   have heq : (∑ j ∈ Finset.range n, h * ((4 / T) * I j + R)) =
       (4 / T) * (h * ∑ j ∈ Finset.range n, F j) + R * ((n : ℝ) * h) := by
@@ -180,7 +185,7 @@ theorem candidate_integral_sum_whiteStepSquare_le
   have htj (j : ℕ) : t - (T + (j : ℝ) * h) ≤ L := by
     have hj := hTj j
     linarith
-  rw [integral_finset_sum]
+  rw [integral_finsetSum]
   · simp_rw [candidate_integral_whiteStepSquare_swap hT (hTj _) hh (htj _) hL]
     exact candidate_sum_integral_whiteStepSecondMoment_le hT hh htL hL
   · intro j _

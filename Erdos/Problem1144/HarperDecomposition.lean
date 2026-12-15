@@ -1,5 +1,12 @@
-import Erdos.Problem1144.HarperBlock
-import Erdos.Problem1144.Multiplicativity
+module
+
+public import Erdos.Problem1144.Targets
+public import Mathlib.Probability.Independence.ZeroOne
+public import Mathlib.Probability.Martingale.BorelCantelli
+public import Erdos.Problem1144.Multiplicativity
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open scoped BigOperators
 
@@ -79,17 +86,6 @@ theorem prime_dvd_le_of_mem_Icc
   have hnN : n ≤ N := (Finset.mem_Icc.mp hn).2
   exact (Nat.le_of_dvd hn_pos hpn).trans hnN
 
-/-- Large prime divisors of a block summand lie in the finite prime interval
-`(X, N]`. -/
-theorem large_prime_mem_interval_of_dvd
-    {X N p n : ℕ} (hp : p.Prime)
-    (hXp : X < p) (hn : n ∈ Finset.Icc 1 N) (hpn : p ∣ n) :
-    p ∈ (Finset.Icc (X + 1) N).filter (fun q => q.Prime) := by
-  rw [Finset.mem_filter]
-  refine ⟨?_, hp⟩
-  rw [Finset.mem_Icc]
-  exact ⟨Nat.succ_le_of_lt hXp, prime_dvd_le_of_mem_Icc hn hpn⟩
-
 /-- The finite set of primes in `(X, N]`, the large-prime coordinates visible
 to the block cutoff `N`. -/
 noncomputable def largePrimeInterval (X N : ℕ) : Finset ℕ :=
@@ -155,30 +151,9 @@ theorem large_prime_unique_of_lt_square
   have hn_le_N : n ≤ N := (Finset.mem_Icc.mp hn).2
   have hpq_le_N : p * q ≤ N := hpq_le_n.trans hn_le_N
   have hXsq_lt_pq : X ^ 2 < p * q := by
-    simpa [pow_two] using Nat.mul_lt_mul_of_lt_of_lt hXp hXq
+    simpa [pow_two] using! Nat.mul_lt_mul_of_lt_of_lt hXp hXq
   have hN_lt_pq : N < p * q := hN.trans hXsq_lt_pq
   exact not_lt_of_ge hpq_le_N hN_lt_pq
-
-/-- In the Harper range `N < X^2`, each rough summand has a unique visible
-large-prime coordinate. -/
-theorem existsUnique_largePrimeInterval_of_not_isXSmooth
-    {X N n : ℕ}
-    (hN : N < X ^ 2)
-    (hn : n ∈ Finset.Icc 1 N) (hrough : ¬ IsXSmooth X n) :
-    ∃! p, p ∈ largePrimeInterval X N ∧ p ∣ n := by
-  rcases exists_largePrimeInterval_of_not_isXSmooth hn hrough with
-    ⟨p, hp_mem, hpn⟩
-  refine ⟨p, ⟨hp_mem, hpn⟩, ?_⟩
-  intro q hq_data
-  rcases hq_data with ⟨hq_mem, hqn⟩
-  rcases (mem_largePrimeInterval (X := X) (N := N) (p := p)).mp hp_mem with
-    ⟨hp_prime, hXp, _⟩
-  rcases (mem_largePrimeInterval (X := X) (N := N) (p := q)).mp hq_mem with
-    ⟨hq_prime, hXq, _⟩
-  exact
-    (large_prime_unique_of_lt_square
-      (X := X) (N := N) (n := n) (p := p) (q := q) hN hn
-      hp_prime hXp hpn hq_prime hXq hqn).symm
 
 /-- Numbers below `X` are automatically `X`-smooth. -/
 theorem isXSmooth_of_lt
@@ -202,7 +177,7 @@ theorem quotient_lt_X_of_le_div_large
   have hm_pos : 0 < m := lt_of_lt_of_le hXpos hXm
   have hmp_le_N : m * p ≤ N := Nat.mul_le_of_le_div p m N hm_le
   have hXsq_lt_mp : X ^ 2 < m * p := by
-    simpa [pow_two] using Nat.mul_lt_mul_of_le_of_lt hXm hXp hm_pos
+    simpa [pow_two] using! Nat.mul_lt_mul_of_le_of_lt hXm hXp hm_pos
   exact not_lt_of_ge hmp_le_N (hN.trans hXsq_lt_mp)
 
 /-- A quotient `m <= N/p` is not divisible by the large prime `p` in the
@@ -214,13 +189,6 @@ theorem not_dvd_of_le_div_large
     ¬ p ∣ m := by
   have hmX : m < X := quotient_lt_X_of_le_div_large hN hXp hm_le
   exact Nat.not_dvd_of_pos_of_lt hm_pos (hmX.trans hXp)
-
-/-- A quotient `m <= N/p` is `X`-smooth in the Harper range. -/
-theorem isXSmooth_of_le_div_large
-    {X N p m : ℕ}
-    (hN : N < X ^ 2) (hXp : X < p) (hm_le : m ≤ N / p) :
-    IsXSmooth X m :=
-  isXSmooth_of_lt (quotient_lt_X_of_le_div_large hN hXp hm_le)
 
 /-- Harper's large-prime contribution, before conditioning on the large prime
 signs. -/
@@ -272,7 +240,7 @@ theorem largePrimePair_product_mem_roughSet
   have hmul_pos : 0 < a.1 * a.2 :=
     Nat.mul_pos hp_prime.pos hm_pos
   have hmul_le_N : a.1 * a.2 ≤ N := by
-    simpa [mul_comm] using Nat.mul_le_of_le_div a.1 a.2 N hm_le
+    simpa [mul_comm] using! Nat.mul_le_of_le_div a.1 a.2 N hm_le
   have hnot_smooth : ¬ IsXSmooth X (a.1 * a.2) := by
     rw [not_isXSmooth_iff_exists_large_prime_of_ne_zero X (a.1 * a.2)
       hmul_pos.ne']
@@ -346,7 +314,7 @@ theorem exists_largePrimePair_product_eq_of_mem_roughSet
         ⟨hp_mem, Finset.mem_Icc.mpr ⟨Nat.succ_le_of_lt hm_pos, hm_le⟩⟩,
       ?_⟩
   dsimp [m]
-  simpa [mul_comm] using (Nat.div_mul_cancel hpn)
+  simpa [mul_comm] using! (Nat.div_mul_cancel hpn)
 
 /-- The pair-indexed product sum is exactly the rough sum. -/
 theorem largePrimePair_sum_eq_roughSum

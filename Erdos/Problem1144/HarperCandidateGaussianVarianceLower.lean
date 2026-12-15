@@ -1,6 +1,10 @@
-import Erdos.Problem1144.HarperCandidateGaussianVariance
-import Erdos.Problem1144.HarperCandidateEnergyLowerEvent
-import Erdos.Problem1144.HarperCandidatePrimeBins
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyLowerEvent
+public import Erdos.Problem1144.HarperCandidatePrimeBins
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped Topology
@@ -25,7 +29,7 @@ theorem candidate_eventually_exponential_prefix_geometry
   have hround := candidate_log_floor_exp_error (by linarith : 0 ≤ c * T)
   have hyR : (1 : ℝ) ≤ (⌊Real.exp (c * T)⌋₊ : ℝ) := by exact_mod_cast (by omega : 1 ≤ ⌊Real.exp (c * T)⌋₊)
   have hinv : (⌊Real.exp (c * T)⌋₊ : ℝ)⁻¹ ≤ 1 := by
-    simpa only [one_div, inv_one] using one_div_le_one_div_of_le zero_lt_one hyR
+    simpa only [one_div, inv_one] using! one_div_le_one_div_of_le zero_lt_one hyR
   have hlow : c * T / 2 ≤ Real.log (⌊Real.exp (c * T)⌋₊ : ℝ) := by linarith [hround.2]
   have hupp : Real.log (⌊Real.exp (c * T)⌋₊ : ℝ) ≤ c * T := by linarith [hround.1]
   refine ⟨hy, hlow, hupp, ?_⟩
@@ -46,17 +50,18 @@ theorem candidate_squarefree_white_variance_ge_log_scale
     (hupp : Real.log (y : ℝ) ≤ (α - 1) * T)
     (hscale : (1 + Real.log T) ^ (-(1 : ℝ) / 2) ≤ harperInitialCriticalScale y)
     (hpoints : ∀ i, u i ∈ Icc (α * T) (β * T))
-    (henergy : d * Real.log (y : ℝ) * harperInitialCriticalScale y / (49 : ℝ) ^ s.card ≤
+    (henergy : d * Real.log (y : ℝ) * harperInitialCriticalScale y / candidateFlipLoss s ≤
       harperSquarefreeCoefficientPrefixEnergy y ω) (i : Fin N) :
-    (d * (α - 1) / (2 * β * (49 : ℝ) ^ s.card)) *
+    (d * (α - 1) / (2 * β * candidateFlipLoss s)) *
       (1 + Real.log T) ^ (-(1 : ℝ) / 2) ≤
         candidateWhiteCovariance (harperCandidateSquarefreeLogProcess ω) u T i i := by
+  have hloss := candidateFlipLoss_pos s
   have hβ : 0 < β := by linarith
   have hT : 0 < T := by linarith
   have hg : 0 ≤ (1 + Real.log T) ^ (-(1 : ℝ) / 2) := Real.rpow_nonneg
     (by linarith [Real.log_nonneg hT1]) _
   have hnum : (d * ((α - 1) * T / 2) *
-      (1 + Real.log T) ^ (-(1 : ℝ) / 2)) / (49 : ℝ) ^ s.card ≤
+      (1 + Real.log T) ^ (-(1 : ℝ) / 2)) / candidateFlipLoss s ≤
       harperSquarefreeCoefficientPrefixEnergy y ω := by
     apply le_trans _ henergy
     apply div_le_div_of_nonneg_right _ (by positivity)
@@ -66,7 +71,7 @@ theorem candidate_squarefree_white_variance_ge_log_scale
     (fun j => by have := (hpoints j).1; linarith) (fun j => (hpoints j).2) i
   calc
     _ = ((d * ((α - 1) * T / 2) *
-        (1 + Real.log T) ^ (-(1 : ℝ) / 2)) / (49 : ℝ) ^ s.card) / (β * T) := by
+        (1 + Real.log T) ^ (-(1 : ℝ) / 2)) / candidateFlipLoss s) / (β * T) := by
       field_simp
     _ ≤ _ := (div_le_div_of_nonneg_right hnum (mul_pos hβ hT).le).trans hv
 
@@ -84,8 +89,9 @@ theorem candidate_exists_squarefree_white_variance_lower_probability :
     candidate_exists_squarefree_prefix_energy_lower_probability_cylinder
   refine ⟨delta, hdelta, ?_⟩
   intro α β hα hα2 hαβ s η
+  have hloss := candidateFlipLoss_pos s
   have hβ : 0 < β := by linarith
-  refine ⟨d * (α - 1) / (2 * β * (49 : ℝ) ^ s.card),
+  refine ⟨d * (α - 1) / (2 * β * candidateFlipLoss s),
     div_pos (mul_pos hd (by linarith)) (by positivity), ?_⟩
   have hc : 0 < α - 1 := by linarith
   have hcut := tendsto_nat_floor_atTop.comp

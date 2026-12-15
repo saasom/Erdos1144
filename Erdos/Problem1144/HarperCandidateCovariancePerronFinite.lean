@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovariancePerronL2
+module
+
+public import Erdos.Problem1144.HarperCandidateCovariancePerronL2
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set FourierTransform
 open scoped BigOperators Topology
@@ -34,13 +39,13 @@ private theorem atom_memLp_two (n : ℕ) :
 
 theorem candidate_integrable_eulerLogProcess (Y : ℕ) (ω : Omega) :
     Integrable (candidateEulerLogProcess Y ω) := by
-  apply integrable_finset_sum
+  apply integrable_finsetSum
   intro n hn
   exact (candidate_integrable_complexLaplaceAtom (s := 1 / 2) (by norm_num) n).mul_const _
 
 theorem candidate_memLp_two_eulerLogProcess (Y : ℕ) (ω : Omega) :
     MemLp (candidateEulerLogProcess Y ω) 2 := by
-  apply memLp_finset_sum
+  apply memLp_finsetSum
   intro n hn
   exact (atom_memLp_two n).mul_const _
 
@@ -78,7 +83,7 @@ theorem candidate_eulerLogProcess_eq_squarefree (Y : ℕ) (ω : Omega) {t : ℝ}
   apply Finset.sum_congr rfl
   intro n hn
   by_cases hlog : Real.log (n : ℝ) ≤ t
-  · simp only [F, candidateComplexLaplaceAtom, indicator_of_mem (show t ∈ Ici (Real.log (n : ℝ)) from hlog), if_pos hlog]
+  · simp only [F, candidateComplexLaplaceAtom, indicator_of_mem (show t ∈ Ici (Real.log (n : ℝ)) from hlog), ite_eq_left hlog]
     have he : Complex.exp (-(1 / 2 : ℂ) * t) = (Real.exp (t / 2) : ℂ)⁻¹ := by
       rw [Complex.ofReal_exp, ← Complex.exp_neg]
       congr 1
@@ -115,10 +120,10 @@ theorem candidate_eulerLogProcess_fourier_eq (Y : ℕ) (ω : Omega) (τ : ℝ) :
         ring
       rw [hz] at hp
       simpa only [zero_add, Complex.ofReal_div, Complex.ofReal_one,
-        Complex.ofReal_ofNat, s, mul_assoc] using congrArg (fun z : ℂ => z * (gSquarefree ω n : ℂ)) hp
+        Complex.ofReal_ofNat, s, mul_assoc] using! congrArg (fun z : ℂ => z * (gSquarefree ω n : ℂ)) hp
     · simp [candidateComplexLaplaceAtom, ht]
   simp_rw [heq]
-  rw [integral_finset_sum _ (fun n _ =>
+  rw [integral_finsetSum _ (fun n _ =>
     (candidate_integrable_complexLaplaceAtom hs n).mul_const _)]
   apply Finset.sum_congr rfl
   intro n hn
@@ -143,8 +148,8 @@ theorem candidate_finiteEuler_hard_cutoff_error_eq (Y : ℕ) (ω : Omega) (H : �
       fun ξ => candidateEulerAngularApprox Y 0 ω (2 * Real.pi * ξ) := by
     funext ξ
     have h := candidate_eulerLogProcess_fourier_eq Y ω (2 * Real.pi * ξ)
-    simpa only [mul_div_cancel_left₀ ξ (by positivity : 2 * Real.pi ≠ 0)] using h
-  simpa only [he] using candidate_hard_fourier_cutoff_error_eq
+    simpa only [mul_div_cancel_left₀ ξ (by positivity : 2 * Real.pi ≠ 0)] using! h
+  simpa only [he] using! candidate_hard_fourier_cutoff_error_eq
     (candidate_integrable_eulerLogProcess Y ω) (candidate_memLp_two_eulerLogProcess Y ω) H
 
 end

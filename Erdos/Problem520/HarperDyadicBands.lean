@@ -1,6 +1,10 @@
-import Erdos.Problem520.HarperRestrictedVerticalSet
-import Mathlib.Analysis.SpecificLimits.Normed
-import Mathlib.Data.Nat.Log
+module
+
+public import Erdos.Problem520.HarperRestrictedVerticalSet
+public import Mathlib.Data.Nat.Log
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set
 open scoped BigOperators ENNReal
@@ -57,7 +61,7 @@ theorem volume_real_harperSignedDyadicBand
       harperDyadicRadius (d + 1) := by
   cases positive with
   | false =>
-      simp only [harperSignedDyadicBand, Bool.false_eq_true, if_false,
+      simp only [harperSignedDyadicBand, Bool.false_eq_true, ite_false,
         Measure.real, Real.volume_Ico]
       rw [ENNReal.toReal_ofReal]
       rw [harperDyadicRadius_succ]
@@ -65,7 +69,7 @@ theorem volume_real_harperSignedDyadicBand
       have h := harperDyadicRadius_succ_le d
       linarith
   | true =>
-      simp only [harperSignedDyadicBand, if_true, Measure.real,
+      simp only [harperSignedDyadicBand, ite_true, Measure.real,
         Real.volume_Ioc]
       rw [ENNReal.toReal_ofReal]
       rw [harperDyadicRadius_succ]
@@ -129,7 +133,7 @@ theorem harperDyadicCore_split (d : Nat) :
           harperSignedDyadicBand true d := by
   ext t
   simp only [harperDyadicCore, harperSignedDyadicBand,
-    Bool.false_eq_true, if_false, if_true,
+    Bool.false_eq_true, ite_false, ite_true,
     Set.mem_Icc, Set.mem_Ico, Set.mem_Ioc, Set.mem_union]
   rw [harperDyadicRadius_succ]
   have hr := harperDyadicRadius_pos d
@@ -145,108 +149,12 @@ theorem harperDyadicCore_split (d : Nat) :
     · exact ⟨by linarith, by linarith⟩
     · exact ⟨by linarith, ht.2⟩
 
-/-- Union of both signed bands at the first `m` dyadic scales. -/
-noncomputable def harperDyadicBandUnion (m : Nat) : Set Real :=
-  ⋃ d ∈ Finset.range m,
-    (harperSignedDyadicBand false d ∪
-      harperSignedDyadicBand true d)
-
-theorem measurableSet_harperDyadicBandUnion (m : Nat) :
-    MeasurableSet (harperDyadicBandUnion m) := by
-  unfold harperDyadicBandUnion
-  exact MeasurableSet.iUnion fun d => MeasurableSet.iUnion fun _hd =>
-    (measurableSet_harperSignedDyadicBand false d).union
-      (measurableSet_harperSignedDyadicBand true d)
-
-@[simp] theorem mem_harperDyadicBandUnion
-    {m : Nat} {t : Real} :
-    t ∈ harperDyadicBandUnion m ↔
-      ∃ d : Nat, d < m ∧
-        (t ∈ harperSignedDyadicBand false d ∨
-          t ∈ harperSignedDyadicBand true d) := by
-  simp [harperDyadicBandUnion]
-
-/-- The finite bands together with the final core cover exactly the central
-half-unit interval, at every stopping depth. -/
-theorem harperDyadicCore_union_bandUnion (m : Nat) :
-    harperDyadicCore m ∪ harperDyadicBandUnion m =
-      harperDyadicCore 0 := by
-  induction m with
-  | zero => simp [harperDyadicBandUnion]
-  | succ m ih =>
-      ext t
-      have hsplit := Set.ext_iff.mp (harperDyadicCore_split m) t
-      have hih := Set.ext_iff.mp ih t
-      simp only [Set.mem_union, mem_harperDyadicBandUnion] at hsplit hih ⊢
-      constructor
-      · rintro (hcore | ⟨d, hd, hband⟩)
-        · apply hih.mp
-          left
-          apply hsplit.mpr
-          exact Or.inl (Or.inr hcore)
-        · by_cases hdm : d < m
-          · apply hih.mp
-            exact Or.inr ⟨d, hdm, hband⟩
-          · have hdeq : d = m := by omega
-            subst d
-            apply hih.mp
-            left
-            apply hsplit.mpr
-            rcases hband with hneg | hpos
-            · exact Or.inl (Or.inl hneg)
-            · exact Or.inr hpos
-      · intro hcore0
-        rcases hih.mpr hcore0 with hcore | ⟨d, hd, hband⟩
-        · rcases hsplit.mp hcore with (hneg | hsmall) | hpos
-          · exact Or.inr ⟨m, by omega, Or.inl hneg⟩
-          · exact Or.inl hsmall
-          · exact Or.inr ⟨m, by omega, Or.inr hpos⟩
-        · exact Or.inr ⟨d, by omega, hband⟩
-
-/-- The two signs together cost exactly `2^(-d-1)` in vertical length. -/
-theorem two_mul_volume_real_harperSignedDyadicBand
-    (d : Nat) :
-    2 * volume.real (harperSignedDyadicBand true d) =
-      1 / (2 : Real) ^ (d + 1) := by
-  rw [volume_real_harperSignedDyadicBand]
-  unfold harperDyadicRadius
-  rw [pow_succ]
-  ring
-
 /-- Finite geometric mass, in the normalization naturally supplied by the
 two signed bands. -/
 theorem sum_range_inv_two_pow_le_two (m : Nat) :
     (∑ d ∈ Finset.range m, (1 / 2 : Real) ^ d) ≤ 2 := by
   exact sum_le_hasSum (Finset.range m)
     (fun d _hd => by positivity) hasSum_geometric_two
-
-/-- The logarithmic start-shift cost is summable against dyadic length. -/
-theorem sum_range_nat_mul_inv_two_pow_le_two (m : Nat) :
-    (∑ d ∈ Finset.range m, (d : Real) * (1 / 2 : Real) ^ d) ≤ 2 := by
-  have hsum : HasSum
-      (fun d : Nat => (d : Real) * (1 / 2 : Real) ^ d) 2 := by
-    convert hasSum_coe_mul_geometric_of_norm_lt_one
-      (r := (1 / 2 : Real)) (by norm_num) using 1 <;> norm_num
-  exact sum_le_hasSum (Finset.range m)
-    (fun d _hd => mul_nonneg (Nat.cast_nonneg d) (by positivity)) hsum
-
-/-- Uniform finite bound for any affine dyadic-band cost. -/
-theorem sum_range_add_mul_inv_two_pow_le
-    (m : Nat) {C : Real} (hC : 0 ≤ C) :
-    (∑ d ∈ Finset.range m,
-      ((d : Real) + C) * (1 / 2 : Real) ^ d) ≤ 2 + 2 * C := by
-  calc
-    (∑ d ∈ Finset.range m,
-        ((d : Real) + C) * (1 / 2 : Real) ^ d) =
-        (∑ d ∈ Finset.range m,
-          (d : Real) * (1 / 2 : Real) ^ d) +
-        C * ∑ d ∈ Finset.range m, (1 / 2 : Real) ^ d := by
-      simp_rw [add_mul]
-      rw [Finset.sum_add_distrib, Finset.mul_sum]
-    _ ≤ 2 + C * 2 := by
-      exact add_le_add (sum_range_nat_mul_inv_two_pow_le_two m)
-        (mul_le_mul_of_nonneg_left (sum_range_inv_two_pow_le_two m) hC)
-    _ = 2 + 2 * C := by ring
 
 end Problem520
 end Erdos

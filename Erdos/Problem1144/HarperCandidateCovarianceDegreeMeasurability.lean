@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceDegreeControl
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceDegreeControl
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Finset Set
 open scoped BigOperators
@@ -16,7 +21,7 @@ private theorem measurable_of_prime_agreement (Y : ℕ) (F : Problem520.Omega �
     funext ω
     apply hF
     intro p hp
-    simp only [extend, dif_pos hp, Problem520.harperPrimeRestriction]
+    simp only [extend, dite_eq_left hp, Problem520.harperPrimeRestriction]
   rw [he]
   exact (measurable_of_finite _).comp (Problem520.measurable_harperPrimeRestriction Y)
 
@@ -44,21 +49,21 @@ private theorem screenedHeightSet_eq_of_agreement {start stop a : ℕ}
     density_eq_of_agreement (Problem520.monotone_harperBlockEndpoint (by omega)) h t
   have hd (t : ℝ) : ω ∈ candidateCovarianceDStarEvent start (stop - start) t W ↔
       ω' ∈ candidateCovarianceDStarEvent start (stop - start) t W := by
-    simp only [candidateCovarianceDStarEvent, mem_setOf_eq]
+    simp only [candidateCovarianceDStarEvent, mem_ofPred_eq]
     apply forall_congr'
     intro j
     rw [he j.val (by have := j.isLt; omega) t]
   have hs (t : ℝ) :
       ω ∈ candidateCovarianceStrongScreenEvent start t W (Icc (a - start) (stop - start)) ↔
       ω' ∈ candidateCovarianceStrongScreenEvent start t W (Icc (a - start) (stop - start)) := by
-    simp only [candidateCovarianceStrongScreenEvent, mem_setOf_eq]
+    simp only [candidateCovarianceStrongScreenEvent, mem_ofPred_eq]
     apply forall_congr'
     intro j
     apply forall_congr'
     intro hj
     rw [he j (Finset.mem_Icc.mp hj).2 t]
   ext t
-  simp only [candidateCovarianceScreenedHeightSet, mem_setOf_eq, hd, hs]
+  simp only [candidateCovarianceScreenedHeightSet, mem_ofPred_eq, hd, hs]
 
 private theorem squaredWeight_eq_of_agreement {Y : ℕ} {ω ω' : Problem520.Omega}
     (h : ∀ p ∈ (Y + 1).primesBelow, ω p = ω' p) :

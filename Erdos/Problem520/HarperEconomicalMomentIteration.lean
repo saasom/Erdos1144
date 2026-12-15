@@ -1,6 +1,10 @@
-import Erdos.Problem520.HarperDirectMomentRecursion
-import Erdos.Problem520.HarperEconomicalScaleComparison
-import Mathlib.Analysis.SpecificLimits.Normed
+module
+
+public import Erdos.Problem520.HarperDirectMomentRecursion
+public import Erdos.Problem520.HarperEconomicalScaleComparison
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 namespace Erdos
 namespace Problem520
@@ -14,28 +18,6 @@ positive natural path length.  Taking the path length itself as the stopping
 depth is deliberately wasteful but completely uniform, and avoids adding a
 second logarithmic scheduling parameter.
 -/
-
-/-- Along Harper's exponent ladder, a nonnegative scalar power is bounded
-uniformly by the sum of its initial `2/3` power and its first power.  This
-form retains small volume factors while remaining linear for large entropy
-factors. -/
-theorem rpow_le_rpow_twoThird_add_self
-    {z q : ℝ} (hz : 0 ≤ z)
-    (hqLower : harperTwoThird ≤ q) (hqUpper : q ≤ 1) :
-    z ^ q ≤ z ^ harperTwoThird + z := by
-  rcases hz.eq_or_lt with rfl | hzPos
-  · have htwo : 0 < harperTwoThird := by norm_num [harperTwoThird]
-    have hq : 0 < q := htwo.trans_le hqLower
-    simp [Real.zero_rpow hq.ne', Real.zero_rpow htwo.ne']
-  by_cases hzOne : z ≤ 1
-  · have hpow : z ^ q ≤ z ^ harperTwoThird :=
-      Real.rpow_le_rpow_of_exponent_ge hzPos hzOne hqLower
-    exact hpow.trans (le_add_of_nonneg_right hz)
-  · have hzGe : 1 ≤ z := le_of_not_ge hzOne
-    have hpow : z ^ q ≤ z ^ (1 : ℝ) :=
-      Real.rpow_le_rpow_of_exponent_le hzGe hqUpper
-    rw [Real.rpow_one] at hpow
-    exact hpow.trans (le_add_of_nonneg_left (Real.rpow_nonneg hz _))
 
 /-- A positive natural path length is always a valid stopping depth for the
 dyadic moment iteration at square-root scale. -/
@@ -130,7 +112,7 @@ theorem rpow_div_nat_twoThird_le_of_scale_le_mul
         (n : ℝ) ^ (-(1 : ℝ) / 3) :=
     Real.rpow_le_rpow_of_exponent_le hnOne (by norm_num)
   have hquotient : scale / factor ≤ (n : ℝ) := by
-    exact (div_le_iff₀ hfactor).2 (by simpa [mul_comm] using hcompare)
+    exact (div_le_iff₀ hfactor).2 (by simpa [mul_comm] using! hcompare)
   have hquotientPos : 0 < scale / factor := div_pos hscale hfactor
   have hmono :=
     Real.antitoneOn_rpow_Ioi_of_exponent_nonpos
@@ -313,11 +295,3 @@ theorem exists_pos_bound_finset_sum_harperCentralDyadicBudgetTerm
 
 end Problem520
 end Erdos
-
-#print axioms Erdos.Problem520.harperDyadicMomentGap_mul_sqrt_nat_le_two_at_length
-#print axioms Erdos.Problem520.harperDyadicMomentWeight_sqrt_nat_initial_le_of_scale
-#print axioms Erdos.Problem520.rpow_div_nat_twoThird_le_of_scale_le_four_mul
-#print axioms Erdos.Problem520.rpow_div_nat_twoThird_le_of_scale_le_mul
-#print axioms Erdos.Problem520.rpow_le_rpow_twoThird_add_self
-#print axioms Erdos.Problem520.summable_harperCentralDyadicBudgetTerm
-#print axioms Erdos.Problem520.exists_pos_bound_finset_sum_harperCentralDyadicBudgetTerm

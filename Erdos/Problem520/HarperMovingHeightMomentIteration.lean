@@ -1,4 +1,9 @@
-import Erdos.Problem520.HarperCentralMomentIteration
+module
+
+public import Erdos.Problem520.HarperCentralMomentIteration
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal
@@ -130,11 +135,11 @@ theorem exists_integral_harperMovingHeight_twoThird_le_iterated :
                 (harperDyadicMomentExponent m /
                   harperDyadicMomentExponent (m + 1)) := by
       simpa only [Z, V, H, x, B, harperDyadicBadHolderExponent,
-        div_eq_mul_inv, mul_assoc] using hraw
+        div_eq_mul_inv, mul_assoc] using! hraw
     have hconverted :=
       harperDyadicRecurrence_of_explicitPositiveLogStep
         m hV hN hK hX hC0 hH0 hH hraw'
-    simpa only [Z, V, K, X, N, H, x, B, one_mul] using hconverted
+    simpa only [Z, V, K, X, N, H, x, B, one_mul] using! hconverted
   have hfirst : (∫ omega, Z omega ∂μ) ≤ T := by
     dsimp only [Z, T, V]
     exact integral_harperEulerSetEnergy_le_explicitMertens_mul_volume
@@ -143,11 +148,9 @@ theorem exists_integral_harperMovingHeight_twoThird_le_iterated :
     Z (N := N) (C := C) (Kbad := 1)
       (A := harperPositiveLogDyadicGoodConstant V K X C)
       (T := T) (L := L)
-      hN (by norm_num) (by simpa using hC) hA hT hZ hZnonneg
-      hrec hfirst (by simpa only [N] using hstop)
-  simpa only [Z, N, V, K, X, T, max_self, one_mul, mul_one] using hdirect
+      hN (by norm_num) (by simpa using! hC) hA hT hZ hZnonneg
+      hrec hfirst (by simpa only [N] using! hstop)
+  simpa only [Z, N, V, K, X, T, max_self, one_mul, mul_one] using! hdirect
 
 end Problem520
 end Erdos
-
-#print axioms Erdos.Problem520.exists_integral_harperMovingHeight_twoThird_le_iterated

@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperProcess
-import Mathlib.MeasureTheory.Function.Floor
-import Mathlib.Analysis.SpecialFunctions.Exp
+module
+
+public import Erdos.Problem1144.HarperProcess
+public import Mathlib.MeasureTheory.Function.Floor
+public import Mathlib.Analysis.SpecialFunctions.Exp
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 
@@ -65,7 +70,7 @@ theorem harperCandidateLogProcess_eq_cutoffNormSum_mul
     Nat.cast_ne_zero.mpr (Nat.ne_of_gt (harperCandidateLogCutoff_pos ht))
   have hsqrt : Real.sqrt (⌊Real.exp t⌋₊ : ℝ) ≠ 0 := by
     exact Real.sqrt_ne_zero'.mpr (by positivity)
-  simp only [harperCandidateLogProcess, if_pos ht, cutoffNormSum,
+  simp only [harperCandidateLogProcess, ite_eq_left ht, cutoffNormSum,
     harperCandidateLogNormalization]
   field_simp
 
@@ -82,7 +87,7 @@ theorem harperCandidateLogProcess_le_of_cutoffNormSum_le
       _ ≤ M * harperCandidateLogNormalization t :=
         mul_le_mul_of_nonneg_right (hbound _) hfactor.1
       _ ≤ M := mul_le_of_le_one_right hM hfactor.2
-  · simpa [harperCandidateLogProcess, ht] using hM
+  · simpa [harperCandidateLogProcess, ht] using! hM
 
 /-- The shifted natural endpoint envelope used in the final Erdős target
 implies the corresponding real log-time envelope. -/
@@ -93,18 +98,7 @@ theorem harperCandidateLogProcess_le_of_normSum_le
   apply harperCandidateLogProcess_le_of_cutoffNormSum_le omega hM _ t
   intro N
   cases N with
-  | zero => simpa [cutoffNormSum] using hM
+  | zero => simpa [cutoffNormSum] using! hM
   | succ N => exact hbound N
-
-/-- The exact complete-model fresh-prime decomposition at the real log-time
-cutoff, with the candidate's exponential denominator on both terms. -/
-theorem harperCandidateLogProcess_eq_smooth_add_fresh
-    (omega : Omega) {X : ℕ} {t : ℝ} (ht : 0 ≤ t)
-    (hcut : ⌊Real.exp t⌋₊ < X ^ 2) :
-    harperCandidateLogProcess omega t =
-      smoothSum omega X ⌊Real.exp t⌋₊ / Real.exp (t / 2) +
-        largePrimeContribution omega X ⌊Real.exp t⌋₊ / Real.exp (t / 2) := by
-  rw [harperCandidateLogProcess, if_pos ht,
-    S_eq_smoothSum_add_largePrimeContribution omega hcut, add_div]
 
 end Erdos.Problem1144

@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceBarrierTailGaussian
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceBarrierTailGaussian
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal NNReal
@@ -47,7 +52,6 @@ theorem candidate_gaussianWalkTerminalNear_probability_le_unequal_thirds
       exact mul_le_mul_of_nonneg_left hquot (by positivity)
     _ = _ := by ring
 
-
 /-- Every length at least three has the sharp terminal-near bound. The
 integer third in the denominator avoids a divisibility restriction on the
 location where a strong barrier is violated. -/
@@ -73,7 +77,6 @@ theorem candidate_gaussianWalkTerminalNear_probability_le_all_lengths
     exact candidate_gaussianWalkTerminalNear_probability_le_unequal_thirds
       m k hm hmk w x r hx hr hwlo hwhi
   exact h n heq v hlo hhi
-
 
 private theorem partialSum_before_split (m q : ℕ) (hm : 0 < m)
     (ω : Fin (m + q) → ℝ) :

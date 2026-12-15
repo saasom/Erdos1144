@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCompleteFiniteParseval
-import Erdos.Problem1144.HarperCandidateLogScreen
-import Erdos.Problem1144.HarperCandidateLaplaceIntegrability
+module
+
+public import Erdos.Problem1144.HarperCompleteFiniteParseval
+public import Erdos.Problem1144.HarperCandidateLogScreen
+public import Erdos.Problem1144.HarperCandidateLaplaceIntegrability
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped BigOperators
@@ -24,7 +29,7 @@ noncomputable def candidateRealDirichletHom (ω : Omega) (σ : ℝ) : ℕ →*�
     · simp [hm]
     by_cases hn : n = 0
     · simp [hn]
-    simp only [hm, hn, mul_eq_zero, or_false, if_false]
+    simp only [hm, hn, mul_eq_zero, or_false, ite_false]
     rw [f_mul_of_ne_zero ω hm hn, Nat.cast_mul,
       Real.log_mul (Nat.cast_ne_zero.mpr hm) (Nat.cast_ne_zero.mpr hn), mul_add,
       Real.exp_add]
@@ -33,7 +38,7 @@ noncomputable def candidateRealDirichletHom (ω : Omega) (σ : ℝ) : ℕ →*�
 theorem candidateRealDirichletHom_apply {ω : Omega} {σ : ℝ} {n : ℕ} (hn : 0 < n) :
     candidateRealDirichletHom ω σ n = f ω n * Real.exp (-σ * Real.log (n : ℝ)) := by
   simp only [candidateRealDirichletHom, MonoidWithZeroHom.coe_mk, ZeroHom.coe_mk,
-    if_neg hn.ne']
+    ite_eq_right hn.ne']
 
 theorem norm_candidateRealDirichletHom {ω : Omega} {σ : ℝ} {n : ℕ} (hn : 0 < n) :
     ‖candidateRealDirichletHom ω σ n‖ = Real.exp (-σ * Real.log (n : ℝ)) := by
@@ -108,10 +113,10 @@ theorem tsum_candidateLaplaceAtoms_eq_smoothSum
         ((Nat.le_floor_iff (Real.exp_pos _).le).mp (Finset.mem_Icc.mp hn).2)
     have hs := mem_smoothNumbers_succ_iff_isXSmooth (y := X) hnpos.ne'
     by_cases hsm : IsXSmooth X n
-    · simp only [Set.indicator, hs, hsm, if_true, candidateLaplaceAtom,
+    · simp only [Set.indicator, hs, hsm, ite_true, candidateLaplaceAtom,
         Set.mem_Ici, hlog]
       ring
-    · simp only [Set.indicator, hs, hsm, if_false, mul_zero]
+    · simp only [Set.indicator, hs, hsm, ite_false, mul_zero]
   · intro n hn
     by_cases hsm : n ∈ (X + 1).smoothNumbers
     · have hnpos := Nat.pos_of_ne_zero (Nat.ne_zero_of_mem_smoothNumbers hsm)
@@ -121,9 +126,9 @@ theorem tsum_candidateLaplaceAtoms_eq_smoothSum
         exact Finset.mem_Icc.mpr ⟨hnpos,
           (Nat.le_floor_iff (Real.exp_pos _).le).mpr
             ((Real.log_le_iff_le_exp (by exact_mod_cast hnpos)).mp hlog)⟩
-      simp only [Set.indicator, hsm, if_true, candidateLaplaceAtom, Set.mem_Ici,
-        hlog, if_false, mul_zero]
-    · simp only [Set.indicator, hsm, if_false]
+      simp only [Set.indicator, hsm, ite_true, candidateLaplaceAtom, Set.mem_Ici,
+        hlog, ite_false, mul_zero]
+    · simp only [Set.indicator, hsm, ite_false]
 
 /-- Absolute summability of the integrated atom norms follows from the
 finite-smooth Euler series, even below the absolute-convergence line for the

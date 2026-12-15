@@ -1,4 +1,11 @@
-import Erdos.Problem1144.HarperCandidateCovarianceGapEnvelope
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateCovarianceGapEnvelope
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset
 open scoped BigOperators
@@ -18,7 +25,7 @@ theorem candidate_abs_primeCosinePrefix_le_reciprocalPrefix (y : ℕ) (τ : ℝ)
         |Real.cos (τ * Real.log (p : ℝ)) / p| := abs_sum_le_sum_abs _ _
     _ ≤ _ := Finset.sum_le_sum fun p hp => by
       rw [abs_div, show |(p : ℝ)| = (p : ℝ) from abs_of_nonneg (Nat.cast_nonneg p)]
-      simpa only [one_div] using div_le_div_of_nonneg_right
+      simpa only [one_div] using! div_le_div_of_nonneg_right
         (Real.abs_cos_le_one (τ * Real.log (p : ℝ))) (Nat.cast_nonneg p)
 
 /-- Every clipped logarithmic gap scale is at least one. In particular,

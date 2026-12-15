@@ -1,5 +1,10 @@
-import Mathlib.Probability.Distributions.Gaussian.Real
-import Erdos.Problem520.HarperBlockGaussian
+module
+
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Erdos.Problem520.HarperBlockGaussian
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal
@@ -43,18 +48,18 @@ theorem hasDerivAt_standardGaussianKernel (x : ℝ) :
       (-x * standardGaussianKernel x) x := by
   unfold standardGaussianKernel
   have hinner : HasDerivAt (fun z : ℝ ↦ -(1 / 2 : ℝ) * z ^ 2) (-x) x := by
-    convert (((hasDerivAt_id x).pow 2).const_mul (-(1 / 2 : ℝ))) using 1 <;>
-      simp only [id_eq] <;> ring
-  convert (Real.hasDerivAt_exp _).comp x hinner using 1 <;> ring
+    convert! (((hasDerivAt_id x).pow 2).const_mul (-(1 / 2 : ℝ))) using 1;
+      simp only [id_eq]; ring
+  convert! (Real.hasDerivAt_exp _).comp x hinner using 1; ring
 
 theorem integrable_standardGaussianKernel :
     Integrable standardGaussianKernel := by
-  simpa only [standardGaussianKernel] using
+  simpa only [standardGaussianKernel] using!
     (integrable_exp_neg_mul_sq (by norm_num : (0 : ℝ) < 1 / 2))
 
 theorem integrable_id_mul_standardGaussianKernel :
     Integrable (fun x : ℝ ↦ x * standardGaussianKernel x) := by
-  simpa only [standardGaussianKernel] using
+  simpa only [standardGaussianKernel] using!
     (integrable_mul_exp_neg_mul_sq (by norm_num : (0 : ℝ) < 1 / 2))
 
 theorem tendsto_standardGaussianKernel_atBot :
@@ -63,7 +68,7 @@ theorem tendsto_standardGaussianKernel_atBot :
       (f' := fun x : ℝ ↦ -x * standardGaussianKernel x)
   · intro x hx
     exact hasDerivAt_standardGaussianKernel x
-  · simpa only [Pi.neg_apply, neg_mul] using
+  · simpa only [Pi.neg_apply, neg_mul] using!
       integrable_id_mul_standardGaussianKernel.neg.integrableOn
   · exact integrable_standardGaussianKernel.integrableOn
 
@@ -77,7 +82,7 @@ theorem integral_Iic_id_mul_standardGaussianKernel (x : ℝ) :
     (f := standardGaussianKernel)
     (f' := fun z : ℝ ↦ -z * standardGaussianKernel z)
     (fun z hz ↦ hasDerivAt_standardGaussianKernel z)
-    (by simpa only [Pi.neg_apply, neg_mul] using
+    (by simpa only [Pi.neg_apply, neg_mul] using!
       integrable_id_mul_standardGaussianKernel.neg.integrableOn)
     tendsto_standardGaussianKernel_atBot
   simp only [neg_mul, integral_neg, sub_zero] at h
@@ -91,11 +96,11 @@ theorem intervalIntegral_exp_neg_mul (a : ℝ) (ha : 0 < a) :
   let F : ℝ → ℝ := fun u ↦ -Real.exp (-a * u) / a
   have hF (u : ℝ) : HasDerivAt F (Real.exp (-a * u)) u := by
     have hinner : HasDerivAt (fun z : ℝ ↦ -a * z) (-a) u := by
-      simpa [id] using (hasDerivAt_id u).const_mul (-a)
+      simpa [id] using! (hasDerivAt_id u).const_mul (-a)
     have hexp := (Real.hasDerivAt_exp _).comp u hinner
     unfold F
-    convert hexp.neg.div_const a using 1 <;>
-      field_simp [ha.ne'] <;> ring
+    convert! hexp.neg.div_const a using 1;
+      field_simp [ha.ne']
   calc
     (∫ u : ℝ in (0 : ℝ)..1, Real.exp (-a * u)) = F 1 - F 0 := by
       apply intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le (by norm_num)
@@ -123,7 +128,7 @@ theorem one_div_add_two_le_intervalIntegral_exp
   have ha1 : 0 < a + 1 := by linarith
   have ha32 : a + 1 ≤ a + 3 / 2 := by norm_num
   have hexpLower : a + 1 ≤ Real.exp a := by
-    simpa only [add_comm] using Real.add_one_le_exp a
+    simpa only [add_comm] using! Real.add_one_le_exp a
   have hexpNeg : Real.exp (-a) ≤ 1 / (a + 1) := by
     rw [Real.exp_neg, one_div]
     exact inv_anti₀ ha1 hexpLower
@@ -144,7 +149,7 @@ theorem one_div_add_two_le_intervalIntegral_exp
       dsimp [a]
       ring
     _ ≤ 1 / (a + 1) := by
-      simpa only [one_div] using inv_anti₀ ha1 ha32
+      simpa only [one_div] using! inv_anti₀ ha1 ha32
     _ ≤ (1 - Real.exp (-a)) / a := hratio
 
 theorem standardGaussianKernel_mul_exp_le_add
@@ -199,7 +204,7 @@ theorem standardGaussianKernel_le_add_two_mul_tail
   have htranslate :
       (∫ u : ℝ in (0 : ℝ)..1, standardGaussianKernel (x + u)) =
         ∫ z : ℝ in x..x + 1, standardGaussianKernel z := by
-    simpa only [zero_add, add_zero, add_comm] using
+    simpa only [zero_add, add_zero, add_comm] using!
       (intervalIntegral.integral_comp_add_right
         (a := (0 : ℝ)) (b := 1) standardGaussianKernel x)
   have hset :
@@ -216,7 +221,7 @@ theorem standardGaussianKernel_le_add_two_mul_tail
   rw [htranslate] at hinterval
   have hdiv : standardGaussianKernel x / (x + 2) ≤
       ∫ z in Ioi x, standardGaussianKernel z := hinterval.trans hset
-  simpa only [mul_comm] using (div_le_iff₀ hx2).mp hdiv
+  simpa only [mul_comm] using! (div_le_iff₀ hx2).mp hdiv
 
 /-- The affine distance-to-barrier function is superharmonic for the
 standard Gaussian kernel killed on crossing the barrier. -/
@@ -250,7 +255,7 @@ theorem integral_Iic_gaussianBarrierPotential_le
       ring
     _ ≤ (x + 2) * (∫ z in Iic x, standardGaussianKernel z) +
         (x + 2) * ∫ z in Ioi x, standardGaussianKernel z := by
-      simpa only [add_comm] using add_le_add_left
+      simpa only [add_comm] using! add_le_add_left
         (standardGaussianKernel_le_add_two_mul_tail hx)
         ((x + 2) * ∫ z in Iic x, standardGaussianKernel z)
     _ = (x + 2) * ∫ z : ℝ, standardGaussianKernel z := by
@@ -331,7 +336,7 @@ theorem gaussianPDFReal_le_peak
   have hexponent : -(x - m) ^ 2 / (2 * (v : ℝ)) ≤ 0 := by
     exact div_nonpos_of_nonpos_of_nonneg (neg_nonpos.mpr (sq_nonneg _)) hden.le
   have hexp : Real.exp (-(x - m) ^ 2 / (2 * (v : ℝ))) ≤ 1 := by
-    simpa only [Real.exp_zero] using Real.exp_le_exp.mpr hexponent
+    simpa only [Real.exp_zero] using! Real.exp_le_exp.mpr hexponent
   exact mul_le_of_le_one_right (by positivity) hexp
 
 /-- The real mass of a Gaussian interval is bounded by its length times the
@@ -409,7 +414,7 @@ theorem measureReal_barrier_le_of_terminal_split
       _ ≤ ∫ omega in A \ near, D omega ∂P := by
         apply setIntegral_mono_on
         · exact integrableOn_const
-        · exact hDintegrable.mono_set diff_subset
+        · exact hDintegrable.mono_set sdiff_subset
         · exact hfarMeas
         · intro omega homega
           exact hD omega homega
@@ -421,7 +426,7 @@ theorem measureReal_barrier_le_of_terminal_split
       exact Filter.Eventually.of_forall fun omega homega ↦
         hDnonneg omega homega
     · filter_upwards with omega
-      exact fun homega ↦ diff_subset homega
+      exact fun homega ↦ sdiff_subset homega
   have hfarMass : P.real (A \ near) ≤ V / r := by
     rw [le_div_iff₀ hr]
     rw [mul_comm]

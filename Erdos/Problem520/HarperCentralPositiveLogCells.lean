@@ -1,5 +1,10 @@
-import Erdos.Problem520.HarperCentralBandBarrier
-import Erdos.Problem520.HarperTiltedLargeCoordinate
+module
+
+public import Erdos.Problem520.HarperCentralBandBarrier
+public import Erdos.Problem520.HarperTiltedLargeCoordinate
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators Topology NNReal

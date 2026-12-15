@@ -1,4 +1,9 @@
-import Erdos.Problem520.Equation16Helpers
+module
+
+public import Erdos.Problem520.Equation16Helpers
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set
 open scoped BigOperators
@@ -112,37 +117,6 @@ noncomputable def caichNormalizedEnergy
         ((ell : ℝ) ^ K)) *
     (smoothEnergy omega y / Real.log (y : ℝ))
 
-/-- The exponential normalization in `caichNormalizedEnergy` is the exact
-real-power normalization appearing in Caich's definition. -/
-theorem caichNormalization_eq_rpow
-    {ell K y₀ y : ℕ} (hy₀ : 1 < y₀) (hy : 1 < y) :
-    Real.exp
-        (-Real.log (Real.log (y : ℝ) / Real.log (y₀ : ℝ)) /
-          ((ell : ℝ) ^ K)) =
-      (Real.log (y : ℝ) / Real.log (y₀ : ℝ)) ^
-        (-1 / ((ell : ℝ) ^ K)) := by
-  have hlogy₀ : 0 < Real.log (y₀ : ℝ) :=
-    Real.log_pos (by exact_mod_cast hy₀)
-  have hlogy : 0 < Real.log (y : ℝ) :=
-    Real.log_pos (by exact_mod_cast hy)
-  have hratio : 0 < Real.log (y : ℝ) / Real.log (y₀ : ℝ) :=
-    div_pos hlogy hlogy₀
-  rw [Real.rpow_def_of_pos hratio]
-  congr 1
-  ring
-
-/-- Paper-form expansion of the normalized energy. -/
-theorem caichNormalizedEnergy_eq_rpow
-    {ell K y₀ y : ℕ} (hy₀ : 1 < y₀) (hy : 1 < y)
-    (omega : Omega) :
-    caichNormalizedEnergy ell K y₀ y omega =
-      (Real.log (y : ℝ) / Real.log (y₀ : ℝ)) ^
-          (-1 / ((ell : ℝ) ^ K)) *
-        ((2 * Real.pi) * smoothEnergy omega y /
-          Real.log (y : ℝ)) := by
-  rw [caichNormalizedEnergy, caichNormalization_eq_rpow hy₀ hy]
-  ring
-
 /-- Caich's normalized energy is nonnegative. -/
 theorem caichNormalizedEnergy_nonneg
     {ell K y₀ y : ℕ} (hy : 1 < y) (omega : Omega) :
@@ -153,147 +127,6 @@ theorem caichNormalizedEnergy_nonneg
   exact mul_nonneg
     (mul_nonneg (by positivity) (Real.exp_pos _).le)
     (div_nonneg (smoothEnergy_nonneg omega y) hlogy.le)
-
-/-- The normalized energy is measurable with respect to the prime coordinates
-at most its endpoint. -/
-theorem stronglyMeasurable_caichNormalizedEnergy
-    (ell K y₀ y : ℕ) :
-    StronglyMeasurable[Filtration.piFinset ((y + 1).primesBelow)]
-      (fun omega : Omega ↦ caichNormalizedEnergy ell K y₀ y omega) := by
-  unfold caichNormalizedEnergy
-  have hdiv : StronglyMeasurable[Filtration.piFinset ((y + 1).primesBelow)]
-      (fun omega : Omega ↦ smoothEnergy omega y / Real.log (y : ℝ)) :=
-    (stronglyMeasurable_smoothEnergy y).div stronglyMeasurable_const
-  simpa only [mul_assoc] using
-    ((hdiv.const_mul
-      (Real.exp
-        (-Real.log (Real.log (y : ℝ) / Real.log (y₀ : ℝ)) /
-          ((ell : ℝ) ^ K)))).const_mul (2 * Real.pi))
-
-/-- The normalized energy is integrable. -/
-theorem integrable_caichNormalizedEnergy
-    (ell K y₀ y : ℕ) :
-    Integrable (fun omega : Omega ↦
-      caichNormalizedEnergy ell K y₀ y omega) μ := by
-  unfold caichNormalizedEnergy
-  simpa only [mul_assoc] using
-    (((integrable_smoothEnergy y).div_const
-      (Real.log (y : ℝ))).const_mul
-        (Real.exp
-          (-Real.log (Real.log (y : ℝ) / Real.log (y₀ : ℝ)) /
-            ((ell : ℝ) ^ K)))).const_mul (2 * Real.pi)
-
-/-- Removing Caich's damping factor recovers the unnormalized Parseval-side
-energy exactly. -/
-theorem caichEnergy_recovery
-    (ell K y₀ y : ℕ) (omega : Omega) :
-    Real.exp
-        (Real.log (Real.log (y : ℝ) / Real.log (y₀ : ℝ)) /
-          ((ell : ℝ) ^ K)) *
-        caichNormalizedEnergy ell K y₀ y omega =
-      (2 * Real.pi) * smoothEnergy omega y /
-        Real.log (y : ℝ) := by
-  unfold caichNormalizedEnergy
-  calc
-    Real.exp
-          (Real.log (Real.log (y : ℝ) / Real.log (y₀ : ℝ)) /
-            ((ell : ℝ) ^ K)) *
-        ((2 * Real.pi) *
-          Real.exp
-            (-Real.log (Real.log (y : ℝ) / Real.log (y₀ : ℝ)) /
-              ((ell : ℝ) ^ K)) *
-          (smoothEnergy omega y / Real.log (y : ℝ))) =
-        (2 * Real.pi) *
-          (Real.exp
-              (Real.log (Real.log (y : ℝ) / Real.log (y₀ : ℝ)) /
-                ((ell : ℝ) ^ K)) *
-            Real.exp
-              (-Real.log (Real.log (y : ℝ) / Real.log (y₀ : ℝ)) /
-                ((ell : ℝ) ^ K))) *
-          (smoothEnergy omega y / Real.log (y : ℝ)) := by ring
-    _ = (2 * Real.pi) * smoothEnergy omega y /
-          Real.log (y : ℝ) := by
-      rw [← Real.exp_add]
-      have hcancel :
-          Real.log (Real.log (y : ℝ) / Real.log (y₀ : ℝ)) /
-                ((ell : ℝ) ^ K) +
-              -Real.log (Real.log (y : ℝ) / Real.log (y₀ : ℝ)) /
-                ((ell : ℝ) ^ K) = 0 := by ring
-      rw [hcancel, Real.exp_zero]
-      ring
-
-/-- Exact Parseval-side comparison used by equation (16).  Its only
-schedule-dependent input is a uniform bound for the harmless damping
-recovery factor. -/
-theorem smoothEnergy_div_log_le_caichNormalizedEnergy
-    {ell K y₀ a b : ℕ} (ha : 1 < a) (hab : a ≤ b)
-    {C : ℝ} (hC :
-      Real.exp
-          (Real.log (Real.log (a : ℝ) / Real.log (y₀ : ℝ)) /
-            ((ell : ℝ) ^ K)) ≤
-        (2 * Real.pi) * C)
-    (omega : Omega) :
-    smoothEnergy omega a / Real.log (b : ℝ) ≤
-      C * caichNormalizedEnergy ell K y₀ a omega := by
-  have hloga : 0 < Real.log (a : ℝ) :=
-    Real.log_pos (by exact_mod_cast ha)
-  have hlogb : 0 < Real.log (b : ℝ) := by
-    apply Real.log_pos
-    exact_mod_cast lt_of_lt_of_le ha hab
-  have hlogab : Real.log (a : ℝ) ≤ Real.log (b : ℝ) := by
-    apply Real.log_le_log
-    · exact_mod_cast (lt_trans Nat.zero_lt_one ha)
-    · exact_mod_cast hab
-  have hH : 0 ≤ smoothEnergy omega a := smoothEnergy_nonneg omega a
-  have hfirst :
-      smoothEnergy omega a / Real.log (b : ℝ) ≤
-        smoothEnergy omega a / Real.log (a : ℝ) := by
-    exact div_le_div_of_nonneg_left hH hloga hlogab
-  have hrecovery := caichEnergy_recovery ell K y₀ a omega
-  calc
-    smoothEnergy omega a / Real.log (b : ℝ) ≤
-        smoothEnergy omega a / Real.log (a : ℝ) := hfirst
-    _ = (1 / (2 * Real.pi)) *
-          (Real.exp
-              (Real.log (Real.log (a : ℝ) / Real.log (y₀ : ℝ)) /
-                ((ell : ℝ) ^ K)) *
-            caichNormalizedEnergy ell K y₀ a omega) := by
-      rw [hrecovery]
-      have hpi : Real.pi ≠ 0 := ne_of_gt Real.pi_pos
-      field_simp
-    _ ≤ C * caichNormalizedEnergy ell K y₀ a omega := by
-      have hI : 0 ≤ caichNormalizedEnergy ell K y₀ a omega :=
-        caichNormalizedEnergy_nonneg ha omega
-      have htwoPi : 0 < 2 * Real.pi := by positivity
-      have hgrowth :
-          (1 / (2 * Real.pi)) *
-              Real.exp
-                (Real.log (Real.log (a : ℝ) / Real.log (y₀ : ℝ)) /
-                  ((ell : ℝ) ^ K)) ≤ C := by
-        calc
-          (1 / (2 * Real.pi)) *
-              Real.exp
-                (Real.log (Real.log (a : ℝ) / Real.log (y₀ : ℝ)) /
-                  ((ell : ℝ) ^ K)) =
-              Real.exp
-                (Real.log (Real.log (a : ℝ) / Real.log (y₀ : ℝ)) /
-                  ((ell : ℝ) ^ K)) / (2 * Real.pi) := by ring
-          _ ≤ ((2 * Real.pi) * C) / (2 * Real.pi) :=
-            div_le_div_of_nonneg_right hC htwoPi.le
-          _ = C := by field_simp
-      calc
-        (1 / (2 * Real.pi)) *
-            (Real.exp
-                (Real.log (Real.log (a : ℝ) / Real.log (y₀ : ℝ)) /
-                  ((ell : ℝ) ^ K)) *
-              caichNormalizedEnergy ell K y₀ a omega) =
-            ((1 / (2 * Real.pi)) *
-              Real.exp
-                (Real.log (Real.log (a : ℝ) / Real.log (y₀ : ℝ)) /
-                  ((ell : ℝ) ^ K))) *
-              caichNormalizedEnergy ell K y₀ a omega := by ring
-        _ ≤ C * caichNormalizedEnergy ell K y₀ a omega :=
-          mul_le_mul_of_nonneg_right hgrowth hI
 
 end Problem520
 end Erdos

@@ -1,6 +1,10 @@
-import Erdos.Problem520.HarperEconomicalTruncation
-import Erdos.Problem520.HarperExplicitPrefixWindows
-import Erdos.Problem520.HarperWeightedAssembly
+module
+
+public import Erdos.Problem520.HarperEconomicalTruncation
+public import Erdos.Problem520.HarperExplicitPrefixWindows
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 namespace Erdos
 namespace Problem520
@@ -27,12 +31,6 @@ exactly affine in `depth`, and hence is bounded by a fixed constant times
 noncomputable def harperShellEntropyLossConstant (J : ℕ) : ℝ :=
   Real.log 4 + Real.log 4097 / 2 +
     (J : ℝ) * Real.log 2 / 2 + Real.log 2 + 6
-
-/-- The noncentral shell entropy constant is nonnegative. -/
-theorem harperShellEntropyLossConstant_nonneg (J : ℕ) :
-    0 ≤ harperShellEntropyLossConstant J := by
-  unfold harperShellEntropyLossConstant
-  positivity
 
 /-- The dyadic ceiling contributes no more than one extra factor of two.
 This logarithmic form avoids introducing any reciprocal of `log 2`. -/

@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateGaussianVarianceAsymptotics
+module
+
+public import Erdos.Problem1144.HarperCandidateGaussianVarianceAsymptotics
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter
 open scoped Topology
@@ -15,7 +20,7 @@ theorem candidate_eventually_covarianceThreshold_le_retained_half_variance
       Real.log T ^ (-(1 : ℝ) / 10)) atTop (nhds 0) := by
     have h := ((tendsto_rpow_neg_atTop (by norm_num : (0 : ℝ) < 1 / 10)).comp
       Real.tendsto_log_atTop).const_mul ((2 : ℝ) ^ ((1 : ℝ) / 2))
-    convert h using 1 <;> norm_num
+    convert! h using 1 <;> norm_num
   filter_upwards [Real.tendsto_log_atTop.eventually_ge_atTop 1,
     (tendsto_order.mp hz).2 (v / 8) (by positivity)] with T hq hsmall
   let q := Real.log T

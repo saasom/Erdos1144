@@ -1,7 +1,12 @@
-import Erdos.Problem1144.HarperRankinEulerProduct
-import Erdos.Problem1144.HarperShiftedCoefficientLocalization
-import Erdos.Problem1144.HarperRestrictedGraphEnergy
-import Erdos.Problem520.HarperParseval
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperRankinEulerProduct
+public import Erdos.Problem1144.HarperShiftedCoefficientLocalization
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set
 open scoped BigOperators ComplexConjugate
@@ -116,7 +121,7 @@ theorem harperSquarefreeShiftedSmoothEnergy_eq_sum_powerset_max
   have hprodOne (S : Finset ℕ) (hS : S ∈ P) :
       (1 : ℝ) ≤ Problem520.freshProduct S := by
     have hsub : S ⊆ (y + 1).primesBelow := by
-      simpa only [P, Finset.mem_powerset] using hS
+      simpa only [P, Finset.mem_powerset] using! hS
     have hnat : 0 < Problem520.freshProduct S :=
       Problem520.freshProduct_pos_of_primes fun p hp ↦
         Nat.prime_of_mem_primesBelow (hsub hp)
@@ -163,15 +168,15 @@ theorem harperSquarefreeShiftedSmoothEnergy_eq_sum_powerset_max
             ((Problem520.freshCharacter omega S *
                 Problem520.freshCharacter omega T) / z ^ 2) * z ^ (-a)
           else 0 := by
-      rw [integral_finset_sum P]
+      rw [integral_finsetSum P]
       · apply Finset.sum_congr rfl
         intro S hS
-        rw [integral_finset_sum P]
+        rw [integral_finsetSum P]
         intro T hT
         exact integrableOn_rankinTail
           (hmaxOne S hS T hT) ha _
       · intro S hS
-        exact integrable_finset_sum P fun T hT ↦
+        exact integrable_finsetSum P fun T hT ↦
           integrableOn_rankinTail
             (hmaxOne S hS T hT) ha _
     _ = ∑ S ∈ P, ∑ T ∈ P,
@@ -198,18 +203,18 @@ private theorem log_freshProduct_rankin
   exact_mod_cast (hprime p hp).ne_zero
 
 private theorem prod_rankinRadius
-    {S : Finset ℕ} (hprime : ∀ p ∈ S, p.Prime) (a : ℝ) :
+    {S : Finset ℕ} (_hprime : ∀ p ∈ S, p.Prime) (a : ℝ) :
     (∏ p ∈ S, harperRankinEulerRadius p a) =
       (Problem520.freshProduct S : ℝ) ^ (-(1 + a) / 2) := by
   unfold harperRankinEulerRadius Problem520.freshProduct
-  rw [Real.finset_prod_rpow]
+  rw [Real.finsetProd_rpow]
   · rw [Nat.cast_prod]
   · intro p hp
     positivity
 
 private theorem rankinRadiusProduct_eq_inv_sqrt
     {S : Finset ℕ} (hprime : ∀ p ∈ S, p.Prime)
-    {a : ℝ} (ha : 0 ≤ a) :
+    {a : ℝ} (_ha : 0 ≤ a) :
     (∏ p ∈ S, harperRankinEulerRadius p a) =
       (Real.sqrt ((Problem520.freshProduct S : ℝ) ^ (1 + a)))⁻¹ := by
   have hm : 0 ≤ (Problem520.freshProduct S : ℝ) := by positivity
@@ -271,7 +276,7 @@ noncomputable def harperRankinDirichletPolynomial
       Complex.exp ((t * Real.log (Problem520.freshProduct S : ℝ) : ℝ) *
         Complex.I)
 
-private noncomputable def harperRankinComplexEulerFactor
+noncomputable def harperRankinComplexEulerFactor
     (omega : Problem520.Omega) (p : ℕ) (a t : ℝ) : ℂ :=
   1 + (((Problem520.ε omega p * harperRankinEulerRadius p a : ℝ) : ℂ) *
     Complex.exp ((t * Real.log (p : ℝ) : ℝ) * Complex.I))
@@ -298,7 +303,7 @@ private theorem normSq_harperRankinComplexEulerFactor
   simp only [Complex.add_re, Complex.add_im, Complex.one_re, Complex.one_im,
     Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
     Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im,
-    zero_mul, sub_zero, zero_add, mul_zero, add_zero]
+    zero_mul, sub_zero, zero_add, add_zero]
   ring
 
 /-- The shifted Euler density is exactly the squared norm of its finite
@@ -419,7 +424,7 @@ theorem integral_harperRankinEulerDensity_mul_div_cauchyKernel
   have hprodPos (S : Finset ℕ) (hS : S ∈ P) :
       0 < (Problem520.freshProduct S : ℝ) := by
     have hsub : S ⊆ (y + 1).primesBelow := by
-      simpa only [P, Finset.mem_powerset] using hS
+      simpa only [P, Finset.mem_powerset] using! hS
     have hnat : 0 < Problem520.freshProduct S :=
       Problem520.freshProduct_pos_of_primes fun p hp ↦
         Nat.prime_of_mem_primesBelow (hsub hp)
@@ -452,7 +457,7 @@ theorem integral_harperRankinEulerDensity_mul_div_cauchyKernel
           ∑ S ∈ P, ∑ T ∈ P,
             Problem520.freshCharacter omega S *
               Problem520.freshCharacter omega T / max (d S) (d T) := by
-    simpa only [hpoint] using hFourier
+    simpa only [hpoint] using! hFourier
   have hsum :
       (∑ S ∈ P, ∑ T ∈ P,
           Problem520.freshCharacter omega S *
@@ -512,14 +517,14 @@ theorem integral_harperRankinEulerDensity_div_shiftedCauchyKernel
   have hscaled : I =
       2 * Real.pi * b *
         harperSquarefreeShiftedSmoothEnergy y a omega := by
-    simpa only [I, b] using
+    simpa only [I, b] using!
       integral_harperRankinEulerDensity_mul_div_cauchyKernel y omega ha
   have hleft : (∫ u : ℝ, g (b * u)) = b⁻¹ ^ (2 : ℕ) * I := by
     rw [hcomp, integral_const_mul]
   have hchange : (∫ u : ℝ, g (b * u)) = b⁻¹ * ∫ t : ℝ, g t := by
     have h := Measure.integral_comp_mul_left g b
     rw [abs_of_pos (inv_pos.mpr hb)] at h
-    simpa only [smul_eq_mul] using h
+    simpa only [smul_eq_mul] using! h
   have hraw : b⁻¹ ^ (2 : ℕ) * I = b⁻¹ * ∫ t : ℝ, g t := by
     rw [← hleft, hchange]
   rw [hscaled] at hraw
@@ -582,8 +587,8 @@ theorem integrable_harperRankinEulerDensity_div_shiftedCauchyKernel
         Real.log (Problem520.freshProduct T : ℝ)) hb).const_mul _
   have hsum : Integrable (fun t : ℝ ↦
       ∑ S ∈ P, ∑ T ∈ P, term S T t) :=
-    integrable_finset_sum P fun S hS ↦
-      integrable_finset_sum P fun T hT ↦ hterm S T
+    integrable_finsetSum P fun S hS ↦
+      integrable_finsetSum P fun T hT ↦ hterm S T
   apply hsum.congr
   exact ae_of_all volume fun t ↦ by
     change (∑ S ∈ P, ∑ T ∈ P, term S T t) =
@@ -619,7 +624,7 @@ theorem integral_harperLowerVerticalBand_harperRankinEulerDensity_le
     harperRankinEulerDensity y a omega t /
       (((1 + a) ^ 2) / 4 + t ^ 2)
   have hweighted : Integrable weighted := by
-    simpa only [weighted] using
+    simpa only [weighted] using!
       integrable_harperRankinEulerDensity_div_shiftedCauchyKernel
         y omega ha
   have hbase : IntegrableOn
@@ -670,12 +675,6 @@ theorem integral_harperLowerVerticalBand_harperRankinEulerDensity_le
       rw [integral_harperRankinEulerDensity_div_shiftedCauchyKernel
         y omega ha]
       ring
-
-#print axioms Erdos.Problem1144.harperSquarefreeShiftedSmoothEnergy_eq_sum_powerset_max
-#print axioms Erdos.Problem1144.harperRankinEulerDensity_eq_sum_powerset_cosine
-#print axioms Erdos.Problem1144.integral_harperRankinEulerDensity_mul_div_cauchyKernel
-#print axioms Erdos.Problem1144.integral_harperRankinEulerDensity_div_shiftedCauchyKernel
-#print axioms Erdos.Problem1144.integral_harperLowerVerticalBand_harperRankinEulerDensity_le
 
 end
 

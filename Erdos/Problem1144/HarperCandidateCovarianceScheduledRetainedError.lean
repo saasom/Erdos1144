@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceScheduledDeletionBudget
-import Erdos.Problem1144.HarperCandidateSpectralTail
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceScheduledDeletionBudget
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped Topology
@@ -77,7 +81,7 @@ theorem candidate_exists_scheduledRetainedError_integral_le :
     have hm := (Problem520.primeEnergyNormalizer_le_mertensConstant_mul_log hy2).trans
       (mul_le_mul_of_nonneg_left (candidateEulerTopCutoff_log_bounds hTbase).2 hZ.le)
     apply (div_le_iff₀ (by positivity : 0 < 2 * Real.pi * T)).mpr
-    convert hm using 1 <;> dsimp only [Z] <;> field_simp
+    convert! hm using 1; dsimp only [Z]; field_simp
   have hlow : (1 / 2 : ℝ) ^ (candidateCovarianceScheduleDepth T + 1) ≤ R / q := by
     have hh := candidate_covarianceSchedule_dyadic_le 0 hq hbase
     simp only [candidateCovarianceScheduleStart, Nat.zero_add] at hh
@@ -96,8 +100,8 @@ theorem candidate_exists_scheduledRetainedError_integral_le :
       candidateCovarianceTerminalDeletionBudget D q start N ≤ P * θ ^ 4 / q at hdelT
     have hh := mul_le_mul_of_nonneg_left hdelT (by positivity : 0 ≤ 2 * Real.pi)
     have hl : 8 * (R / q) ≤ 8 * R * θ ^ 4 / q := by
-      convert div_le_div_of_nonneg_right
-        (le_mul_of_one_le_right (show 0 ≤ 8 * R by positivity) hθ4) hq.le using 1 <;> ring
+      convert! div_le_div_of_nonneg_right
+        (le_mul_of_one_le_right (show 0 ≤ 8 * R by positivity) hθ4) hq.le using 1; ring
     have hu : 2 / q ≤ 2 * θ ^ 4 / q :=
       div_le_div_of_nonneg_right (by linarith) hq.le
     have hl' := mul_le_mul_of_nonneg_left hlow (by norm_num : (0 : ℝ) ≤ 8)
@@ -115,29 +119,6 @@ theorem candidate_exists_scheduledRetainedError_integral_le :
         have hdt := candidate_covarianceTerminalDeletionBudget_nonneg hD hq1 start N
         positivity) (by positivity)
     _ = _ := by dsimp only [K]; ring
-
-/-- Fixed cylinder conditioning only changes the multiplicative constant
-in the actual retained-error estimate. -/
-theorem candidate_exists_cylinder_scheduledRetainedError_integral_le :
-    ∃ J₀ : ℕ, ∀ J : ℕ, J₀ ≤ J → ∀ (s : Finset ℕ) (η : s → Bool),
-      ∃ K > 0, ∀ᶠ T : ℝ in atTop,
-        (∫ ω, candidateCovarianceScheduledRetainedError J T ω ∂candidateCylinderLaw s η) ≤
-          K * Real.log (Real.log T) ^ 4 / Real.log T := by
-  obtain ⟨J₀, hb⟩ := candidate_exists_scheduledRetainedError_integral_le
-  refine ⟨J₀, ?_⟩
-  intro J hJ s η
-  obtain ⟨K, hK, hbound⟩ := hb J hJ
-  have hc : 0 < mu.real (candidateCylinder s η) :=
-    ENNReal.toReal_pos (mu_candidateCylinder_ne_zero s η) (measure_ne_top _ _)
-  refine ⟨(mu.real (candidateCylinder s η))⁻¹ * K, by positivity, ?_⟩
-  filter_upwards [hbound, eventually_gt_atTop (0 : ℝ)] with T hT hT0
-  have hi : Integrable (candidateCovarianceScheduledRetainedError J T) mu :=
-    candidate_integrable_retainedError _ _ _ _ _ _ _ _
-  have hn : ∀ ω, 0 ≤ candidateCovarianceScheduledRetainedError J T ω :=
-    fun ω => candidate_retainedError_nonneg _ _ _ _ _ _ hT0.le _ ω
-  have hh := candidateCylinderLaw_integral_nonneg_le s η hi hn
-  apply hh.2.trans
-  convert mul_le_mul_of_nonneg_left hT (inv_nonneg.mpr hc.le) using 1 <;> ring
 
 end
 end Erdos.Problem1144

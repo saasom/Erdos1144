@@ -1,5 +1,10 @@
-import Erdos.Problem520.HarperRestrictedLocalFirstMoment
-import Erdos.Problem520.HarperFixedFractionalMoment
+module
+
+public import Erdos.Problem520.HarperRestrictedLocalFirstMoment
+public import Erdos.Problem520.HarperFixedFractionalMoment
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal
@@ -57,12 +62,12 @@ theorem harperEulerSetEnergy_nonneg
   · exact (Real.log_pos (by exact_mod_cast hy)).le
 
 theorem integrable_harperEulerDensity_prod_restrict
-    (y : Nat) {I : Set Real} (hI : MeasurableSet I)
+    (y : Nat) {I : Set Real} (_hI : MeasurableSet I)
     (hIfinite : volume I ≠ ∞) :
     Integrable
       (fun w : Real × Omega => harperEulerDensity y w.2 w.1)
       ((volume.restrict I).prod μ) := by
-  letI : IsFiniteMeasure (volume.restrict I) :=
+  let : IsFiniteMeasure (volume.restrict I) :=
     isFiniteMeasure_restrict.2 hIfinite
   apply Integrable.of_bound
     (measurable_harperEulerDensity_joint y).aestronglyMeasurable
@@ -80,11 +85,11 @@ theorem integrable_harperEulerSetEnergy
   let F : Real × Omega -> Real := fun w =>
     harperEulerDensity y w.2 w.1
   have hF : Integrable F (nu.prod μ) := by
-    simpa only [nu, F] using
+    simpa only [nu, F] using!
       integrable_harperEulerDensity_prod_restrict y hI hIfinite
   have hinner : Integrable (fun omega => ∫ t, F (t, omega) ∂nu) μ :=
     hF.integral_prod_right
-  simpa only [harperEulerSetEnergy, nu, F] using
+  simpa only [harperEulerSetEnergy, nu, F] using!
     hinner.div_const (Real.log (y : Real))
 
 /-- Restricted change of measure on a finite-measure vertical set.  Unlike
@@ -109,7 +114,7 @@ theorem integral_normalizedHarperEulerSetMass_restrict_le
   let FG : Real × Omega -> Real := S.indicator F
   have hF : Integrable F (nu.prod μ) := by
     have hEuler := integrable_harperEulerDensity_prod_restrict y hI hIfinite
-    simpa only [F, nu, normalizedHarperEulerDensity] using
+    simpa only [F, nu, normalizedHarperEulerDensity] using!
       hEuler.div_const (primeEnergyNormalizer y)
   have hS : MeasurableSet S :=
     MeasurableSet.prod (MeasurableSet.univ :
@@ -124,7 +129,7 @@ theorem integral_normalizedHarperEulerSetMass_restrict_le
     exact ae_of_all μ fun omega => by
       by_cases homega : omega ∈ G
       · simp [FG, S, F, homega, normalizedHarperEulerSetMass, nu]
-      · simp [FG, S, F, homega, normalizedHarperEulerSetMass, nu]
+      · simp [FG, S, F, homega, nu]
   have hright (t : Real) :
       (∫ omega, FG (t, omega) ∂μ) =
         ∫ omega in G, normalizedHarperEulerDensity y omega t ∂μ := by
@@ -191,7 +196,7 @@ theorem integral_normalizedHarperEulerSetMass_restrict_le
         normalizedHarperEulerDensity y omega t ∂μ) ≤ H :=
     (ae_restrict_mem hI).mono fun t ht => hinner t ht
   have hconst : Integrable (fun _t : Real => H) nu := by
-    simpa only [nu] using
+    simpa only [nu] using!
       (integrableOn_const (μ := volume) (s := I) (C := H) hIfinite)
   rw [hfubini]
   calc
@@ -225,7 +230,7 @@ theorem integral_harperEulerSetEnergy_restrict_le_explicitMertens
   have hcoeff : primeEnergyNormalizer y / Real.log (y : Real) ≤
       harperExplicitMertensConstant := by
     apply (div_le_iff₀ hlog).2
-    simpa only [harperExplicitMertensConstant] using
+    simpa only [harperExplicitMertensConstant] using!
       primeEnergyNormalizer_le_mertensConstant_mul_log hy
   have hmass := integral_normalizedHarperEulerSetMass_restrict_le
     y hI hIfinite hG A H hcontain hprob
@@ -265,7 +270,7 @@ theorem integral_harperEulerSetEnergy_le_explicitMertens_mul_volume
     (fun t _ht =>
       (probReal_univ :
         (harperTiltedCubeLaw y t).real Set.univ = 1).le)
-  simpa only [Measure.restrict_univ, mul_one] using h
+  simpa only [Measure.restrict_univ, mul_one] using! h
 
 /-- Jensen on a short vertical set.  This is the complete treatment of the
 very-small-frequency core in the Rademacher argument. -/

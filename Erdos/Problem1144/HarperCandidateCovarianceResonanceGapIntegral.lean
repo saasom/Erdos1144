@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceResonanceGapIntegralCore
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceResonanceGapIntegralCore
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set
 open scoped BigOperators
@@ -12,8 +17,8 @@ private theorem gap_profile_integrable {n : ℕ} {M : ℝ} {G : ℝ → ℝ}
   let w : Fin (n + 1) → ℝ → ℝ := fun i x => if i = Fin.last n then 1 else G x
   have hi (i : Fin (n + 1)) : IntegrableOn (w i) (Icc 0 M) := by
     by_cases h : i = Fin.last n
-    · simp only [w, if_pos h]; exact integrable_const 1
-    · simpa only [w, if_neg h] using hG
+    · simp only [w, ite_eq_left h]; exact integrable_const 1
+    · simpa only [w, ite_eq_right h] using! hG
   have he : (fun x => ∏ i, w i (x i)) =
       fun x : Fin (n + 1) → ℝ => ∏ i : Fin n, G (x i.castSucc) := by
     funext x
@@ -97,7 +102,7 @@ theorem candidate_integral_gapBox_resonance_le {n : ℕ} (hn : 1 ≤ n)
     split_ifs
     · exact integrable_zero _ _ _
     · exact hPi.indicator (hHm j)
-  have hsumI : Integrable (fun x => ∑ j, H j x) μ := integrable_finset_sum _ (fun j _ => hHi j)
+  have hsumI : Integrable (fun x => ∑ j, H j x) μ := integrable_finsetSum _ (fun j _ => hHi j)
   have hQm : Measurable Q := by
     unfold Q
     apply Finset.measurable_prod
@@ -115,7 +120,7 @@ theorem candidate_integral_gapBox_resonance_le {n : ℕ} (hn : 1 ≤ n)
   have hQi : Integrable Q μ := by
     apply (hPi.const_mul C).mono' hQm.aestronglyMeasurable
     exact Filter.Eventually.of_forall (fun x => by
-      simpa only [Real.norm_eq_abs, abs_of_nonneg (hQn x)] using hQbound x)
+      simpa only [Real.norm_eq_abs, abs_of_nonneg (hQn x)] using! hQbound x)
   have hpoint (x : Fin (n + 1) → ℝ) :
       E.indicator Q x ≤ C * (P x / D + ∑ j, H j x) := by
     have hsum0 : 0 ≤ ∑ j, H j x := Finset.sum_nonneg (fun j _ => hHn j x)
@@ -141,7 +146,7 @@ theorem candidate_integral_gapBox_resonance_le {n : ℕ} (hn : 1 ≤ n)
           norm_num at this
         have hHeq : H j x = P x := by
           dsimp only [H]
-          rw [if_neg hc]
+          rw [ite_eq_right hc]
           exact Set.indicator_of_mem (show x ∈ {x : Fin (n + 1) → ℝ |
             |(∑ i, (c i : ℝ) * x i) - (m : ℝ)| ≤ ε ∧ δ ≤ x j.castSucc} from
               ⟨he, hj ▸ hlarge⟩) _
@@ -153,9 +158,9 @@ theorem candidate_integral_gapBox_resonance_le {n : ℕ} (hn : 1 ≤ n)
       exact mul_nonneg hC (add_nonneg (div_nonneg (hPn x) hD.le) hsum0)
   have hlarge (j : Fin n) : (∫ x, H j x ∂μ) ≤ 2 * ε * K * M * U ^ (n - 1) := by
     by_cases hc : c j.castSucc = 0
-    · simp only [H, if_pos hc, Pi.zero_apply, integral_zero]
+    · simp only [H, ite_eq_left hc, Pi.zero_apply, integral_zero]
       positivity
-    · simpa only [H, if_neg hc] using
+    · simpa only [H, ite_eq_right hc] using!
         candidate_integral_gapBox_large_resonance_le hn c j hc hM hε hK hU m G hG hGi
           (fun x _ => hGn x) hGK hGU
   have hI : 0 ≤ ∫ x in Icc (0 : ℝ) M, G x := integral_nonneg hGn
@@ -170,11 +175,11 @@ theorem candidate_integral_gapBox_resonance_le {n : ℕ} (hn : 1 ≤ n)
       integral_mono (hQi.indicator hEm) hiR hpoint
     _ = C * ((∫ x, P x ∂μ) / D + ∑ j, ∫ x, H j x ∂μ) := by
       rw [integral_const_mul, integral_add (hPi.div_const D) hsumI, integral_div,
-        integral_finset_sum _ (fun j _ => hHi j)]
+        integral_finsetSum _ (fun j _ => hHi j)]
     _ ≤ C * (M * U ^ n / D + n * (2 * ε * K * M * U ^ (n - 1))) := by
       apply mul_le_mul_of_nonneg_left _ hC
       apply add_le_add (div_le_div_of_nonneg_right hmass hD.le)
-      simpa only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using
+      simpa only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using!
         Finset.sum_le_sum (fun j (_ : j ∈ (Finset.univ : Finset (Fin n))) => hlarge j)
     _ = _ := by dsimp only [C, D]; ring
 

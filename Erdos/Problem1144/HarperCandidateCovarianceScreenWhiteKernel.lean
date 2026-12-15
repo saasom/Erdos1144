@@ -1,4 +1,11 @@
-import Erdos.Problem1144.HarperCandidateCovarianceScreenInverse
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateCovarianceScreenInverse
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 
@@ -32,7 +39,7 @@ private theorem real_white_sq_le (f : ℝ → ℂ) {T : ℝ} (hT : 0 < T) (B u r
     rw [indicator_of_mem hr, indicator_of_mem hr, div_pow, Real.sq_sqrt hr0.le]
     have he : (f (u - r)).re ^ 2 ≤ ‖f (u - r)‖ ^ 2 := by
       have hh := pow_le_pow_left₀ (abs_nonneg (f (u - r)).re) (Complex.abs_re_le_norm _) 2
-      simpa only [sq_abs] using hh
+      simpa only [sq_abs] using! hh
     exact (div_le_div_of_nonneg_right he hr0.le).trans_eq (by ring)
   · simp [hr]
 

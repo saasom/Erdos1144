@@ -1,5 +1,10 @@
-import Erdos.Problem520.HarperPositiveLogRestrictedRecursion
-import Erdos.Problem520.HarperDirectMomentRecursion
+module
+
+public import Erdos.Problem520.HarperPositiveLogRestrictedRecursion
+public import Erdos.Problem520.HarperDirectMomentRecursion
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal
@@ -57,7 +62,7 @@ theorem harper_positiveLogBallotNumerator_div_le
       (X + C / g) * g = X * g + C := by field_simp
       _ ≤ X + C := by
         exact add_le_add
-          (by simpa only [mul_one] using
+          (by simpa only [mul_one] using!
             mul_le_mul_of_nonneg_left hg1 hX) le_rfl
   have hmul := mul_le_mul_of_nonneg_left hinside hK
   apply (div_le_div_iff₀ hN (mul_pos hg hN)).2
@@ -250,6 +255,3 @@ theorem
   exact hstep.trans (add_le_add hgood le_rfl)
 
 end Erdos.Problem520
-
-#print axioms Erdos.Problem520.harper_positiveLogGoodTerm_le_dyadicMomentWeight_preserving_small
-#print axioms Erdos.Problem520.harperDyadicRecurrence_of_explicitPositiveLogStep_preserving_small

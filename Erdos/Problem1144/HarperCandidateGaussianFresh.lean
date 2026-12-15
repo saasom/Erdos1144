@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateGaussianSmoothing
+module
+
+public import Erdos.Problem1144.HarperCandidateGaussianSmoothing
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal
@@ -10,7 +15,7 @@ set. The number of fresh signs does not enter the error bound. -/
 theorem candidate_selected_fresh_max_rademacher_comparison
     {K δ : ℝ} (hK : 0 < K) (hδ : 0 < δ) :
     ∃ C : ℝ, 0 < C ∧ ∀ (n m : ℕ) (omega : Omega) (u : Fin m → ℝ)
-      (q : Fin n → ℕ) (hq : Function.Injective q) (J : Finset (Fin m))
+      (q : Fin n → ℕ) (_hq : Function.Injective q) (J : Finset (Fin m))
       (T β : ℝ), Real.log 2 ≤ T →
       (∀ p, ⌊Real.exp T⌋₊ < q p) → (∀ i, u i ≤ β * T) →
       (Measure.pi (fun _ : Fin n => gaussianReal 0 1)).real
@@ -46,7 +51,7 @@ theorem candidate_selected_fresh_max_rademacher_comparison
         apply Finset.sum_image
         exact fun _ _ _ _ h => hq h
       _ ≤ _ := by
-        simpa only [Fintype.card_fin] using
+        simpa only [Fintype.card_fin] using!
           candidate_log_fresh_cubic_coefficient_budget_exp omega u hT P hP hu
   have h := hcomp n m J a
   have he : C * ∑ p, (∑ i ∈ J, |a p i|) ^ 3 ≤

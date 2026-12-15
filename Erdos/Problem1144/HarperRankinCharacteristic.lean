@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperRankinTiltedLaw
-import Erdos.Problem520.HarperBlockGaussian
+module
+
+public import Erdos.Problem1144.HarperRankinTiltedLaw
+public import Erdos.Problem520.HarperBlockGaussian
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory
 open scoped BigOperators ComplexConjugate
@@ -268,7 +273,7 @@ theorem harperRankinCenteredLinearPrimeVariance_le_inv
       nlinarith [sq_nonneg bias]
     _ = r ^ 2 * c ^ 2 := by ring
     _ ≤ r ^ 2 * 1 := by gcongr
-    _ ≤ (Real.sqrt (p : ℝ))⁻¹ ^ 2 := by simpa using hrSq
+    _ ≤ (Real.sqrt (p : ℝ))⁻¹ ^ 2 := by simpa using! hrSq
     _ = (p : ℝ)⁻¹ := hinvSq
 
 /-- Imaginary exponent of the shifted centered block sum. -/
@@ -364,12 +369,12 @@ theorem harperRankinTiltedLinearPrimeBlockCharacteristic_eq_prod
           Complex.exp
             (harperRankinCharacteristicExponent p.1.1 a t u v (eta p.1))
           ∂harperRankinTiltedCubeLaw y a t := by
-      simpa only [coord, g, Function.comp_apply] using hprod
+      simpa only [coord, g, Function.comp_apply] using! hprod
     _ = ∏ p : S,
         harperRankinTiltedLinearPrimeCharacteristic p.1.1 a t u v := by
       apply Finset.prod_congr rfl
       intro p hp
-      simpa only [harperRankinTiltedLinearPrimeCharacteristic] using
+      simpa only [harperRankinTiltedLinearPrimeCharacteristic] using!
         integral_harperRankinTiltedCube_eval_complex y a t p.1
           (fun b ↦ Complex.exp
             (harperRankinCharacteristicExponent p.1.1 a t u v b))
@@ -486,11 +491,11 @@ theorem norm_harperRankinTiltedLinearPrimeBlockCharacteristic_sub_gaussian_le
       apply add_le_add
       · exact hfirst.trans (Finset.sum_le_sum fun p hp ↦ by
           simpa only [phi, linearGaussian,
-            harperRankinPrimeGaussianQuadratic] using
+            harperRankinPrimeGaussianQuadratic] using!
             norm_harperRankinTiltedLinearPrimeCharacteristic_sub_quadratic_le
               (hprime p hp) ha t u v (hsmall p hp))
       · exact hsecond.trans (Finset.sum_le_sum fun p hp ↦ by
-          simpa only [linearGaussian, exactGaussian] using
+          simpa only [linearGaussian, exactGaussian] using!
             Problem520.norm_one_sub_sub_exp_neg_le_sq
               (harperRankinPrimeGaussianQuadratic_nonneg p.1 a t u v)
               ((hquad p hp).trans (by norm_num)))
@@ -543,10 +548,3 @@ end
 
 end Problem1144
 end Erdos
-
-#print axioms Erdos.Problem1144.integral_harperRankinCharacteristicQuadratic
-#print axioms Erdos.Problem1144.norm_harperRankinTiltedLinearPrimeCharacteristic_sub_quadratic_le
-#print axioms Erdos.Problem1144.harperRankinTiltedLinearPrimeBlockCharacteristic_eq_prod
-#print axioms Erdos.Problem1144.norm_harperRankinTiltedLinearPrimeBlockCharacteristic_sub_gaussian_le
-#print axioms Erdos.Problem1144.harperRankinCenteredLinearPrimeVariance_le_inv
-#print axioms Erdos.Problem1144.norm_harperRankinScheduledBlockCharacteristic_sub_gaussian_le

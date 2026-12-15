@@ -1,4 +1,11 @@
-import Erdos.Problem520.HarperTiltedMoments
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem520.HarperTiltedMoments
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory
 open scoped BigOperators
@@ -32,7 +39,7 @@ theorem abs_harperTiltBias_le
     Real.abs_cos_le_one _
   apply (div_le_div₀ (by positivity) ?_ (by positivity) ?_)
   · nlinarith
-  · simpa only [mul_one] using
+  · simpa only [mul_one] using!
       mul_le_mul_of_nonneg_left hnormalizer hsqrt.le
 
 /-- Squaring the preceding estimate puts the bias loss on the `1/p` scale. -/
@@ -82,7 +89,7 @@ theorem abs_cubeSign_sub_harperTiltBias_le_two
     have hinv : 2 * (Real.sqrt (p : ℝ))⁻¹ ≤ 1 := by
       rw [← div_eq_mul_inv]
       exact (div_le_iff₀ (Real.sqrt_pos.2 (by positivity))).2
-        (by simpa using hsqrt)
+        (by simpa using! hsqrt)
     exact h.trans hinv
   calc
     |cubeSign b - harperTiltBias p t| ≤
@@ -186,44 +193,6 @@ theorem harperPrimeCoefficient_sq
       Real.cos (u * Real.log (p : ℝ)) ^ 2 / (p : ℝ) := by
   have hpR : (0 : ℝ) < (p : ℝ) := by exact_mod_cast hp
   rw [div_pow, Real.sq_sqrt hpR.le]
-
-/-- Upper variance comparison for a tilted linearized prime coordinate. -/
-theorem integral_harperLinearPrimeIncrement_sub_mean_sq_le
-    {p : ℕ} (hp : 4 ≤ p) (t u : ℝ) :
-    (∫ b,
-        (harperLinearPrimeIncrement p u b -
-          harperTiltBias p t *
-            (Real.cos (u * Real.log (p : ℝ)) /
-              Real.sqrt (p : ℝ))) ^ 2
-        ∂harperTiltedCoin p t) ≤
-      Real.cos (u * Real.log (p : ℝ)) ^ 2 / (p : ℝ) := by
-  rw [integral_harperLinearPrimeIncrement_sub_mean_sq,
-    harperPrimeCoefficient_sq (by omega : 0 < p)]
-  have hcoeff :
-      0 ≤ Real.cos (u * Real.log (p : ℝ)) ^ 2 / (p : ℝ) := by positivity
-  exact mul_le_of_le_one_right hcoeff
-    (one_sub_harperTiltBias_sq_le_one p t)
-
-/-- Lower variance comparison: from `p ≥ 16` onward at least three quarters
-of the cosine-square variance survives the tilt. -/
-theorem three_fourths_mul_primeCoefficient_sq_le_integral_variance
-    {p : ℕ} (hp : 16 ≤ p) (t u : ℝ) :
-    (3 / 4 : ℝ) *
-        (Real.cos (u * Real.log (p : ℝ)) ^ 2 / (p : ℝ)) ≤
-      ∫ b,
-        (harperLinearPrimeIncrement p u b -
-          harperTiltBias p t *
-            (Real.cos (u * Real.log (p : ℝ)) /
-              Real.sqrt (p : ℝ))) ^ 2
-        ∂harperTiltedCoin p t := by
-  rw [integral_harperLinearPrimeIncrement_sub_mean_sq,
-    harperPrimeCoefficient_sq (by omega : 0 < p)]
-  have h := mul_le_mul_of_nonneg_left
-    (three_fourths_le_one_sub_harperTiltBias_sq hp t)
-    (div_nonneg
-      (sq_nonneg (Real.cos (u * Real.log (p : ℝ))))
-      (Nat.cast_nonneg p))
-  simpa only [mul_comm] using h
 
 end Problem520
 end Erdos

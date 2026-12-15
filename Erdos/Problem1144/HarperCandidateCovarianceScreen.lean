@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceGrowingHeightDeletion
-import Erdos.Problem520.HarperParsevalTail
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceGrowingHeightDeletion
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal
@@ -78,9 +82,9 @@ theorem candidate_covariance_DStar_deletion_subset_full
   have hzero := (hω.1 (⟨0, by omega⟩ : Fin (N + 1))).1
   have hlo := Real.log_le_log (inv_pos.mpr hWpos) hzero
   rw [Real.log_inv, Real.log_sqrt (Problem520.harperEulerDensity_pos _ ω t).le] at hlo
-  simp only [Fin.val_zero, add_zero] at hlo
+  simp only [add_zero] at hlo
   have hbad := hω.2
-  simp only [candidateCovarianceStrongScreenEvent, Set.mem_setOf_eq,
+  simp only [candidateCovarianceStrongScreenEvent, Set.mem_ofPred_eq,
     not_forall, not_le] at hbad
   obtain ⟨j, hj, hjbad⟩ := hbad
   have hl := Real.log_le_log (div_pos (hlogB j) (pow_pos hWpos 1000)) hjbad.le
@@ -90,7 +94,7 @@ theorem candidate_covariance_DStar_deletion_subset_full
   norm_num only [Nat.cast_ofNat] at hl
   refine ⟨by linarith, ?_, ?_, j, hj, by linarith⟩
   · have h := hupper 0 (by omega)
-    simpa only [add_zero, Nat.cast_zero, zero_mul, sub_zero] using h
+    simpa only [add_zero, Nat.cast_zero, zero_mul, sub_zero] using! h
   · intro k
     exact hupper (k.val + 1) (by omega)
 
@@ -113,7 +117,7 @@ private theorem screen_mass_le_range
     (Real.log (Real.log (Problem520.harperBlockEndpoint start : ℝ)) - 1000 * Real.log W)
     (-Real.log W)
     (Real.log (Real.log (Problem520.harperBlockEndpoint start : ℝ)) + 6 * Real.log W) s hs
-  convert hfirst.trans hsecond using 1 <;> congr 2 <;> ring
+  convert! hfirst.trans hsecond using 1; congr 2; ring
 
 /-- Actual D-star strong-screen deletion uniformly throughout a growing
 noncentral frequency window, with its initial corridor already discharged. -/
@@ -164,7 +168,6 @@ theorem candidate_exists_centralBand_DStar_deletion_le :
   have hlogB := Real.log_nonneg (Problem520.one_le_log_harperBlockEndpoint start)
   exact (screen_mass_le_range y start N hy t W hW s (fun j hj => (hs j hj).2.le)).trans
     (hJ d start hstart N a ha s hs y hy t htlo hthi _ _ (by positivity) (by positivity))
-
 
 /-- The literal D-star screen is jointly measurable in the height and the
 infinite prime signs, so it can be inserted into the covariance integral. -/

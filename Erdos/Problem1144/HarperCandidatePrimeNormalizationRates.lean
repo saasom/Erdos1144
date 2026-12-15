@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidatePrimeNormalization
+module
+
+public import Erdos.Problem1144.HarperCandidatePrimeNormalization
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped BigOperators Topology
@@ -47,10 +52,10 @@ theorem candidate_eventually_scaled_prime_normalization_sum_lt
     let m := Problem520.weightedPrimeReciprocalBlock
       ⌊Real.exp (T + (j : ℝ) * δ)⌋₊ ⌊Real.exp (T + (j : ℝ) * δ + δ)⌋₊
     have he1 : |m / δ - 1| < 1 := by
-      simpa only [Real.rpow_zero, one_mul] using hunit (T + (j : ℝ) * δ) hju
+      simpa only [Real.rpow_zero, one_mul] using! hunit (T + (j : ℝ) * δ) hju
     have her : |m / δ - 1| ≤ r := by
       apply (le_div_iff₀ (Real.rpow_pos_of_pos hT0 (q + 1))).mpr
-      exact (by simpa only [mul_comm] using
+      exact (by simpa only [mul_comm] using!
         (hsmall (T + (j : ℝ) * δ) hju).le)
     have hm : 0 ≤ m :=
       (candidate_prime_bin_mass_pos_of_relative_error hδ he1 le_rfl).le

@@ -1,5 +1,10 @@
-import Erdos.Problem520.HarperCharacteristic
-import Erdos.Problem520.HarperCubicTail
+module
+
+public import Erdos.Problem520.HarperCharacteristic
+public import Erdos.Problem520.HarperCubicTail
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory
 open scoped BigOperators ComplexConjugate
@@ -42,7 +47,7 @@ theorem norm_prod_sub_prod_le_sum_norm_sub
         exact hg i (Finset.mem_insert_of_mem hi)
       have hprodF : ‖∏ i ∈ S, f i‖ ≤ 1 := by
         rw [Complex.norm_prod]
-        exact Finset.prod_le_one
+        exact Finset.prod_le_one₀
           (fun i hi ↦ norm_nonneg (f i)) hfS
       have htail := ih hfS hgS
       rw [Finset.prod_insert ha, Finset.prod_insert ha,
@@ -210,14 +215,14 @@ theorem norm_harperTiltedLinearPrimeBlockCharacteristic_sub_gaussian_le
         ∑ p ∈ S,
           8 * |v| ^ 3 * (Real.sqrt (p.1 : ℝ))⁻¹ ^ 3 := by
     exact hfirst.trans (Finset.sum_le_sum fun p hp ↦ by
-      simpa only [phi, linearGaussian, harperPrimeGaussianQuadratic] using
+      simpa only [phi, linearGaussian, harperPrimeGaussianQuadratic] using!
         norm_harperTiltedLinearPrimeCharacteristic_sub_quadratic_le
           (h4 p hp) t u v (hsmall p hp))
   have hsecondBound :
       ‖(∏ p ∈ S, linearGaussian p) - ∏ p ∈ S, exactGaussian p‖ ≤
         ∑ p ∈ S, harperPrimeGaussianQuadratic p.1 t u v ^ 2 := by
     exact hsecond.trans (Finset.sum_le_sum fun p hp ↦ by
-      simpa only [linearGaussian, exactGaussian] using
+      simpa only [linearGaussian, exactGaussian] using!
         norm_one_sub_sub_exp_neg_le_sq
           (harperPrimeGaussianQuadratic_nonneg p.1 t u v)
           (by linarith [hquad p hp] :

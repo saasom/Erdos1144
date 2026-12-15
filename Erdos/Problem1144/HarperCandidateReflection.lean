@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperFreshCoefficientScreen
+module
+
+public import Erdos.Problem1144.HarperFreshCoefficientScreen
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory
 open scoped BigOperators
@@ -26,7 +31,7 @@ theorem candidate_measurePreserving_restrict_of_invariant
     {τ : α → α} (hτ : MeasurePreserving τ ν ν)
     {C : Set α} (hC : MeasurableSet C) (hCI : τ ⁻¹' C = C) :
     MeasurePreserving τ (ν.restrict C) (ν.restrict C) := by
-  simpa only [hCI] using hτ.restrict_preimage hC
+  simpa only [hCI] using! hτ.restrict_preimage hC
 
 variable [IsFiniteMeasure ν]
 
@@ -109,7 +114,7 @@ theorem largePrimeProcess_freshSignFlip_superset_eq_neg
   intro p hp
   rw [eps_freshSignFlip_of_mem s ω (hcover hp),
     largePrimeCoeff_freshSignFlip_eq_of_above s ω
-      (by simpa [pow_two] using hN) hp hs]
+      (by simpa [pow_two] using! hN) hp hs]
   ring
 
 /-- One finite fresh-prime set for all endpoints in a finite grid. -/
@@ -142,40 +147,4 @@ theorem largePrimeProcess_candidateGridFreshFlip_eq_neg
     (candidateGridFreshPrimes_above X N)
     (largePrimeInterval_subset_candidateGridFreshPrimes X N i)
 
-/-- Complete-model equation (36) for any finite law preserved by the common
-fresh flip, including restrictions to invariant finite-prefix cylinders. -/
-theorem candidate_measureReal_smooth_negative_le_twice_cutoff
-    {ν : Measure Omega} [IsFiniteMeasure ν]
-    (s : Finset ℕ) (hν : MeasurePreserving (freshSignFlip s) ν ν)
-    {X N : ℕ} (hN : N < X ^ 2)
-    (hs : ∀ p ∈ s, X < p) (hcover : largePrimeInterval X N ⊆ s) (b : ℝ) :
-    ν.real {ω | smoothProcess ω X N < -b} ≤
-      2 * ν.real {ω | cutoffNormSum ω N < -b} := by
-  have h := candidate_measureReal_old_negative_le_twice_full hν
-    (fun ω => smoothProcess ω X N) (fun ω => largePrimeProcess ω X N) b
-    (fun ω => smoothProcess_freshSignFlip_eq_of_above s ω X N hs)
-    (fun ω => largePrimeProcess_freshSignFlip_superset_eq_neg s ω hN hs hcover)
-  simpa only [cutoffNormSum_eq_smoothProcess_add_largePrimeProcess _ hN] using h
-
-/-- Complete-model equation (31) on a finite grid and an old-invariant random
-retained subset. The law may already be restricted to a fixed cylinder. -/
-theorem candidate_measureReal_largePrime_selected_positive_ge_half_absolute
-    {ι : Type*} [Fintype ι] {ν : Measure Omega} [IsFiniteMeasure ν]
-    (X : ℕ) (N : ι → ℕ) (hN : ∀ i, N i < X ^ 2)
-    (hν : MeasurePreserving (freshSignFlip (candidateGridFreshPrimes X N)) ν ν)
-    (R : Omega → ι → Prop) (K : ℝ)
-    (hR : ∀ ω i, R (freshSignFlip (candidateGridFreshPrimes X N) ω) i ↔ R ω i) :
-    ν.real {ω | ∃ i, R ω i ∧ K < |largePrimeProcess ω X (N i)|} / 2 ≤
-      ν.real {ω | ∃ i, R ω i ∧ K < largePrimeProcess ω X (N i)} :=
-  candidate_measureReal_selected_positive_ge_half_absolute hν
-    (fun ω i => largePrimeProcess ω X (N i)) R K hR
-    (largePrimeProcess_candidateGridFreshFlip_eq_neg X N hN)
-
 end Erdos.Problem1144
-
-#print axioms Erdos.Problem1144.candidate_measurePreserving_restrict_of_invariant
-#print axioms Erdos.Problem1144.candidate_measureReal_old_negative_le_twice_full
-#print axioms Erdos.Problem1144.candidate_measureReal_selected_positive_ge_half_absolute
-#print axioms Erdos.Problem1144.largePrimeProcess_candidateGridFreshFlip_eq_neg
-#print axioms Erdos.Problem1144.candidate_measureReal_smooth_negative_le_twice_cutoff
-#print axioms Erdos.Problem1144.candidate_measureReal_largePrime_selected_positive_ge_half_absolute

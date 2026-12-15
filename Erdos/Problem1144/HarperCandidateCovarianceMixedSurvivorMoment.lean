@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceMixedSurvivors
-import Erdos.Problem1144.HarperCandidateCovarianceMixedOrdered
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceMixedSurvivors
+public import Erdos.Problem1144.HarperCandidateCovarianceMixedOrdered
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset Set MeasureTheory
 open scoped BigOperators Classical

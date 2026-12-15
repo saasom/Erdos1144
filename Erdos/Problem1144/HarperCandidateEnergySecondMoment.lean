@@ -1,7 +1,10 @@
-import Erdos.Problem1144.HarperCandidateEnergyNaturalShell
-import Erdos.Problem1144.HarperCandidateEnergyTerminalIntegral
-import Erdos.Problem1144.HarperLogBallotCertificate
-import Erdos.Problem1144.HarperRankinTwoHeightLaw
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyNaturalShell
+public import Erdos.Problem1144.HarperCandidateEnergyTerminalIntegral
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal Topology
@@ -27,9 +30,9 @@ theorem candidate_integrable_rankinTwoHeightCubeMass_of_graph
     F (w.1.1, w.2) * F (w.1.2, w.2)
   have hfinite : volume harperLowerVerticalBand ≠ ∞ := by
     simp [harperLowerVerticalBand, Real.volume_Icc]
-  letI : IsFiniteMeasure nu := isFiniteMeasure_restrict.2 hfinite
+  let : IsFiniteMeasure nu := isFiniteMeasure_restrict.2 hfinite
   have hFmeas : Measurable F := by
-    simpa only [F] using
+    simpa only [F] using!
       (measurable_harperRankinEulerDensity_joint y a).indicator hG
   have hHmeas : Measurable H := by
     apply Measurable.mul
@@ -56,14 +59,14 @@ theorem candidate_integrable_rankinTwoHeightCubeMass_of_graph
   have hinner (ts : Real × Real) :
       (∫ omega, H (ts, omega) ∂Problem520.μ) =
         harperRankinTwoHeightCubeMass y a ts.1 ts.2 (A ts.1 ∩ A ts.2) := by
-    simpa only [H, F] using
+    simpa only [H, F] using!
       integral_graphIndicator_harperRankinEulerDensity_mul_eq_twoHeightCubeMass
         A hsection ts.1 ts.2
   have hint := hH.integral_prod_left
   have hmass : Integrable (fun ts : Real × Real ↦
       harperRankinTwoHeightCubeMass y a ts.1 ts.2 (A ts.1 ∩ A ts.2))
       (nu.prod nu) := hint.congr (ae_of_all (nu.prod nu) hinner)
-  simpa only [nu] using hmass
+  simpa only [nu] using! hmass
 
 /-- The actual shifted same-graph two-height integral.  Its start and
 multiplicative constant are absolute; all Rankin dependence is the displayed
@@ -157,10 +160,10 @@ theorem candidate_exists_rankinLogBallot_twoHeight_integral_le_polynomial :
     have hsumEq : (∑ q ∈ Finset.range n, ∫ ts in harper1144OverlapShell q, f ts ∂μh) =
         (∑ q ∈ Finset.range (n - 1), ∫ ts in harper1144OverlapShell q, f ts ∂μh) +
           ∫ ts in harper1144OverlapShell (n - 1), f ts ∂μh := by
-      simpa only [show n - 1 + 1 = n by omega] using
+      simpa only [show n - 1 + 1 = n by omega] using!
         Finset.sum_range_succ (fun q => ∫ ts in harper1144OverlapShell q, f ts ∂μh) (n - 1)
     rw [hsumEq]
-    convert add_le_add hnatSum hlast using 1 <;> ring
+    convert! add_le_add hnatSum hlast using 1; ring
   let A : ℝ → Set (Problem520.HarperPrimeCube y) :=
     fun t => harperRankinLogBallotCubeEvent y start n (4 * V / Real.log y) t
   let mass : ℝ × ℝ → ℝ := fun ts =>
@@ -182,7 +185,7 @@ theorem candidate_exists_rankinLogBallot_twoHeight_integral_le_polynomial :
       field_simp [hE.ne']
   have hcover := integral_le_terminal_add_overlapShells n f hfi hf
   apply hcover.trans
-  convert add_le_add hterminal' hsum using 1 <;> dsimp only [R] <;> ring
+  convert! add_le_add hterminal' hsum using 1; dsimp only [R]; ring
 
 /-- Polynomial second moment of the literal shifted restricted ballot graph.
 No two-height probability estimate remains as a premise. -/

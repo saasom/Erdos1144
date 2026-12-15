@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperGaussianFenceTail
+module
+
+public import Erdos.Problem1144.HarperGaussianFenceTail
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal NNReal
@@ -35,7 +40,7 @@ theorem candidate_gaussianBlock_interval_probability_le
   change (Measure.pi (fun i : Fin n => gaussianReal 0 (v i))).real
     ((fun z : Fin n → ℝ => ∑ i, z i) ⁻¹' Set.Icc a (a + r)) ≤ _
   rw [← hreal]
-  simpa only [add_sub_cancel_left] using
+  simpa only [add_sub_cancel_left] using!
     Problem520.gaussianReal_real_Icc_le_inv_sqrt 0 hv
       (show a ≤ a + r by linarith)
 
@@ -67,7 +72,7 @@ theorem candidate_gaussianMiddle_interval_probability_le
     · have hfun : (fun z => F (ω, z)) =
           {z : Fin n → ℝ | ∑ i, z i ∈ Set.Icc (x - r - g ω) (x - g ω)}.indicator 1 := by
         funext z
-        simp only [F, E, Set.indicator, Set.mem_setOf_eq, hω, true_and,
+        simp only [F, E, Set.indicator, Set.mem_ofPred_eq, hω, true_and,
           Set.mem_Icc, Pi.one_apply]
         congr 1
         apply propext
@@ -75,7 +80,7 @@ theorem candidate_gaussianMiddle_interval_probability_le
       rw [hfun, integral_indicator_one (by measurability), Set.indicator_of_mem hω]
       have h := candidate_gaussianBlock_interval_probability_le n v hv
         (x - r - g ω) r hr
-      simpa only [show x - r - g ω + r = x - g ω by ring] using h
+      simpa only [show x - r - g ω + r = x - g ω by ring] using! h
     · have hfun : (fun z => F (ω, z)) = 0 := by
         funext z
         simp [F, E, hω]
@@ -148,7 +153,7 @@ theorem candidate_gaussianThreeBlock_terminal_probability_le
         candidateGaussianThreeBlockTerminalEvent m n k x r := by
     ext z
     simp only [A₁, A₃, Problem520.gaussianWalkSurvivalSet,
-      candidateGaussianThreeBlockTerminalEvent, Set.mem_setOf_eq,
+      candidateGaussianThreeBlockTerminalEvent, Set.mem_ofPred_eq,
       Set.mem_prod, Set.mem_preimage]
     tauto
   rw [hE] at hmiddle
@@ -186,13 +191,13 @@ private theorem survives_reverse_of_terminal_near {n : ℕ}
         apply Finset.eq_empty_iff_forall_notMem.mpr
         intro i hi
         have hij := Finset.mem_Iio.mp hi
-        have := Fin.lt_iff_val_lt_val.mp hij
+        have := Fin.lt_def.mp hij
         omega
-      simpa only [hempty, Finset.sum_empty] using hx
+      simpa only [hempty, Finset.sum_empty] using! hx
     · let q : Fin n := ⟨j.val - 1, by omega⟩
       have heq : Finset.Iio j = Finset.Iic q := by
         ext i
-        simp only [Finset.mem_Iio, Finset.mem_Iic, Fin.lt_iff_val_lt_val,
+        simp only [Finset.mem_Iio, Finset.mem_Iic, Fin.lt_def,
           Fin.le_iff_val_le_val, q]
         omega
       rw [heq]
@@ -221,7 +226,7 @@ private theorem measurable_threeBlockTerminalEvent (m n k : ℕ)
     unfold harperReverseNegate
     fun_prop
   unfold candidateGaussianThreeBlockTerminalEvent
-  simp only [Set.setOf_and]
+  simp only [Set.ofPred_and]
   exact ((Problem520.measurableSet_gaussianWalkSurvivalSet m hx).preimage
     (by fun_prop)).inter
       (((Problem520.measurableSet_gaussianWalkSurvivalSet k hr).preimage
@@ -312,44 +317,6 @@ theorem candidate_gaussianWalkTerminalNear_probability_le_three_blocks
     _ ≤ _ := candidate_gaussianThreeBlock_terminal_probability_le m n k hm hk
       v₁ v₂ v₃ hv x r hx hr (fun i => hlo _) (fun i => hhi _)
         (fun i => hlo _) (fun i => hhi _)
-
-/-- Equal-length thirds expose the sharp inverse-three-halves decay with
-the explicit constant inherited from the two ballot and one density bounds. -/
-theorem candidate_gaussianWalkTerminalNear_probability_le_three_halves
-    (m : ℕ) (hm : 0 < m) (v : Fin (m + (m + m)) → ℝ≥0)
-    (x r : ℝ) (hx : 0 ≤ x) (hr : 0 ≤ r)
-    (hlo : ∀ i, (1 / 4 : ℝ≥0) ≤ v i) (hhi : ∀ i, v i ≤ (1 / 2 : ℝ≥0)) :
-    (Measure.pi (fun i : Fin (m + (m + m)) => gaussianReal 0 (v i))).real
-      (gaussianWalkTerminalNearSet (m + (m + m)) x r) ≤
-        8192 * (x + 2) * (r + 2) * r / (Real.sqrt (m : ℝ)) ^ 3 := by
-  let V : ℝ≥0 := ∑ i : Fin m, v (Fin.natAdd m (Fin.castAdd m i))
-  have hVnn : (m : ℝ≥0) * (1 / 4) ≤ V := by
-    calc
-      _ = ∑ _i : Fin m, (1 / 4 : ℝ≥0) := by simp
-      _ ≤ _ := Finset.sum_le_sum fun i _ => hlo _
-  have hVR : (m : ℝ) * (1 / 4) ≤ (V : ℝ) := by exact_mod_cast hVnn
-  have hmR : (0 : ℝ) < m := by exact_mod_cast hm
-  have hVpos : (0 : ℝ) < V := by linarith
-  have hv : V ≠ 0 := by exact_mod_cast hVpos.ne'
-  have hsM : 0 < Real.sqrt (m : ℝ) := Real.sqrt_pos.2 hmR
-  have hsV : 0 < Real.sqrt (V : ℝ) := Real.sqrt_pos.2 hVpos
-  have hsqrt : Real.sqrt (m : ℝ) / 2 ≤ Real.sqrt (V : ℝ) := by
-    apply Real.le_sqrt_of_sq_le
-    rw [div_pow, Real.sq_sqrt hmR.le]
-    norm_num
-    linarith
-  have hquot : r / Real.sqrt (V : ℝ) ≤ 2 * r / Real.sqrt (m : ℝ) := by
-    apply (div_le_div_iff₀ hsV hsM).2
-    nlinarith [mul_le_mul_of_nonneg_left hsqrt hr]
-  have h := candidate_gaussianWalkTerminalNear_probability_le_three_blocks
-    m m m hm hm v hv x r hx hr hlo hhi
-  calc
-    _ ≤ (64 * (x + 2) / Real.sqrt (m : ℝ)) *
-        (64 * (r + 2) / Real.sqrt (m : ℝ)) * (r / Real.sqrt (V : ℝ)) := h
-    _ ≤ (64 * (x + 2) / Real.sqrt (m : ℝ)) *
-        (64 * (r + 2) / Real.sqrt (m : ℝ)) * (2 * r / Real.sqrt (m : ℝ)) := by
-      exact mul_le_mul_of_nonneg_left hquot (by positivity)
-    _ = _ := by ring
 
 end
 

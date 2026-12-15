@@ -1,5 +1,9 @@
-import Erdos.Problem520.HarperCentralEconomicalAssembly
-import Erdos.Problem520.HarperUnconditionalFinalAssembly
+module
+
+public import Erdos.Problem520.HarperCentralEconomicalAssembly
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 namespace Erdos
 namespace Problem520
@@ -30,5 +34,3 @@ theorem harperRademacherInitialMomentStatement_unconditional :
 
 end Problem520
 end Erdos
-
-#print axioms Erdos.Problem520.harperRademacherInitialMomentStatement_unconditional

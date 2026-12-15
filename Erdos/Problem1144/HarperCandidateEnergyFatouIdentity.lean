@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateEulerLimit
-import Erdos.Problem1144.HarperCandidateFiniteSpectralEnergy
-import Erdos.Problem1144.HarperCandidateDampedCompleteEnergy
+module
+
+public import Erdos.Problem1144.HarperCandidateEulerLimit
+public import Erdos.Problem1144.HarperCandidateFiniteSpectralEnergy
+public import Erdos.Problem1144.HarperCandidateDampedCompleteEnergy
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set Filter FourierTransform
 open scoped BigOperators Topology
@@ -54,10 +59,10 @@ theorem candidate_ae_dampedEnergy_fourier_identity {σ : ℝ} (hσ : 0 < σ) :
   have hf₁ : Integrable f := h₁.ofReal
   have hf₂ : MemLp f 2 := h₂.ofReal
   have hH : Integrable (fun ξ => ‖H ξ‖ ^ 2) := by
-    simpa only [H, Real.fourier_real_eq, Fourier.fourierIntegral_def] using
+    simpa only [H, Real.fourier_real_eq, Fourier.fourierIntegral_def] using!
       (candidate_literal_fourier_memLp_two hf₁ hf₂).integrable_norm_pow (by decide : 2 ≠ 0)
   have hParseval : (∫ ξ, ‖H ξ‖ ^ 2) = ∫ t, ‖f t‖ ^ 2 := by
-    simpa only [H, Real.fourier_real_eq, Fourier.fourierIntegral_def] using
+    simpa only [H, Real.fourier_real_eq, Fourier.fourierIntegral_def] using!
       candidate_literal_fourier_norm_sq_integral_eq hf₁ hf₂
   have hfull (τ : ℝ) : H (τ / (2 * Real.pi)) =
       riemannZeta ((1 + 2 * σ : ℝ) + (2 * τ : ℝ) * Complex.I) *
@@ -78,10 +83,9 @@ theorem candidate_ae_dampedEnergy_fourier_identity {σ : ℝ} (hσ : 0 < σ) :
     rw [integral_indicator measurableSet_Ici, integral_Ici_eq_integral_Ioi]
   constructor
   · have h := hH.comp_div (by positivity : 2 * Real.pi ≠ 0)
-    simpa only [hfull] using h
+    simpa only [hfull] using! h
   · simp_rw [← hfull]
-    change 2 * Real.pi * candidateDampedCompleteEnergy σ ω =
-      σ * ∫ τ, ‖H (τ / (2 * Real.pi))‖ ^ 2
+
     rw [Measure.integral_comp_div (g := fun ξ => ‖H ξ‖ ^ 2), abs_of_pos (by positivity : 0 < 2 * Real.pi),
       smul_eq_mul, hParseval, htime, candidateDampedCompleteEnergy]
     ring

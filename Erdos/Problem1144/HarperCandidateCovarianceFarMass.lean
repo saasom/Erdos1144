@@ -1,6 +1,12 @@
-import Erdos.Problem1144.HarperCandidateCovarianceRowPairing
-import Erdos.Problem1144.HarperCandidateCovarianceHalfDensityMoments
-import Erdos.Problem1144.HarperCandidateSpectralTail
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateCovarianceRowPairing
+public import Erdos.Problem1144.HarperCandidateCovarianceHalfDensityMoments
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 
@@ -77,7 +83,7 @@ private theorem rowWeight_uniform (Y : ℕ) {T B : ℝ} (hT : 0 < T) (hTB : T �
       (Real.sqrt_le_sqrt (Problem520.harperEulerDensity_le_uniformBound Y ω z.1))
       (Real.sqrt_le_sqrt (Problem520.harperEulerDensity_le_uniformBound Y ω z.2))
       (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
-    simpa only [← pow_two, Real.sq_sqrt (Problem520.harperEulerDensityUniformBound_nonneg Y)] using hh
+    simpa only [← pow_two, Real.sq_sqrt (Problem520.harperEulerDensityUniformBound_nonneg Y)] using! hh
   exact (candidate_eulerBandRowWeight_le_halfDensityPair Y ω T B z).trans
     (mul_le_mul (mul_le_mul_of_nonneg_left hpair (by norm_num))
       (candidate_whiteKernel_norm_le_log hT hTB _) (norm_nonneg _)
@@ -98,7 +104,7 @@ theorem candidate_integrable_farRowWeight_joint (Y : ℕ) {T B : ℝ}
     (hT : 0 < T) (hTB : T ≤ B) (h M d : ℝ) :
     Integrable (fun z : (ℝ × ℝ) × Omega => candidateEulerBandRowWeight Y z.2 T B z.1)
       (((volume.prod volume).restrict (candidateCovarianceFarAnnulus h M d)).prod mu) := by
-  letI := finite_far_measure h M d
+  let := finite_far_measure h M d
   apply (integrable_const (4 * Problem520.harperEulerDensityUniformBound Y * Real.log (B / T))).mono'
     (candidate_measurable_eulerBandRowWeight_joint Y T B).aestronglyMeasurable
   exact ae_of_all _ fun z => by
@@ -109,7 +115,7 @@ private theorem rowWeight_integrable_fixed (Y : ℕ) (ω : Omega) {T B : ℝ}
     (hT : 0 < T) (hTB : T ≤ B) (h M d : ℝ) :
     IntegrableOn (candidateEulerBandRowWeight Y ω T B) (candidateCovarianceFarAnnulus h M d)
       (volume.prod volume) := by
-  letI := finite_far_measure h M d
+  let := finite_far_measure h M d
   apply (integrable_const (4 * Problem520.harperEulerDensityUniformBound Y * Real.log (B / T))).mono'
     (((candidate_measurable_eulerBandRowWeight_joint Y T B).comp
       (measurable_id.prodMk measurable_const)).aestronglyMeasurable)
@@ -125,7 +131,7 @@ theorem candidate_measurable_farMass (Y : ℕ) (T B h M d : ℝ) :
     measurable_snd.prodMk measurable_fst
   have hm0 := (candidate_measurable_eulerBandRowWeight_joint Y T B).comp hs
   have hm : Measurable (fun z : Omega × (ℝ × ℝ) => candidateEulerBandRowWeight Y z.1 T B z.2) := by
-    simpa only [Function.comp_apply] using hm0
+    simpa only [Function.comp_apply] using! hm0
   exact (StronglyMeasurable.integral_prod_right (f := fun ω z => candidateEulerBandRowWeight Y ω T B z)
     (ν := (volume.prod volume).restrict (candidateCovarianceFarAnnulus h M d))
     hm.stronglyMeasurable).measurable
@@ -153,7 +159,7 @@ far mass. Its two time endpoints and the possibly random screen disappear
 from the upper bound, so they require no union over entries. -/
 theorem candidate_restricted_far_covariance_norm_le (Y : ℕ) (ω : Omega)
     {T B : ℝ} (hT : 0 < T) (hTB : T ≤ B) (h M d u v : ℝ)
-    (S : Set (ℝ × ℝ)) (hS : MeasurableSet S) (hsub : S ⊆ candidateCovarianceFarAnnulus h M d) :
+    (S : Set (ℝ × ℝ)) (_hS : MeasurableSet S) (hsub : S ⊆ candidateCovarianceFarAnnulus h M d) :
     ‖∫ z in S, candidateEulerAngularApprox Y 0 ω z.1 *
       starRingEnd ℂ (candidateEulerAngularApprox Y 0 ω z.2) *
       candidateCovariancePhase (u * z.1 - v * z.2) *

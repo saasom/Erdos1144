@@ -1,7 +1,11 @@
-import Erdos.Problem1144.HarperRankinVarianceWindow
-import Erdos.Problem520.HarperFejerInversion
-import Erdos.Problem520.HarperQuarticBudget
-import Mathlib.Probability.Distributions.Gaussian.Fernique
+module
+
+public import Mathlib.Probability.Distributions.Gaussian.Fernique
+
+public import Erdos.Problem1144.HarperRankinVarianceWindow
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory
 open scoped BigOperators
@@ -32,8 +36,7 @@ instance harperRankinCenteredLinearBlockLaw_isProbabilityMeasure
     (a t u : ℝ) :
     IsProbabilityMeasure (harperRankinCenteredLinearBlockLaw y S a t u) := by
   unfold harperRankinCenteredLinearBlockLaw
-  exact Measure.isProbabilityMeasure_map
-    (measurable_of_finite _).aemeasurable
+  infer_instance
 
 /-- Nonnegative-real wrapper for the exact shifted variance. -/
 noncomputable def harperRankinLinearBlockVarianceNNReal
@@ -93,25 +96,6 @@ theorem charFun_harperRankinGaussianBlockLaw
   push_cast
   ring_nf
 
-/-- Law-level shifted characteristic comparison on an arbitrary block. -/
-theorem norm_charFun_harperRankinCenteredLinearBlockLaw_sub_gaussian_le
-    (y : ℕ) (S : Finset (Problem520.HarperPrimeIndex y))
-    (hprime : ∀ p ∈ S, 1 ≤ p.1) {a : ℝ} (ha : 0 ≤ a)
-    (t u v : ℝ)
-    (hsmall : ∀ p ∈ S,
-      |v| * (2 * (Real.sqrt (p.1 : ℝ))⁻¹) ≤ 1)
-    (hquad : ∀ p ∈ S,
-      harperRankinPrimeGaussianQuadratic p.1 a t u v ≤ 1 / 2) :
-    ‖charFun (harperRankinCenteredLinearBlockLaw y S a t u) v -
-        charFun (harperRankinGaussianBlockLaw y S a t u) v‖ ≤
-      (∑ p ∈ S, 8 * |v| ^ 3 *
-        (Real.sqrt (p.1 : ℝ))⁻¹ ^ 3) +
-        ∑ p ∈ S, harperRankinPrimeGaussianQuadratic p.1 a t u v ^ 2 := by
-  rw [charFun_harperRankinCenteredLinearBlockLaw,
-    charFun_harperRankinGaussianBlockLaw]
-  exact norm_harperRankinTiltedLinearPrimeBlockCharacteristic_sub_gaussian_le
-    y S hprime ha t u v hsmall hquad
-
 /-! ## First moments and exact Fejér inversion -/
 
 theorem integrable_id_harperRankinCenteredLinearBlockLaw
@@ -151,13 +135,6 @@ noncomputable def harperRankinBlockGaussianQuarticBudget
     (y : ℕ) (S : Finset (Problem520.HarperPrimeIndex y))
     (a t u : ℝ) : ℝ :=
   ∑ p ∈ S, (harperRankinCenteredLinearPrimeVariance p.1 a t u / 2) ^ 2
-
-theorem harperRankinBlockGaussianQuarticBudget_nonneg
-    (y : ℕ) (S : Finset (Problem520.HarperPrimeIndex y))
-    (a t u : ℝ) :
-    0 ≤ harperRankinBlockGaussianQuarticBudget y S a t u := by
-  unfold harperRankinBlockGaussianQuarticBudget
-  exact Finset.sum_nonneg fun p hp ↦ sq_nonneg _
 
 theorem sum_harperRankinPrimeGaussianQuadratic_sq_eq_quartic
     (y : ℕ) (S : Finset (Problem520.HarperPrimeIndex y))
@@ -244,8 +221,3 @@ end
 
 end Problem1144
 end Erdos
-
-#print axioms Erdos.Problem1144.charFun_harperRankinCenteredLinearBlockLaw
-#print axioms Erdos.Problem1144.charFun_harperRankinGaussianBlockLaw
-#print axioms Erdos.Problem1144.harperRankinCenteredLinearBlock_fejerSmoothedCDFIdentity
-#print axioms Erdos.Problem1144.harperRankinBlockGaussianQuarticBudget_scheduled_le

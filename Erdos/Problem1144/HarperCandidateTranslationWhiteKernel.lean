@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateTranslationBinPartition
-import Erdos.Problem1144.HarperCandidateTranslationSquarefreeBins
+module
+
+public import Erdos.Problem1144.HarperCandidateTranslationBinPartition
+public import Erdos.Problem1144.HarperCandidateTranslationSquarefreeBins
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped BigOperators
@@ -45,7 +50,7 @@ private theorem whiteKernel_memLp_two_of_bound (b : ℝ → ℝ) (hb : Measurabl
     · rw [Set.indicator_of_notMem (show x ∉ Ioi T from hx),
         Set.indicator_of_notMem (by simp only [mem_Ioc]; tauto)]
   rw [heq]
-  apply (memLp_indicator_iff_restrict measurableSet_Ioc).mpr
+  apply (memLp_indicator_iff_restrict measurableSet_Ioc.nullMeasurableSet).mpr
   apply (memLp_two_iff_integrable_sq hF.aestronglyMeasurable).mpr
   refine (integrable_const (μ := volume.restrict (Ioc T R))
     ((Real.exp ((t - T) / 2) / Real.sqrt T) ^ 2)).mono' (hF.pow_const 2).aestronglyMeasurable ?_
@@ -57,7 +62,7 @@ private theorem whiteKernel_memLp_two_of_bound (b : ℝ → ℝ) (hb : Measurabl
       ((hbound (t - x)).trans (Real.exp_le_exp.mpr (by linarith [hx.1])))
       (Real.sqrt_pos.mpr hT) (Real.sqrt_le_sqrt hx.1.le)
   rw [Real.norm_eq_abs, abs_pow, sq_abs]
-  simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg (F x)) hbnd 2
+  simpa only [sq_abs] using! pow_le_pow_left₀ (abs_nonneg (F x)) hbnd 2
 
 noncomputable def candidateCompleteWhiteKernel (ω : Omega) (t T x : ℝ) : ℝ :=
   (Ioi T).indicator (fun x ↦ harperCandidateLogProcess ω (t - x) / Real.sqrt x) x
@@ -138,29 +143,6 @@ theorem candidate_completeWhiteKernel_step_error_eq (ω : Omega)
   rw [candidateCompleteWhiteKernel_eq_of_mem_bin ω t hh
     (show x ∈ candidateWholeLogBin T h j by rwa [candidateWholeLogBin_eq])]
 
-/-- Exact covariance of the literal complete white step kernel. -/
-theorem candidate_completeWhiteStepKernel_gram_eq {ι : Type*} (ω : Omega)
-    (t : ι → ℝ) (T : ℝ) {h : ℝ} (hh : 0 ≤ h) (n : ℕ) :
-    candidateWeightedGram volume (fun i ↦ candidateCompleteWhiteStepKernel ω (t i) T h n)
-      (fun _ ↦ 1) = fun i k ↦ ∑ j ∈ Finset.range n,
-        h * (harperCandidateLogProcess ω (t i - (T + (j : ℝ) * h + h)) /
-          Real.sqrt (T + (j : ℝ) * h + h)) *
-            (harperCandidateLogProcess ω (t k - (T + (j : ℝ) * h + h)) /
-              Real.sqrt (T + (j : ℝ) * h + h)) :=
-  candidate_wholeBinStep_gram_eq hh n _
-
-/-- Expected global complete white/step Hilbert distance, with the actual
-finite-bin analytic bound and no pathwise integrability hypothesis. -/
-theorem candidate_integral_completeWhiteKernel_step_error_le
-    {t T h L : ℝ} {n : ℕ} (hT : 0 < T) (hh : 0 ≤ h)
-    (htL : t - T + h ≤ L) (hL : 0 ≤ L) (hcover : t ≤ T + (n : ℝ) * h) :
-    (∫ ω, (∫ x, (candidateCompleteWhiteKernel ω t T x -
-      candidateCompleteWhiteStepKernel ω t T h n x) ^ 2) ∂mu) ≤
-      (4 / T) * h * (1 + (n : ℝ) * h * Real.exp h) * (1 + L) +
-        (h ^ 2 / T + 2 * h ^ 2 / T ^ 3) * ((n : ℝ) * h) * (1 + L) := by
-  simp_rw [candidate_completeWhiteKernel_step_error_eq _ hT hh hcover]
-  exact candidate_integral_sum_whiteStepSquare_le hT hh htL hL
-
 theorem candidateSquarefreeWhiteKernel_support (ω : Omega) {t T h : ℝ} {n : ℕ}
     (hcover : t ≤ T + (n : ℝ) * h) (x : ℝ) (hx : x ∉ Ioc T (T + (n : ℝ) * h)) :
     candidateSquarefreeWhiteKernel ω t T x = 0 := by
@@ -203,29 +185,6 @@ theorem candidate_squarefreeWhiteKernel_step_error_eq (ω : Omega)
   rw [candidateSquarefreeWhiteKernel_eq_of_mem_bin ω t hh
     (show x ∈ candidateWholeLogBin T h j by rwa [candidateWholeLogBin_eq])]
 
-/-- Exact covariance of the literal squarefree white step kernel. -/
-theorem candidate_squarefreeWhiteStepKernel_gram_eq {ι : Type*} (ω : Omega)
-    (t : ι → ℝ) (T : ℝ) {h : ℝ} (hh : 0 ≤ h) (n : ℕ) :
-    candidateWeightedGram volume (fun i ↦ candidateSquarefreeWhiteStepKernel ω (t i) T h n)
-      (fun _ ↦ 1) = fun i k ↦ ∑ j ∈ Finset.range n,
-        h * (harperCandidateSquarefreeLogProcess ω (t i - (T + (j : ℝ) * h + h)) /
-          Real.sqrt (T + (j : ℝ) * h + h)) *
-            (harperCandidateSquarefreeLogProcess ω (t k - (T + (j : ℝ) * h + h)) /
-              Real.sqrt (T + (j : ℝ) * h + h)) :=
-  candidate_wholeBinStep_gram_eq hh n _
-
-/-- Expected global squarefree white/step Hilbert distance, with the actual
-finite-bin analytic bound and no pathwise integrability hypothesis. -/
-theorem candidate_integral_squarefreeWhiteKernel_step_error_le
-    {t T h L : ℝ} {n : ℕ} (hT : 0 < T) (hh : 0 ≤ h)
-    (htL : t - T + h ≤ L) (hL : 0 ≤ L) (hcover : t ≤ T + (n : ℝ) * h) :
-    (∫ ω, (∫ x, (candidateSquarefreeWhiteKernel ω t T x -
-      candidateSquarefreeWhiteStepKernel ω t T h n x) ^ 2) ∂mu) ≤
-      (4 / T) * h * (1 + (n : ℝ) * h * Real.exp h) * (1 + L) +
-        (h ^ 2 / T + 2 * h ^ 2 / T ^ 3) * ((n : ℝ) * h) * (1 + L) := by
-  simp_rw [candidate_squarefreeWhiteKernel_step_error_eq _ hT hh hcover]
-  exact candidate_integral_sum_squarefreeWhiteStepSquare_le hT hh htL hL
-
 theorem measurable_candidateCompleteWhiteKernel (t T : ℝ) :
     Measurable (fun z : Omega × ℝ ↦ candidateCompleteWhiteKernel z.1 t T z.2) := by
   have hF : Measurable (fun z : Omega × ℝ ↦
@@ -253,7 +212,7 @@ theorem candidate_integrable_completeWhiteKernel_step_error
     Integrable (fun ω ↦ ∫ x, (candidateCompleteWhiteKernel ω t T x -
       candidateCompleteWhiteStepKernel ω t T h n x) ^ 2) mu := by
   simp_rw [candidate_completeWhiteKernel_step_error_eq _ hT hh hcover]
-  apply integrable_finset_sum
+  apply integrable_finsetSum
   intro j _
   have hj : 0 ≤ (j : ℝ) * h := mul_nonneg (Nat.cast_nonneg j) hh
   exact (candidate_integrable_whiteStepSquare_product (L := max (t - T) 0)
@@ -287,7 +246,7 @@ theorem candidate_integrable_squarefreeWhiteKernel_step_error
     Integrable (fun ω ↦ ∫ x, (candidateSquarefreeWhiteKernel ω t T x -
       candidateSquarefreeWhiteStepKernel ω t T h n x) ^ 2) mu := by
   simp_rw [candidate_squarefreeWhiteKernel_step_error_eq _ hT hh hcover]
-  apply integrable_finset_sum
+  apply integrable_finsetSum
   intro j _
   have hj : 0 ≤ (j : ℝ) * h := mul_nonneg (Nat.cast_nonneg j) hh
   exact (candidate_integrable_squarefreeWhiteStepSquare_product (L := max (t - T) 0)

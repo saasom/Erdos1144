@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateSpectralRegionMoments
+module
+
+public import Erdos.Problem1144.HarperCandidateSpectralRegionMoments
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped BigOperators
@@ -26,7 +31,7 @@ theorem candidateSpectralDyadicRadius_antitone : Antitone candidateSpectralDyadi
 
 theorem candidateSpectralDyadicRadius_le (j : ℕ) :
     candidateSpectralDyadicRadius j ≤ 1 / 8 := by
-  simpa [candidateSpectralDyadicRadius] using
+  simpa [candidateSpectralDyadicRadius] using!
     candidateSpectralDyadicRadius_antitone (Nat.zero_le j)
 
 theorem candidate_exists_spectral_dyadic_radius {σ : ℝ}
@@ -48,7 +53,7 @@ theorem candidate_summable_spectral_dyadic_radius :
   have h : Summable fun j : ℕ => ((1 / 2 : ℝ) ^ (1 / 16 : ℝ)) ^ j :=
     summable_geometric_of_lt_one (by positivity)
       (Real.rpow_lt_one (by norm_num) (by norm_num) (by norm_num))
-  convert h.mul_left ((1 / 8 : ℝ) ^ (1 / 16 : ℝ)) using 1
+  convert! h.mul_left ((1 / 8 : ℝ) ^ (1 / 16 : ℝ)) using 1
   ext j
   rw [candidateSpectralDyadicRadius,
     Real.mul_rpow (by norm_num) (pow_nonneg (by norm_num) _),
@@ -76,7 +81,7 @@ private theorem integral_cover_le {f : ℝ → ℝ} (hi : Integrable f)
     linarith
 
 private theorem integral_symmetric_split {f : ℝ → ℝ} (hi : Integrable f)
-    (hf : ∀ t, 0 ≤ f t) {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) :
+    (hf : ∀ t, 0 ≤ f t) {a b : ℝ} (_ha : 0 ≤ a) (_hab : a ≤ b) :
     (∫ t in Icc (-b) b, f t) ≤
       (∫ t in Icc (-a) a, f t) +
         ((∫ t in Icc a b, f t) + ∫ t in Icc (-b) (-a), f t) := by
@@ -136,7 +141,7 @@ theorem candidate_finiteSpectralEnergy_le_dyadic_cover (y n : ℕ) {σ : ℝ}
   rw [setIntegral_univ] at hh
   have h := mul_le_mul_of_nonneg_left (hh.trans (add_le_add le_rfl (hd n))) hσ.1.le
   simpa only [candidateFiniteSpectralEnergy, candidateFiniteSpectralRegionEnergy,
-    mul_add, Finset.mul_sum, f, add_assoc] using h
+    mul_add, Finset.mul_sum, f, add_assoc] using! h
 
 end
 end Erdos.Problem1144

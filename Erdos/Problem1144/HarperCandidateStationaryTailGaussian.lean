@@ -1,5 +1,12 @@
-import Erdos.Problem1144.HarperCandidateStationaryTailVariance
-import Erdos.Problem1144.HarperCandidateSchedule
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateStationaryTailVariance
+public import Erdos.Problem1144.HarperCandidateSchedule
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators NNReal Topology
@@ -34,13 +41,13 @@ theorem candidate_gaussian_maximum_on_event_le
   have hF : MeasurableSet F := by
     apply (hE.preimage measurable_fst).inter
     change MeasurableSet {z | ∃ i, r ≤ |X i z|}
-    simp only [setOf_exists]
+    simp only [ofPred_exists]
     exact MeasurableSet.iUnion fun i => measurableSet_le measurable_const (hXm i).abs
   have hi : Integrable (F.indicator (fun _ => (1 : ℝ))) (Q.prod P) :=
     (integrable_const _).indicator hF
   have hfiber (ω : Ω) : (∫ ξ, F.indicator (fun _ => (1 : ℝ)) (ω, ξ) ∂P) =
       P.real {ξ | (ω, ξ) ∈ F} := by
-    simpa [indicator] using integral_indicator_const (μ := P) (1 : ℝ)
+    simpa [indicator] using! integral_indicator_const (μ := P) (1 : ℝ)
       (hF.preimage (measurable_const.prodMk measurable_id))
   have hpoint : ∀ᵐ ω ∂Q,
       (∫ ξ, F.indicator (fun _ => (1 : ℝ)) (ω, ξ) ∂P) ≤ (A + V ω) / v + b := by
@@ -52,7 +59,8 @@ theorem candidate_gaussian_maximum_on_event_le
         simp [F, hωE]
       rw [hf]
       by_cases hs : A + V ω ≤ v
-      · exact (candidate_gaussian_maximum_tail_le (hX ω)
+      · exact (candidate_gaussian_maximum_tail_le (X := fun i ξ => X i (ω, ξ))
+          (σ := σ ω) (P := P) (fun i => ⟨((hXm i).comp (measurable_const.prodMk measurable_id)).aemeasurable, hX ω i⟩)
           (fun i => show σ ω i ≤ v from (hω hωE i).trans hs) hr.le).trans
             (le_add_of_nonneg_left (div_nonneg (add_nonneg hA (hV ω)) hv.le))
       · exact (measureReal_le_one (μ := P)).trans
@@ -65,7 +73,7 @@ theorem candidate_gaussian_maximum_on_event_le
   have hprob : (Q.prod P).real F = ∫ ω, ∫ ξ,
       F.indicator (fun _ => (1 : ℝ)) (ω, ξ) ∂P ∂Q := by
     rw [← integral_prod _ hi]
-    simpa using (integral_indicator_const (μ := Q.prod P) (1 : ℝ) hF).symm
+    simpa using! (integral_indicator_const (μ := Q.prod P) (1 : ℝ) hF).symm
   rw [← hprob] at hint
   simp only [Pi.add_apply] at hint
   have hAi : Integrable (fun ω => A + V ω) Q := (integrable_const A).add hVi
@@ -85,49 +93,8 @@ theorem candidate_gaussian_maximum_on_event_le
     show 2 * Real.log (2 * Fintype.card ι) =
       Real.log (2 * Fintype.card ι) + Real.log (2 * Fintype.card ι) by ring,
     Real.exp_add, Real.exp_log (by positivity)] at hint
-  convert hint using 1
+  convert! hint using 1
   rw [hvval]
   field_simp
-
-/-- Equation (24) gives a quantitative Gaussian maximum bound on any fixed
-weighted-bound event under any fixed cylinder. -/
-theorem candidate_stationary_gaussian_maximum_on_weighted_event_le
-    {Ξ ι : Type*} [MeasurableSpace Ξ] [Fintype ι] [Nonempty ι]
-    {P : Measure Ξ} [IsProbabilityMeasure P]
-    (s : Finset ℕ) (η : s → Bool) {E : Set Omega} (hE : MeasurableSet E)
-    {X : ι → Omega × Ξ → ℝ} {σ : Omega → ι → ℝ≥0}
-    {c T W K r : ℝ} (hc : 0 ≤ c) (hT : 1 ≤ T) (hj : 1 ≤ Real.log T)
-    (hW : 1 ≤ W) (hK : 0 ≤ K) (hr : 0 < r)
-    (hR : ∀ᵐ ω ∂candidateCylinderLaw s η, ω ∈ E → CandidateWeightedLogBound ω K)
-    (hXm : ∀ i, Measurable (X i))
-    (hX : ∀ ω i, P.map (fun ξ => X i (ω, ξ)) = gaussianReal 0 (σ ω i))
-    (hσ : ∀ᵐ ω ∂candidateCylinderLaw s η, ∀ i,
-      (σ ω i : ℝ) ≤ candidateCompleteStationaryTailVariance ω c T W) :
-    ((candidateCylinderLaw s η).prod P).real {z | z.1 ∈ E ∧ ∃ i, r ≤ |X i z|} ≤
-      4 * Real.log (2 * Fintype.card ι) *
-        (2 * K ^ 2 * candidateStationaryTailConstant c * Real.log T ^ 2 *
-          Real.exp (-2 * c * W) / W +
-          Real.exp (-2 * c * W) / (W * mu.real (candidateCylinder s η))) / r ^ 2 +
-        1 / (2 * Fintype.card ι) := by
-  have hTpos : 0 < T := by linarith
-  have hWpos : 0 < W := by linarith
-  have he := candidateCylinderLaw_integral_stationarySquareErrorVariance_le s η c hTpos hWpos
-  have h := candidate_gaussian_maximum_on_event_le hE hXm hX
-    (A := 2 * K ^ 2 * candidateStationaryTailConstant c * Real.log T ^ 2 *
-      Real.exp (-2 * c * W) / W)
-    (V := fun ω => candidateStationarySquareErrorVariance ω c T W)
-    (by unfold candidateStationaryTailConstant; positivity)
-    (fun ω => candidateStationarySquareErrorVariance_nonneg ω c W hTpos.le) he.1
-    (by filter_upwards [hR, hσ,
-          candidateCylinderLaw_ae_stationaryTailVariance_le_of_weighted_bound
-            s η hc hT hj hW hK] with ω hωR hωσ hωtail
-        intro hωE i
-        exact (hωσ i).trans (hωtail (hωR hωE))) hr
-  apply h.trans
-  have hl : 0 ≤ Real.log (2 * Fintype.card ι) := Real.log_nonneg (by
-    have hn : 0 < Fintype.card ι := Fintype.card_pos
-    exact_mod_cast (by omega : 1 ≤ 2 * Fintype.card ι))
-  gcongr
-  exact he.2
 
 end Erdos.Problem1144

@@ -1,4 +1,9 @@
-import Mathlib
+module
+
+public import Mathlib
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset Set
 
@@ -58,11 +63,6 @@ theorem sub_harperRoundDown_lt {spacing : ℝ}
     t - harperRoundDown spacing t < spacing := by
   exact Int.sub_floor_div_mul_lt t hspacing
 
-theorem harperVerticalMeshPoint_le {δ : ℝ} (hδ : 0 < δ)
-    (j : ℕ) (t : ℝ) :
-    harperVerticalMeshPoint δ j t ≤ t := by
-  exact harperRoundDown_le (harperVerticalMeshSpacing_pos hδ j) t
-
 theorem sub_harperVerticalMeshPoint_nonneg {δ : ℝ} (hδ : 0 < δ)
     (j : ℕ) (t : ℝ) :
     0 ≤ t - harperVerticalMeshPoint δ j t := by
@@ -112,15 +112,6 @@ theorem harperVerticalMeshPoint_nested {δ : ℝ} (hδ : 0 < δ)
   apply harperRoundDown_natMul
   · exact ne_of_gt (harperVerticalMeshSpacing_pos hδ j)
   · positivity
-
-/-- Equality at a fine checkpoint determines equality at every coarser one. -/
-theorem harperVerticalMeshPoint_eq_of_point_eq {δ : ℝ} (hδ : 0 < δ)
-    {j k : ℕ} (hjk : j ≤ k) {t u : ℝ}
-    (h : harperVerticalMeshPoint δ j t =
-      harperVerticalMeshPoint δ j u) :
-    harperVerticalMeshPoint δ k t = harperVerticalMeshPoint δ k u := by
-  rw [← harperVerticalMeshPoint_nested hδ hjk t,
-    ← harperVerticalMeshPoint_nested hδ hjk u, h]
 
 /-! ## Finite grids on bounded intervals -/
 
@@ -172,7 +163,7 @@ theorem harperVerticalMeshPoint_mem_grid_of_abs_le {δ : ℝ} (hδ : 0 < δ)
     rw [Int.le_floor]
     have hdiv : -(N : ℝ) ≤ t / s := by
       rw [le_div_iff₀ hs]
-      simpa only [neg_mul] using htLower
+      simpa only [neg_mul] using! htLower
     exact_mod_cast hdiv
   have hindexUpper : ⌊t / s⌋ ≤ (N : ℤ) := by
     have hdiv : t / s ≤ (N : ℝ) := by

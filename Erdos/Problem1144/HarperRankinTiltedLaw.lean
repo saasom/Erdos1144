@@ -1,4 +1,11 @@
-import Erdos.Problem520.HarperTiltedLaw
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem520.HarperTiltedLaw
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory
 open scoped BigOperators ENNReal NNReal
@@ -160,7 +167,7 @@ theorem abs_harperRankinTiltBias_le_two_mul_inv_sqrt
       apply (div_le_iff₀ hNpos).2
       have hnum :
           2 * r * |Real.cos (t * Real.log (p : ℝ))| ≤ 2 * r := by
-        simpa [mul_assoc] using
+        simpa [mul_assoc] using!
           (mul_le_mul_of_nonneg_left hcos
             (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) hr))
       nlinarith
@@ -266,11 +273,6 @@ noncomputable def harperRankinTiltedCoinWeightNNReal
   ⟨harperRankinTiltedCoinWeight p a t b,
     harperRankinTiltedCoinWeight_nonneg p a t b⟩
 
-@[simp] theorem coe_harperRankinTiltedCoinWeightNNReal
-    (p : ℕ) (a t : ℝ) (b : Bool) :
-    (harperRankinTiltedCoinWeightNNReal p a t b : ℝ) =
-      harperRankinTiltedCoinWeight p a t b := rfl
-
 theorem harperRankinTiltedCoinWeightNNReal_false_add_true
     (p : ℕ) (a t : ℝ) :
     harperRankinTiltedCoinWeightNNReal p a t false +
@@ -291,8 +293,8 @@ instance harperRankinTiltedCoin_isProbabilityMeasure
     IsProbabilityMeasure (harperRankinTiltedCoin p a t) where
   measure_univ := by
     simp [harperRankinTiltedCoin]
-    rw [ENNReal.smul_def, ENNReal.smul_def, smul_eq_mul, smul_eq_mul,
-      mul_one, mul_one]
+
+
     rw [← ENNReal.coe_add,
       harperRankinTiltedCoinWeightNNReal_false_add_true]
     simp
@@ -301,15 +303,8 @@ instance harperRankinTiltedCoin_isProbabilityMeasure
     (p : ℕ) (a t : ℝ) (b : Bool) :
     harperRankinTiltedCoin p a t {b} =
       (harperRankinTiltedCoinWeightNNReal p a t b : ℝ≥0∞) := by
-  cases b <;> simp [harperRankinTiltedCoin] <;>
-    rw [ENNReal.smul_def, smul_eq_mul, mul_one]
+  cases b <;> simp [harperRankinTiltedCoin]
 
-@[simp] theorem harperRankinTiltedCoin_real_singleton
-    (p : ℕ) (a t : ℝ) (b : Bool) :
-    (harperRankinTiltedCoin p a t).real {b} =
-      harperRankinTiltedCoinWeight p a t b := by
-  rw [Measure.real, harperRankinTiltedCoin_apply_singleton]
-  simp
 
 theorem integral_harperRankinTiltedCoin
     (p : ℕ) (a t : ℝ) (g : Bool → ℝ) :
@@ -327,6 +322,7 @@ theorem integral_harperRankinTiltedCoin
     integral_add_measure hgfalse hgtrue,
     integral_smul_measure, integral_smul_measure]
   simp [wf, wt, smul_eq_mul]
+  rfl
 
 /-- The mean sign under the shifted tilted coin is exactly its bias. -/
 theorem integral_cubeSign_harperRankinTiltedCoin
@@ -498,11 +494,6 @@ noncomputable def harperRankinEnergyNormalizer (y : ℕ) (a : ℝ) : ℝ :=
   ∏ p : Problem520.HarperPrimeIndex y,
     harperRankinEulerNormalizer p.1 a
 
-theorem harperRankinEnergyNormalizer_pos (y : ℕ) (a : ℝ) :
-    0 < harperRankinEnergyNormalizer y a := by
-  unfold harperRankinEnergyNormalizer
-  exact Finset.prod_pos fun p _ ↦ harperRankinEulerNormalizer_pos p.1 a
-
 /-- Exactly normalized shifted density on the finite cube. -/
 noncomputable def normalizedHarperRankinCubeDensity
     (y : ℕ) (a t : ℝ) (eta : Problem520.HarperPrimeCube y) : ℝ :=
@@ -534,6 +525,7 @@ theorem prod_harperRankinTiltedCoinWeight_eq
   rw [Measure.real, harperRankinTiltedCubeLaw, Measure.pi_singleton,
     ENNReal.toReal_prod]
   simp
+  rfl
 
 /-- Exact point-mass Radon--Nikodym identity for the shifted product. -/
 theorem harperRankinTiltedCubeLaw_real_singleton_eq
@@ -602,7 +594,7 @@ theorem integral_prod_harperRankinTiltedCubeLaw
   have hbase := iIndepFun_harperRankinTiltedCube_coordinates y a t
   have hX : iIndepFun X (harperRankinTiltedCubeLaw y a t) := by
     have hcomp := hbase.comp g (fun _ ↦ measurable_of_finite _)
-    simpa only [X, Function.comp_apply] using hcomp
+    simpa only [X, Function.comp_apply] using! hcomp
   have hprod := hX.integral_fun_prod_eq_prod_integral
     (fun p ↦ (measurable_of_finite (X p)).aestronglyMeasurable)
   calc
@@ -610,7 +602,7 @@ theorem integral_prod_harperRankinTiltedCubeLaw
         ∂harperRankinTiltedCubeLaw y a t) =
         ∏ p : Problem520.HarperPrimeIndex y,
           ∫ eta, g p (eta p) ∂harperRankinTiltedCubeLaw y a t := by
-      simpa only [X] using hprod
+      simpa only [X] using! hprod
     _ = ∏ p : Problem520.HarperPrimeIndex y,
         ∫ b, g p b ∂harperRankinTiltedCoin p.1 a t := by
       apply Finset.prod_congr rfl
@@ -631,17 +623,3 @@ end
 
 end Problem1144
 end Erdos
-
-#print axioms Erdos.Problem1144.harperRankinEulerFactor_div_normalizer_eq
-#print axioms Erdos.Problem1144.abs_harperRankinTiltBias_le_two_mul_inv_sqrt
-#print axioms Erdos.Problem1144.harperRankinTiltBias_sq_le_four_div
-#print axioms Erdos.Problem1144.fifteen_sixteenths_le_one_sub_harperRankinTiltBias_sq
-#print axioms Erdos.Problem1144.harperRankinTiltedCoinWeight_eq_affine
-#print axioms Erdos.Problem1144.integral_cubeSign_harperRankinTiltedCoin
-#print axioms Erdos.Problem1144.integral_cubeSign_sub_rankinBias_sq
-#print axioms Erdos.Problem1144.integral_harperRankinCenteredLinearPrimeIncrement_sq
-#print axioms Erdos.Problem1144.abs_harperRankinCenteredLinearPrimeIncrement_le
-#print axioms Erdos.Problem1144.integral_abs_harperRankinCenteredLinearPrimeIncrement_pow_three_le
-#print axioms Erdos.Problem1144.harperRankinTiltedCubeLaw_real_singleton_eq
-#print axioms Erdos.Problem1144.integral_harperRankinTiltedCubeLaw_eq
-#print axioms Erdos.Problem1144.iIndepFun_harperRankinTiltedCube_coordinates

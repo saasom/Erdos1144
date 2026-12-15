@@ -1,10 +1,13 @@
-import Erdos.Problem520.HarperGaussianEnvelopeMixture
-import Erdos.Problem520.HarperGaussianLogBallot
-import Erdos.Problem520.HarperTiltedLargeCoordinate
-import Erdos.Problem520.HarperCentralPositiveLogCells
-import Erdos.Problem520.HarperMovingHeightPositiveLogCells
-import Erdos.Problem520.HarperPositiveLogRestrictedRecursion
-import Erdos.Problem520.HarperScheduledGaussianSlicing
+module
+
+public import Erdos.Problem520.HarperGaussianEnvelopeMixture
+public import Erdos.Problem520.HarperGaussianLogBallot
+public import Erdos.Problem520.HarperCentralPositiveLogCells
+public import Erdos.Problem520.HarperMovingHeightPositiveLogCells
+public import Erdos.Problem520.HarperPositiveLogRestrictedRecursion
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal
@@ -47,7 +50,7 @@ theorem harperExpandedPrefixPositiveLogBarrier_subset
       gaussianWalkTimeBarrierSet n 0
         (fun k ↦ x + 2 + 8 *
           Real.log ((k.val + 2 : ℕ) : ℝ)) := by
-  simpa only [harperPrefixPositiveLogBarrier, add_assoc] using
+  simpa only [harperPrefixPositiveLogBarrier, add_assoc] using!
     harperExpandedLogBarrierSet_subset_gaussianWalkTimeBarrierSet
       lower (harperScheduledRelativeCellWidth start n) x 8 2
       (harperCumulativeScheduledRelativeCellWidth_le_two start n)
@@ -100,19 +103,19 @@ theorem measureReal_pi_prefixPositiveLogBarrier_le_of_gaussianMixtureCell
             (gaussianReal 0 1).real
               (Ioc ((z i : ℝ) * delta i)
                 ((z i : ℝ) * delta i + delta i)) := by
-    simpa only [widthNN, delta, NNReal.coe_mk] using hcoord z i
+    simpa only [widthNN, delta, NNReal.coe_mk] using! hcoord z i
   have hslice :
       (Measure.pi rho).real
           (harperPartialSumBarrierSet lower
             (harperPrefixPositiveLogBarrier x)) ≤
         (harperGaussianEnvelopeMixture variance widthNN).real expanded := by
-    simpa only [expanded, delta] using
+    simpa only [expanded, delta] using!
       measureReal_pi_barrier_le_expandedBarrier_gaussianEnvelope
         rho variance widthNN
         (delta := delta) (lower := lower)
         (upper := harperPrefixPositiveLogBarrier x)
         (fun i ↦ by
-          simpa only [delta] using
+          simpa only [delta] using!
             harperScheduledRelativeCellWidth_pos start n i)
         hcoord'
   let B : ℝ := 44000000 * (x + 3) / Real.sqrt (n : ℝ)
@@ -132,7 +135,7 @@ theorem measureReal_pi_prefixPositiveLogBarrier_le_of_gaussianMixtureCell
         gaussianWalkTimeBarrierSet n 0
           (fun k ↦ x + 2 + 8 *
             Real.log ((k.val + 2 : ℕ) : ℝ)) := by
-      simpa only [expanded, delta] using
+      simpa only [expanded, delta] using!
         harperExpandedPrefixPositiveLogBarrier_subset start x lower
     have hgaussian :=
       gaussianVarianceWalk_quarter_one_positiveLogBarrier_probability_le_fin
@@ -152,144 +155,14 @@ theorem measureReal_pi_prefixPositiveLogBarrier_le_of_gaussianMixtureCell
               (fun k ↦ x + 2 + 8 *
                 Real.log ((k.val + 2 : ℕ) : ℝ))) ≤ B
         dsimp only [B]
-        convert hgaussian using 1 <;> ring
+        convert! hgaussian using 1; ring
   have hmixture :
       (harperGaussianEnvelopeMixture variance widthNN).real expanded ≤
         Real.exp 4 * B := by
-    simpa only [widthNN] using
+    simpa only [widthNN] using!
       measureReal_harperScheduledGaussianEnvelopeMixture_le_exp_four_mul
         start variance expanded B hB hcomponent
-  simpa only [B, harperTiltedPositiveLogProbabilityBound] using
-    hslice.trans hmixture
-
-/-- Product-law form of the unconditional positive-log estimate.  The
-evaluation height may vary by coordinate, subject only to the standard
-scheduled off-diagonal condition. -/
-theorem
-    exists_eventually_harperScheduledOffDiagonalPositiveLogBarrier_probability_le
-    (M : ℕ) :
-    ∃ J : ℕ, ∀ start : ℕ, J ≤ start → ∀ n : ℕ, 0 < n →
-      ∀ y : ℕ, harperBlockEndpoint (start + n) ≤ y →
-        ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M → ∀ u : Fin n → ℝ,
-          (∀ i : Fin n,
-            |u i - t| *
-                Real.log (harperBlockEndpoint
-                  (start + (i : ℕ) + 1) : ℝ) ≤ (1 / 64 : ℝ)) →
-            ∀ x : ℝ, 0 ≤ x → ∀ lower : Fin n → ℝ,
-              (Measure.pi (fun i : Fin n ↦
-                harperCenteredLinearBlockLaw y
-                  (harperScheduledPrimeBlock y (start + (i : ℕ)))
-                    t (u i))).real
-                  (harperPartialSumBarrierSet lower
-                    (harperPrefixPositiveLogBarrier x)) ≤
-                harperTiltedPositiveLogProbabilityBound n x := by
-  obtain ⟨Jcell, hJcell⟩ :=
-    exists_eventually_harperScheduledOffDiagonalGlobalCellProbability_le_gaussianMixture M
-  obtain ⟨Jvar, hJvar⟩ :=
-    exists_eventually_harperScheduledOffDiagonalGaussianVariance_quarter_half M
-  refine ⟨max Jcell Jvar, ?_⟩
-  intro start hstart n hn y hy t htLower htUpper u hscale x hx lower
-  have hstartCell : Jcell ≤ start :=
-    (le_max_left Jcell Jvar).trans hstart
-  have hstartVar : Jvar ≤ start :=
-    (le_max_right Jcell Jvar).trans hstart
-  let rho : Fin n → Measure ℝ := fun i ↦
-    harperCenteredLinearBlockLaw y
-      (harperScheduledPrimeBlock y (start + (i : ℕ))) t (u i)
-  let variance : Fin n → ℝ≥0 :=
-    harperScheduledOffDiagonalGaussianVariance y start n t u
-  let widthNN : Fin n → ℝ≥0 := fun i ↦
-    ⟨harperScheduledRelativeIntervalWidth (start + (i : ℕ)),
-      (harperScheduledRelativeIntervalWidth_pos _).le⟩
-  let delta : Fin n → ℝ := harperScheduledRelativeCellWidth start n
-  let expanded : Set (Fin n → ℝ) :=
-    harperExpandedPartialSumBarrierSet lower
-      (harperPrefixPositiveLogBarrier x) delta
-  have hendpoint (i : Fin n) :
-      harperBlockEndpoint (start + (i : ℕ) + 1) ≤ y := by
-    exact (monotone_harperBlockEndpoint (by omega)).trans hy
-  have hcoord (z : Fin n → ℤ) (i : Fin n) :
-      (rho i).real
-          (Ioc ((z i : ℝ) * delta i)
-            ((z i : ℝ) * delta i + delta i)) ≤
-        (1 + (widthNN i : ℝ)) *
-            (gaussianReal 0 (variance i)).real
-              (Ioc ((z i : ℝ) * delta i)
-                ((z i : ℝ) * delta i + delta i)) +
-          (widthNN i : ℝ) *
-            (gaussianReal 0 1).real
-              (Ioc ((z i : ℝ) * delta i)
-                ((z i : ℝ) * delta i + delta i)) := by
-    have hiStart : Jcell ≤ start + (i : ℕ) := by omega
-    have h := hJcell (start + (i : ℕ)) hiStart y (hendpoint i)
-      t htLower htUpper (u i) (hscale i)
-      ((z i : ℝ) * delta i)
-    simpa only [rho, variance, widthNN, delta,
-      harperScheduledRelativeCellWidth,
-      harperScheduledOffDiagonalGaussianVariance,
-      harperGaussianBlockLaw, NNReal.coe_mk] using h
-  have hslice :
-      (Measure.pi rho).real
-          (harperPartialSumBarrierSet lower
-            (harperPrefixPositiveLogBarrier x)) ≤
-        (harperGaussianEnvelopeMixture variance widthNN).real expanded := by
-    simpa only [expanded, delta] using
-      measureReal_pi_barrier_le_expandedBarrier_gaussianEnvelope
-        rho variance widthNN
-        (delta := delta) (lower := lower)
-        (upper := harperPrefixPositiveLogBarrier x)
-        (fun i ↦ by
-          simpa only [delta] using
-            harperScheduledRelativeCellWidth_pos start n i)
-        hcoord
-  have hvariance (i : Fin n) :
-      (1 / 4 : ℝ≥0) ≤ variance i ∧ variance i ≤ (1 / 2 : ℝ≥0) := by
-    exact hJvar start hstartVar n y hy t htLower htUpper u hscale i
-  let B : ℝ := 44000000 * (x + 3) / Real.sqrt (n : ℝ)
-  have hB : 0 ≤ B := by
-    dsimp only [B]
-    positivity
-  have hcomponent (s : Finset (Fin n)) :
-      (harperGaussianEnvelopeComponent variance s).real expanded ≤ B := by
-    let selected : Fin n → ℝ≥0 :=
-      harperGaussianEnvelopeVariance variance s
-    have hselected (i : Fin n) :
-        (1 / 4 : ℝ≥0) ≤ selected i ∧ selected i ≤ (1 : ℝ≥0) := by
-      exact harperGaussianEnvelopeVariance_mem variance s
-        (fun j ↦ (hvariance j).1)
-        (fun j ↦ (hvariance j).2.trans (by norm_num)) i
-    have hsubset : expanded ⊆
-        gaussianWalkTimeBarrierSet n 0
-          (fun k ↦ x + 2 + 8 *
-            Real.log ((k.val + 2 : ℕ) : ℝ)) := by
-      simpa only [expanded, delta] using
-        harperExpandedPrefixPositiveLogBarrier_subset start x lower
-    have hgaussian :=
-      gaussianVarianceWalk_quarter_one_positiveLogBarrier_probability_le_fin
-        n hn selected (x := x + 2) (by linarith)
-        (fun i ↦ (hselected i).1) (fun i ↦ (hselected i).2)
-    calc
-      (harperGaussianEnvelopeComponent variance s).real expanded ≤
-          (harperGaussianEnvelopeComponent variance s).real
-            (gaussianWalkTimeBarrierSet n 0
-              (fun k ↦ x + 2 + 8 *
-                Real.log ((k.val + 2 : ℕ) : ℝ))) :=
-        measureReal_mono hsubset
-      _ ≤ B := by
-        change (Measure.pi (fun i : Fin n ↦ gaussianReal 0
-          (selected i))).real
-            (gaussianWalkTimeBarrierSet n 0
-              (fun k ↦ x + 2 + 8 *
-                Real.log ((k.val + 2 : ℕ) : ℝ))) ≤ B
-        dsimp only [B]
-        convert hgaussian using 1 <;> ring
-  have hmixture :
-      (harperGaussianEnvelopeMixture variance widthNN).real expanded ≤
-        Real.exp 4 * B := by
-    simpa only [widthNN] using
-      measureReal_harperScheduledGaussianEnvelopeMixture_le_exp_four_mul
-        start variance expanded B hB hcomponent
-  simpa only [rho, B, harperTiltedPositiveLogProbabilityBound] using
+  simpa only [B, harperTiltedPositiveLogProbabilityBound] using!
     hslice.trans hmixture
 
 /-- Moving-height product-law endpoint.  Unlike the fixed-window theorem
@@ -353,7 +226,7 @@ theorem
       ((z i : ℝ) * harperScheduledRelativeCellWidth start n i)
     simpa only [rho, variance, harperScheduledRelativeCellWidth,
       harperScheduledOffDiagonalGaussianVariance,
-      harperGaussianBlockLaw] using h
+      harperGaussianBlockLaw] using! h
   have hvariance (i : Fin n) :
       (1 / 4 : ℝ≥0) ≤ variance i ∧
         variance i ≤ (1 / 2 : ℝ≥0) := by
@@ -367,7 +240,7 @@ theorem
           (harperScheduledPrimeBlock y (start + (i : ℕ))) t (u i) ≤
         (1 / 2 : ℝ≥0)
       exact_mod_cast hv.2.le
-  simpa only [rho] using
+  simpa only [rho] using!
     measureReal_pi_prefixPositiveLogBarrier_le_of_gaussianMixtureCell
       start hn rho variance hvariance hcoord x hx lower
 
@@ -432,7 +305,7 @@ theorem
       ((z i : ℝ) * harperScheduledRelativeCellWidth start n i)
     simpa only [rho, variance, harperScheduledRelativeCellWidth,
       harperScheduledOffDiagonalGaussianVariance,
-      harperGaussianBlockLaw] using h
+      harperGaussianBlockLaw] using! h
   have hvariance (i : Fin n) :
       (1 / 4 : ℝ≥0) ≤ variance i ∧
         variance i ≤ (1 / 2 : ℝ≥0) := by
@@ -446,43 +319,9 @@ theorem
           (harperScheduledPrimeBlock y (start + (i : ℕ))) t (u i) ≤
         (1 / 2 : ℝ≥0)
       exact_mod_cast hv.2.le
-  simpa only [rho] using
+  simpa only [rho] using!
     measureReal_pi_prefixPositiveLogBarrier_le_of_gaussianMixtureCell
       start hn rho variance hvariance hcoord x hx lower
-
-/-- Literal tilted-cube form consumed by the restricted first-moment
-recursion.  Every premise is structural or arithmetic; there is no abstract
-probability hypothesis and no additive fixed tail error. -/
-theorem exists_eventually_harperPrefixGoodPositiveLogWitness_probability_le
-    (M : ℕ) :
-    ∃ J : ℕ, ∀ start : ℕ, J ≤ start → ∀ n : ℕ, 0 < n →
-      ∀ y : ℕ, harperBlockEndpoint (start + n) ≤ y →
-        ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M → ∀ x : ℝ, 0 ≤ x →
-          ∀ lower : Fin n → ℝ,
-            (harperTiltedCubeLaw y t).real
-                (harperPrefixGoodPositiveLogWitnessEvent
-                  y start n t x lower) ≤
-              harperTiltedPositiveLogProbabilityBound n x := by
-  obtain ⟨J, hJ⟩ :=
-    exists_eventually_harperScheduledOffDiagonalPositiveLogBarrier_probability_le M
-  refine ⟨J, ?_⟩
-  intro start hstart n hn y hy t htLower htUpper x hx lower
-  let u : Fin n → ℝ := harperScheduledVerticalCheckpoint start n t
-  have hscale : ∀ i : Fin n,
-      |u i - t| *
-          Real.log (harperBlockEndpoint
-            (start + (i : ℕ) + 1) : ℝ) ≤ (1 / 64 : ℝ) := by
-    exact harperScheduledVerticalCheckpoint_offDiagonalCondition start n t
-  have hproduct := hJ start hstart n hn y hy t htLower htUpper
-    u hscale x hx lower
-  unfold harperPrefixGoodPositiveLogWitnessEvent
-  rw [harperTiltedCubeLaw_real_preimage_centeredBlockVectorVarying_eq_pi
-    y start n t u
-    (harperPartialSumBarrierSet lower
-      (harperPrefixPositiveLogBarrier x))
-    (measurableSet_harperPartialSumBarrierSet lower
-      (harperPrefixPositiveLogBarrier x))]
-  simpa only [u] using hproduct
 
 /-- Literal tilted-cube endpoint with one absolute cutoff for all growing
 noncentral height windows. -/
@@ -516,7 +355,7 @@ theorem exists_harperMovingHeightPrefixGoodPositiveLogWitness_probability_le :
       (harperPrefixPositiveLogBarrier x))
     (measurableSet_harperPartialSumBarrierSet lower
       (harperPrefixPositiveLogBarrier x))]
-  simpa only [u] using hproduct
+  simpa only [u] using! hproduct
 
 /-- Literal tilted-cube endpoint on every shrinking central shell. -/
 theorem exists_harperCentralBandPrefixGoodPositiveLogWitness_probability_le :
@@ -550,7 +389,7 @@ theorem exists_harperCentralBandPrefixGoodPositiveLogWitness_probability_le :
       (harperPrefixPositiveLogBarrier x))
     (measurableSet_harperPartialSumBarrierSet lower
       (harperPrefixPositiveLogBarrier x))]
-  simpa only [u] using hproduct
+  simpa only [u] using! hproduct
 
 theorem harperExplicitPrefixPositiveLogOffset_nonneg
     (start M : ℕ) {B E D : ℝ}
@@ -589,8 +428,7 @@ theorem
   obtain ⟨Jprob, hprob⟩ :=
     exists_harperMovingHeightPrefixGoodPositiveLogWitness_probability_le
   refine ⟨E, hE, D, hD, max Jrec Jprob, ?_⟩
-  intro M
-  intro start n y hstart hn hyEndpoint hy I hI hIfinite
+  intro M start n y hstart hn hyEndpoint hy I hI hIfinite
     htLower htUpper B hB q r hq hqr hr1
   have hstartRec : Jrec + Nat.clog 2 (M + 1) ≤ start :=
     by omega
@@ -615,8 +453,8 @@ theorem
         y start n M B D t)
   have hmain := hrec M start n y hstartRec hn hyEndpoint hy
     I hI hIfinite htLower htUpper B H hH
-    (by simpa only [x] using hprobability) q r hq hqr hr1
-  simpa only [x, H] using hmain
+    (by simpa only [x] using! hprobability) q r hq hqr hr1
+  simpa only [x, H] using! hmain
 
 /-- The shrinking-central-shell positive-log recursion with its probability
 premise fully discharged. -/
@@ -666,8 +504,8 @@ theorem
         y start n 1 B D t)
   have hmain := hrec d start n y hstartRec hn hyEndpoint hy
     I hI hIfinite htLower htUpper B H hH
-    (by simpa only [x] using hprobability) q r hq hqr hr1
-  simpa only [x, H] using hmain
+    (by simpa only [x] using! hprobability) q r hq hqr hr1
+  simpa only [x, H] using! hmain
 
 end Problem520
 end Erdos

@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateEnergyNormalizer
-import Erdos.Problem1144.HarperCandidateSpectralTail
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyNormalizer
+public import Erdos.Problem1144.HarperCandidateSpectralTail
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset
 open scoped BigOperators
@@ -16,7 +21,7 @@ private theorem candidate_prod_rankinRadius_sq (S : Finset ℕ) (a : ℝ) :
     congr 1
     norm_num
   simp_rw [hlocal]
-  rw [Real.finset_prod_rpow]
+  rw [Real.finsetProd_rpow]
   · rw [Nat.cast_prod]
   · intro p hp
     positivity
@@ -35,7 +40,7 @@ theorem candidate_rankinNormalizer_le_dirichletMass (y : ℕ) {a : ℝ} (ha : 0 
       Nat.prime_of_mem_primesBelow ((Finset.mem_powerset.mp hT) hp)
     have h := congrArg Nat.primeFactors heq
     simpa only [Problem520.freshProduct_primeFactors hSp,
-      Problem520.freshProduct_primeFactors hTp] using h
+      Problem520.freshProduct_primeFactors hTp] using! h
   have hsum : Summable fun n : ℕ => (n : ℝ) ^ (-(1 + a)) :=
     Real.summable_nat_rpow.mpr (by linarith)
   calc

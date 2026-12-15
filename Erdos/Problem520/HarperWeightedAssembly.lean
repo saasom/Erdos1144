@@ -1,5 +1,10 @@
-import Erdos.Problem520.HarperSpecialization
-import Mathlib.Analysis.PSeries
+module
+
+public import Erdos.Problem520.HarperSpecialization
+public import Mathlib.Analysis.PSeries
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set
 open scoped BigOperators
@@ -83,8 +88,7 @@ lemma summable_harperGlobalMomentSeriesTerm :
   have hshift := (summable_nat_add_iff (f := fun n : ℕ ↦
     (n : ℝ) ^ (-(7 : ℝ) / 6)) 1).2 hbase
   change Summable (fun n : ℕ ↦ ((n + 1 : ℕ) : ℝ) ^ (-(7 : ℝ) / 6))
-  simpa only [Nat.cast_add, Nat.cast_one] using hshift
-
+  simpa only [Nat.cast_add, Nat.cast_one] using! hshift
 
 lemma finset_sum_rpow_twoThird_le {ι : Type*} (s : Finset ι) (a : ι → ℝ)
     (ha : ∀ i ∈ s, 0 ≤ a i) :
@@ -99,7 +103,6 @@ lemma finset_sum_rpow_twoThird_le {ι : Type*} (s : Finset ι) (a : ι → ℝ)
         (Finset.sum_nonneg fun j hj ↦ ha j (by simp [hj]))
         (by norm_num [harperTwoThird]) (by norm_num [harperTwoThird])).trans
       exact add_le_add_right (ih fun j hj ↦ ha j (by simp [hj])) _
-
 
 noncomputable def truncatedHarperWeightedAssembly
     {α ι : Type*} (s : Finset ι) (shell : ι → ℕ)
@@ -142,7 +145,7 @@ theorem integral_truncatedHarperWeightedAssembly_twoThird_le
     exact ae_of_all ν fun omega ↦ (hterm_eq i hi omega).symm
   have hsum_integrable :
       Integrable (fun omega ↦ ∑ i ∈ s, term i omega) ν :=
-    integrable_finset_sum s hterm_integrable
+    integrable_finsetSum s hterm_integrable
   calc
     (∫ omega,
         truncatedHarperWeightedAssembly s shell localEnergy omega ^
@@ -159,7 +162,7 @@ theorem integral_truncatedHarperWeightedAssembly_twoThird_le
             (fun i hi ↦ mul_nonneg (harperKernelShellCoefficient_nonneg _)
               (hlocal i hi omega))
     _ = ∑ i ∈ s, ∫ omega, term i omega ∂ν :=
-      integral_finset_sum s hterm_integrable
+      integral_finsetSum s hterm_integrable
     _ ≤ ∑ i ∈ s,
         A * 4 ^ harperTwoThird * harperGlobalMomentSeriesTerm (shell i) := by
       apply Finset.sum_le_sum
@@ -185,7 +188,6 @@ theorem integral_truncatedHarperWeightedAssembly_twoThird_le
         ∑ i ∈ s, harperGlobalMomentSeriesTerm (shell i) := by
       rw [Finset.mul_sum]
 
-
 /-- On a shell on which `|t| ≥ n`, the Cauchy kernel is bounded by the
 coefficient used in the discrete assembly. -/
 theorem setIntegral_div_cauchyKernel_le_shell
@@ -203,9 +205,8 @@ theorem setIntegral_div_cauchyKernel_le_shell
   · filter_upwards [ae_restrict_mem hs] with t ht
     rw [div_eq_inv_mul]
     exact mul_le_mul_of_nonneg_right
-      (by simpa [one_div] using harper_kernel_le_shell (hshell t ht))
+      (by simpa [one_div] using! harper_kernel_le_shell (hshell t ht))
       (hg_nonneg t ht)
-
 
 /-- Positive unit-interval form of the kernel comparison. -/
 theorem setIntegral_Ico_div_cauchyKernel_le_shell
@@ -233,7 +234,6 @@ theorem setIntegral_Ioc_neg_div_cauchyKernel_le_shell
   intro t ht
   have hneg : (n : ℝ) ≤ -t := by linarith [ht.2]
   exact hneg.trans (neg_le_abs t)
-
 
 /-- The two tails of the real line, truncated after `M` unit shells. -/
 noncomputable def truncatedHarperTwoSidedAssembly
@@ -289,32 +289,6 @@ theorem integral_truncatedHarperTwoSidedAssembly_twoThird_le
       rw [← Finset.mul_sum]
       ring
 
-/-- The `7/6` tail gives a uniform constant for every finite two-sided
-truncation. -/
-theorem integral_truncatedHarperTwoSidedAssembly_twoThird_le_tsum
-    {α : Type*} [MeasurableSpace α] {ν : Measure α}
-    {A : ℝ} (hA : 0 ≤ A) (M : ℕ)
-    (localEnergy : Bool → ℕ → α → ℝ)
-    (hlocal : ∀ d n, n < M → ∀ omega, 0 ≤ localEnergy d n omega)
-    (hintegrable : ∀ d n, n < M →
-      Integrable (fun omega ↦ localEnergy d n omega ^ harperTwoThird) ν)
-    (hmoment : ∀ d n, n < M →
-      (∫ omega, localEnergy d n omega ^ harperTwoThird ∂ν) ≤
-        A * harperLocalMomentLoss n) :
-    (∫ omega,
-        truncatedHarperTwoSidedAssembly M localEnergy omega ^
-          harperTwoThird ∂ν) ≤
-      2 * A * 4 ^ harperTwoThird *
-        ∑' n : ℕ, harperGlobalMomentSeriesTerm n := by
-  refine (integral_truncatedHarperTwoSidedAssembly_twoThird_le
-    M localEnergy hlocal hintegrable hmoment).trans ?_
-  have hsum : (∑ n ∈ Finset.range M, harperGlobalMomentSeriesTerm n) ≤
-      ∑' n : ℕ, harperGlobalMomentSeriesTerm n :=
-    summable_harperGlobalMomentSeriesTerm.sum_le_tsum _
-      (fun n _ ↦ Real.rpow_nonneg (harperShellScale_pos n).le _)
-  exact mul_le_mul_of_nonneg_left hsum (by positivity)
-
-
 /-- Fractional integrability of a finite weighted assembly follows from the
 local fractional integrability; no first moment is needed. -/
 theorem integrable_truncatedHarperWeightedAssembly_twoThird
@@ -345,7 +319,7 @@ theorem integrable_truncatedHarperWeightedAssembly_twoThird
     exact ae_of_all ν fun omega ↦ (hterm_eq i hi omega).symm
   have hsum_integrable :
       Integrable (fun omega ↦ ∑ i ∈ s, term i omega) ν :=
-    integrable_finset_sum s hterm_integrable
+    integrable_finsetSum s hterm_integrable
   have hassembly_measurable : AEStronglyMeasurable
       (fun omega ↦ truncatedHarperWeightedAssembly s shell localEnergy omega) ν := by
     unfold truncatedHarperWeightedAssembly
@@ -374,7 +348,6 @@ theorem integrable_truncatedHarperWeightedAssembly_twoThird
       (fun i ↦ harperKernelShellCoefficient (shell i) * localEnergy i omega)
       (fun i hi ↦ mul_nonneg (harperKernelShellCoefficient_nonneg _)
         (hlocal i hi omega))
-
 
 /-- Measurable local interval energies give fractional integrability of the
 two-sided truncation. -/
@@ -466,7 +439,7 @@ theorem integral_twoThird_le_twoSidedAssembly_add_remainder
 theorem integrable_harperInitialNormalizedEnergy (y : ℕ) :
     Integrable (harperInitialNormalizedEnergy y) μ := by
   unfold harperInitialNormalizedEnergy
-  simpa only [mul_div_assoc] using
+  simpa only [mul_div_assoc] using!
     ((integrable_smoothEnergy y).div_const (Real.log (y : ℝ))).const_mul
       (2 * Real.pi)
 

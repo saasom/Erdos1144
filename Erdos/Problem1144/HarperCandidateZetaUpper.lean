@@ -1,5 +1,12 @@
-import Erdos.Problem520.External.PNT.ZetaBounds
-import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem520.External.PNT.ZetaBounds
+public import Mathlib.Analysis.SpecialFunctions.JapaneseBracket
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Complex Filter Set Topology MeasureTheory
 
@@ -36,7 +43,7 @@ theorem candidate_exists_zeta_upper_bounded_height :
   refine ⟨max B 0 + 1, by positivity, ?_⟩
   intro v u hv hu hs
   have hz : (v : ℂ) + u * I ∈ K := by
-    simpa [K, Complex.mem_reProdIm] using And.intro hv (abs_le.mp hu)
+    simpa [K, Complex.mem_reProdIm] using! And.intro hv (abs_le.mp hu)
   have hb := hB (mem_image_of_mem (fun z => ‖candidatePoleRemovedZetaResidue z‖) hz)
   simp only [candidatePoleRemovedZetaResidue, Function.update_of_ne hs, norm_mul] at hb
   apply (le_div_iff₀ (norm_pos_iff.mpr (sub_ne_zero.mpr hs))).mpr
@@ -217,7 +224,7 @@ theorem candidate_complete_zeta_weight_high_integral_bounded {η : ℝ} (hη : 0
       (continuous_candidateCompleteZetaWeight hσ.1).measurable.aestronglyMeasurable
     filter_upwards [ae_restrict_mem hE] with t ht
     simpa only [Real.norm_eq_abs, abs_of_nonneg (candidateCompleteZetaWeight_nonneg σ t)]
-      using hb σ hσ t ht
+      using! hb σ hσ t ht
   refine ⟨hf, (setIntegral_mono_on hf hi.integrableOn hE (hb σ hσ)).trans ?_⟩
   exact setIntegral_le_integral hi (ae_of_all _ hg)
 

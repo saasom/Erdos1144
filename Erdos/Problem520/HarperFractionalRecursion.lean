@@ -1,4 +1,9 @@
-import Erdos.Problem520.HarperFixedFractionalMoment
+module
+
+public import Erdos.Problem520.HarperFixedFractionalMoment
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 
@@ -54,10 +59,10 @@ theorem integralOn_rpow_le_measure_rpow_mul_integral_rpow
     exact Filter.Eventually.of_forall fun omega =>
       Real.rpow_nonneg (hZnonneg omega) _
   have hf : MemLp f (ENNReal.ofReal p) nu := by
-    exact memLp_indicator_const _ hG (1 : Real)
+    exact memLp_indicator_const _ hG.nullMeasurableSet (1 : Real)
       (Or.inr (measure_ne_top nu _))
   have hg : MemLp g (ENNReal.ofReal s) nu := by
-    simpa only [g, s] using hZq
+    simpa only [g, s] using! hZq
   have hholder := integral_mul_le_Lp_mul_Lq_of_nonneg
     (μ := nu) hps hf_nonneg hg_nonneg hf hg
   have hleft :
@@ -149,36 +154,6 @@ theorem rpow_le_one_add_self {x theta : Real}
     exact (Real.rpow_le_self_of_one_le h1x htheta1).trans
       (le_add_of_nonneg_left (by norm_num : (0 : Real) <= 1))
 
-/-- Linearized form of one fractional-moment recursion step. -/
-theorem integral_rpow_le_of_good_bad_linearized
-    {alpha : Type*} [MeasurableSpace alpha] {nu : Measure alpha}
-    [IsFiniteMeasure nu]
-    {Z : alpha -> Real} {G : Set alpha} {q r A epsilon : Real}
-    (hG : MeasurableSet G) (hq : 0 < q) (hqr : q < r)
-    (hZnonneg : forall omega, 0 <= Z omega)
-    (hZq : Integrable (fun omega => Z omega ^ q) nu)
-    (hZqLp : MemLp (fun omega => Z omega ^ q)
-      (ENNReal.ofReal (r / q)) nu)
-    (hgood : integral (nu.restrict G) (fun omega => Z omega ^ q) <= A)
-    (hbad : nu.real Gᶜ <= epsilon) :
-    integral nu (fun omega => Z omega ^ q) <=
-      A + epsilon ^ (1 - q / r) *
-        (1 + integral nu (fun omega => Z omega ^ r)) := by
-  have hrec := integral_rpow_le_of_good_bad_at_larger_exponent
-    hG hq hqr hZnonneg hZq hZqLp hgood hbad
-  have hr : 0 < r := hq.trans hqr
-  have hratio0 : 0 <= q / r := div_nonneg hq.le hr.le
-  have hratio1 : q / r <= 1 := (div_le_one hr).mpr hqr.le
-  have hint0 : 0 <= integral nu (fun omega => Z omega ^ r) :=
-    integral_nonneg fun omega => Real.rpow_nonneg (hZnonneg omega) r
-  have hpower := rpow_le_one_add_self hint0 hratio0 hratio1
-  have hepsilon : 0 <= epsilon := measureReal_nonneg.trans hbad
-  have hepsPower : 0 <= epsilon ^ (1 - q / r) :=
-    Real.rpow_nonneg hepsilon _
-  have hadd := add_le_add_left
-    (mul_le_mul_of_nonneg_left hpower hepsPower) A
-  exact hrec.trans (by simpa [add_comm] using hadd)
-
 /-- The dyadic exponents in Harper's iteration, beginning at `2/3` and
 moving halfway toward one at each step. -/
 noncomputable def harperDyadicMomentExponent (m : Nat) : Real :=
@@ -243,21 +218,21 @@ theorem finite_half_contraction_recursion
     calc
       M m <= A + rho * (1 + M (m + 1)) := hmrec
       _ <= A + rho * (1 + D) := by
-        simpa [add_comm] using add_le_add_left hmul A
+        simpa [add_comm] using! add_le_add_left hmul A
       _ <= D := by
         dsimp only [D]
         nlinarith
   have hback : forall d : Nat, d <= L -> M (L - d) <= D := by
     intro d hd
     induction d with
-    | zero => simpa using hbaseD
+    | zero => simpa using! hbaseD
     | succ d ih =>
         have hdL : d < L := by omega
         have hindex : L - (d + 1) + 1 = L - d := by omega
         apply hstep (m := L - (d + 1)) (by omega)
         rw [hindex]
         exact ih (by omega)
-  simpa using hback L le_rfl
+  simpa using! hback L le_rfl
 
 end Problem520
 end Erdos

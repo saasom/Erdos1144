@@ -1,9 +1,15 @@
-import Erdos.Problem520.HarperFejerSmoothing
-import Erdos.Problem520.HarperFejerCDFDensity
-import Erdos.Problem520.HarperBlockFirstMoment
-import Erdos.Problem520.HarperSmoothCDFSwap
-import Erdos.Problem520.HarperFejerCharacteristicSwap
-import Mathlib.MeasureTheory.Group.IntegralConvolution
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem520.HarperFejerSmoothing
+public import Erdos.Problem520.HarperFejerCDFDensity
+public import Erdos.Problem520.HarperSmoothCDFSwap
+public import Erdos.Problem520.HarperFejerCharacteristicSwap
+public import Mathlib.MeasureTheory.Group.IntegralConvolution
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators Interval FourierTransform Real
@@ -25,12 +31,6 @@ then integrates that density and applies Fubini.
 /-- The density of the bandwidth-`T` Fejér law when `T > 0`. -/
 noncomputable def harperFejerScaledDensity (T x : ℝ) : ℝ :=
   T * harperFejerDensity (T * x)
-
-theorem harperFejerScaledDensity_nonneg
-    {T : ℝ} (hT : 0 ≤ T) (x : ℝ) :
-    0 ≤ harperFejerScaledDensity T x := by
-  unfold harperFejerScaledDensity
-  exact mul_nonneg hT (harperFejerDensity_nonneg _)
 
 /-- Fourier inversion of the scaled triangular profile, in the characteristic
 function normalization used by `harperFejerCDFInversionIntegrand`. -/
@@ -90,7 +90,7 @@ theorem integral_exp_neg_mul_harperFejerTriangle_scaled
     intro t ht
     by_contra htIcc
     have htCases : t < -T ∨ T < t := by
-      simpa only [Set.mem_Icc, not_and_or, not_le] using htIcc
+      simpa only [Set.mem_Icc, not_and_or, not_le] using! htIcc
     have htAbs : T < |t| := by
       rcases htCases with htLeft | htRight
       · have htNeg : t < 0 := htLeft.trans (neg_lt_zero.mpr hT)
@@ -102,7 +102,7 @@ theorem integral_exp_neg_mul_harperFejerTriangle_scaled
     have harg : 1 < |T⁻¹ * t| := by
       rw [abs_mul, abs_of_pos (inv_pos.mpr hT)]
       rw [inv_mul_eq_div]
-      exact (lt_div_iff₀ hT).2 (by simpa using htAbs)
+      exact (lt_div_iff₀ hT).2 (by simpa using! htAbs)
     have htri : harperFejerTriangle (T⁻¹ * t) = 0 := by
       unfold harperFejerTriangle
       exact max_eq_right (by linarith)
@@ -207,7 +207,7 @@ theorem cdf_harperFejerMeasureScaled_sub_eq_fourier
       congr 1
       apply integral_congr_ae
       filter_upwards [ae_restrict_of_ae (volume.ae_ne 0)] with t ht
-      rw [if_neg ht]
+      rw [ite_eq_right ht]
       dsimp [F]
       rw [show (∫ s in a..b,
           Complex.exp (((-t * s : ℝ) : ℂ) * Complex.I) *
@@ -286,7 +286,7 @@ theorem norm_harperFejerCoupledKernel_le
           Complex.exp (((-t * (x - p.2) : ℝ) : ℂ) * Complex.I)) /
             (-((t : ℂ) * Complex.I))‖ ≤
           |(x - p.1) - (x - p.2)| := by
-        simpa only [one_mul] using hIntBound
+        simpa only [one_mul] using! hIntBound
       _ = |p.2 - p.1| := by
         congr 1
         ring
@@ -295,7 +295,7 @@ theorem norm_harperFejerCoupledKernel_le
     harperFejerTriangle_nonneg _
   have htri1 : harperFejerTriangle (T⁻¹ * t) ≤ 1 :=
     harperFejerTriangle_le_one _
-  rw [harperFejerCoupledKernel, if_neg ht]
+  rw [harperFejerCoupledKernel, ite_eq_right ht]
   rw [show
       (Complex.exp (((-t * (x - p.1) : ℝ) : ℂ) * Complex.I) -
           Complex.exp (((-t * (x - p.2) : ℝ) : ℂ) * Complex.I)) *
@@ -331,7 +331,7 @@ theorem integrable_harperFejerCoupledKernel
     unfold Function.uncurry harperFejerCoupledKernel
     apply Measurable.ite
       (by
-        simpa only [mem_singleton_iff] using
+        simpa only [mem_singleton_iff] using!
           measurable_snd (measurableSet_singleton (0 : ℝ)))
       measurable_const
     exact (((Complex.measurable_exp.comp (by fun_prop)).sub
@@ -364,7 +364,7 @@ theorem harperFejerSmoothedCDFIdentity_of_integrable_id
       ((cdf (harperFejerMeasureScaled T) (x - p.1) -
           cdf (harperFejerMeasureScaled T) (x - p.2) : ℝ) : ℂ) =
         c * ∫ t in Icc (-T) T, harperFejerCoupledKernel T x p t := by
-    simpa only [c, harperFejerCoupledKernel] using
+    simpa only [c, harperFejerCoupledKernel] using!
       cdf_harperFejerMeasureScaled_sub_eq_fourier hT
         (x - p.2) (x - p.1)
   have hKint := integrable_harperFejerCoupledKernel
@@ -394,7 +394,7 @@ theorem harperFejerSmoothedCDFIdentity_of_integrable_id
               ∂(mu.prod nu) := by
         apply integral_congr_ae
         filter_upwards with p
-        rw [harperFejerCoupledKernel, if_neg ht]
+        rw [harperFejerCoupledKernel, ite_eq_right ht]
         dsimp [r]
         ring
       _ = (∫ p : ℝ × ℝ,
@@ -407,7 +407,7 @@ theorem harperFejerSmoothedCDFIdentity_of_integrable_id
         rw [integral_prod_exp_neg_translate_sub_eq_charFun_sub]
       _ = harperFejerCDFInversionIntegrand
           (charFun mu) (charFun nu) T x t := by
-        rw [harperFejerCDFInversionIntegrand, if_neg ht]
+        rw [harperFejerCDFInversionIntegrand, ite_eq_right ht]
         dsimp [r]
         ring
   calc

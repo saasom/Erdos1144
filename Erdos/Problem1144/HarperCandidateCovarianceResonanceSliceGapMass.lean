@@ -1,6 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceGapEnvelope
-import Erdos.Problem1144.HarperCandidateCovarianceResonanceSliceCoordinate
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceGapEnvelope
+public import Erdos.Problem1144.HarperCandidateCovarianceResonanceSliceCoordinate
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped Interval
@@ -68,8 +72,8 @@ private theorem regularized_reciprocal_integral {L M : ℝ} (hL : 0 < L) (hM : 0
       HasDerivAt (fun t => Real.log (1 + L * t)) (L / (1 + L * x)) x := by
     have hx0 : 0 ≤ x := (uIcc_of_le hM ▸ hx).1
     have hpos : 0 < 1 + L * x := by positivity
-    convert (((hasDerivAt_const x (1 : ℝ)).add
-      ((hasDerivAt_id x).const_mul L)).log hpos.ne') using 1 <;> dsimp <;> ring
+    convert! (((hasDerivAt_const x (1 : ℝ)).add
+      ((hasDerivAt_id x).const_mul L)).log hpos.ne') using 1; dsimp; ring
   have hi : IntervalIntegrable (fun g : ℝ => L / (1 + L * g)) volume 0 M := by
     apply ContinuousOn.intervalIntegrable
     apply ContinuousOn.div

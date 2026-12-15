@@ -1,5 +1,10 @@
-import Erdos.Problem520.HarperBlockSchedule
-import Erdos.Problem520.ThinSchedule
+module
+
+public import Erdos.Problem520.HarperBlockSchedule
+public import Erdos.Problem520.ThinSchedule
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 namespace Erdos
 namespace Problem520
@@ -24,25 +29,6 @@ Only elementary natural-logarithm and real-logarithm facts are used here.
 /-- Twice-iterated integer base-two logarithm of the ambient cutoff. -/
 def harperAvailableLogScale (y : ℕ) : ℕ :=
   Nat.log 2 (Nat.log 2 y)
-
-/-- A base starting block which itself tends to infinity with the cutoff. -/
-def harperAvailableBaseStart (y : ℕ) : ℕ :=
-  harperAvailableLogScale y / 4
-
-/-- Start after allowing a caller-supplied shift, for example one depending
-logarithmically on the height of a vertical band. -/
-def harperAvailableShiftedStart (y h : ℕ) : ℕ :=
-  harperAvailableBaseStart y + h
-
-/-- Canonical logarithmic shift for a vertical height parameter. -/
-def harperHeightLogShift (height : ℕ) : ℕ :=
-  Nat.log 2 (height + 1)
-
-/-- A path using approximately half of the available block-index scale.  The
-subtraction by four is the exact slack needed by the factor `16` in the
-scheduled endpoint. -/
-def harperAvailablePathLength (y : ℕ) : ℕ :=
-  harperAvailableLogScale y / 2 - 4
 
 /-- Economical start: a fixed analytic threshold `J`, followed only by the
 caller-supplied shift `h`. -/
@@ -100,14 +86,6 @@ theorem add_four_le_harperAvailableLogScale_of_blockEndpoint_le
     Nat.log_pow (by norm_num : 1 < 2)] at hsecond
   exact hsecond
 
-/-- Exact elementary characterization of which scheduled endpoints fit. -/
-theorem harperBlockEndpoint_le_iff_add_four_le_available
-    {y j : ℕ} (hy : y ≠ 0) :
-    harperBlockEndpoint j ≤ y ↔
-      j + 4 ≤ harperAvailableLogScale y := by
-  exact ⟨add_four_le_harperAvailableLogScale_of_blockEndpoint_le,
-    harperBlockEndpoint_le_of_add_four_le_available hy⟩
-
 /-- Reusable shifted-path form: every endpoint through `start + path` is
 available whenever `start + path + 4` fits in the integer log scale. -/
 theorem harperBlockEndpoint_add_le_of_shift_path_fits
@@ -117,16 +95,6 @@ theorem harperBlockEndpoint_add_le_of_shift_path_fits
     harperBlockEndpoint (start + m) ≤ y := by
   apply harperBlockEndpoint_le_of_add_four_le_available hy
   omega
-
-/-- The same fit theorem in the exact form needed for each block of a
-length-`path` walk: the upper endpoint of block `i` is available. -/
-theorem harperBlockEndpoint_add_succ_le_of_shift_path_fits
-    {y start path : ℕ} (hy : y ≠ 0)
-    (hfit : start + path + 4 ≤ harperAvailableLogScale y)
-    {i : ℕ} (hi : i < path) :
-    harperBlockEndpoint (start + i + 1) ≤ y := by
-  rw [show start + i + 1 = start + (i + 1) by omega]
-  exact harperBlockEndpoint_add_le_of_shift_path_fits hy hfit (by omega)
 
 /-! ## Economical fixed-threshold allocation -/
 
@@ -153,34 +121,12 @@ theorem harperBlockEndpoint_economicalStart_add_le
     (le_of_eq (harperEconomicalStart_add_path_add_four_eq hfit))
   exact hm
 
-/-- Availability of every complete block in the economical path. -/
-theorem harperBlockEndpoint_economicalStart_add_succ_le
-    {y J h : ℕ} (hy : y ≠ 0)
-    (hfit : harperEconomicalStart J h + 4 ≤
-      harperAvailableLogScale y)
-    {i : ℕ} (hi : i < harperEconomicalPathLength y J h) :
-    harperBlockEndpoint (harperEconomicalStart J h + i + 1) ≤ y := by
-  apply harperBlockEndpoint_add_succ_le_of_shift_path_fits hy
-    (le_of_eq (harperEconomicalStart_add_path_add_four_eq hfit))
-  exact hi
-
 /-- The economical path is nonempty as soon as one further index beyond the
 start and endpoint overhead is available. -/
 theorem harperEconomicalPathLength_pos
     {y J h : ℕ}
     (hroom : J + h + 5 ≤ harperAvailableLogScale y) :
     0 < harperEconomicalPathLength y J h := by
-  unfold harperEconomicalPathLength harperEconomicalStart
-  omega
-
-/-- If the analytic threshold and height shift together use at most half of
-the available scale, the economical path retains at least half of that scale,
-up to the unavoidable four-unit endpoint overhead. -/
-theorem harperAvailableLogScale_div_two_sub_four_le_economicalPathLength
-    {y J h : ℕ}
-    (hhalf : J + h ≤ harperAvailableLogScale y / 2) :
-    harperAvailableLogScale y / 2 - 4 ≤
-      harperEconomicalPathLength y J h := by
   unfold harperEconomicalPathLength harperEconomicalStart
   omega
 
@@ -195,72 +141,6 @@ theorem harperAvailableLogScale_le_two_mul_economicalPathLength_add_eight
   omega
 
 /-! ## Concrete quarter--quarter--half allocation -/
-
-/-- If the extra shift uses at most one quarter of the available scale, the
-shifted start and the chosen path leave the exact four-unit endpoint slack. -/
-theorem harperAvailableShiftedStart_add_path_add_four_le
-    {y h : ℕ} (havail : 16 ≤ harperAvailableLogScale y)
-    (hh : h ≤ harperAvailableLogScale y / 4) :
-    harperAvailableShiftedStart y h +
-        harperAvailablePathLength y + 4 ≤
-      harperAvailableLogScale y := by
-  unfold harperAvailableShiftedStart harperAvailableBaseStart
-    harperAvailablePathLength
-  omega
-
-/-- The base start is beyond any fixed analytic threshold `J` as soon as
-four copies of `J` fit in the available scale. -/
-theorem le_harperAvailableBaseStart_of_four_mul_le
-    {y J : ℕ} (hJ : 4 * J ≤ harperAvailableLogScale y) :
-    J ≤ harperAvailableBaseStart y := by
-  unfold harperAvailableBaseStart
-  omega
-
-/-- Every endpoint selected by the concrete shifted schedule lies below the
-ambient cutoff. -/
-theorem harperBlockEndpoint_shiftedStart_add_le
-    {y h : ℕ} (hy : y ≠ 0)
-    (havail : 16 ≤ harperAvailableLogScale y)
-    (hh : h ≤ harperAvailableLogScale y / 4)
-    {m : ℕ} (hm : m ≤ harperAvailablePathLength y) :
-    harperBlockEndpoint (harperAvailableShiftedStart y h + m) ≤ y := by
-  exact harperBlockEndpoint_add_le_of_shift_path_fits hy
-    (harperAvailableShiftedStart_add_path_add_four_le havail hh) hm
-
-/-- Every complete block of the concrete path lies below the ambient cutoff. -/
-theorem harperBlockEndpoint_shiftedStart_add_succ_le
-    {y h : ℕ} (hy : y ≠ 0)
-    (havail : 16 ≤ harperAvailableLogScale y)
-    (hh : h ≤ harperAvailableLogScale y / 4)
-    {i : ℕ} (hi : i < harperAvailablePathLength y) :
-    harperBlockEndpoint (harperAvailableShiftedStart y h + i + 1) ≤ y := by
-  exact harperBlockEndpoint_add_succ_le_of_shift_path_fits hy
-    (harperAvailableShiftedStart_add_path_add_four_le havail hh) hi
-
-/-- Concrete logarithmic-height shift.  The single displayed hypothesis is
-exactly the statement that this `O(log height)` shift fits in its reserved
-quarter of the block-index scale. -/
-theorem harperBlockEndpoint_heightShiftedStart_add_succ_le
-    {y height : ℕ} (hy : y ≠ 0)
-    (havail : 16 ≤ harperAvailableLogScale y)
-    (hheight : 4 * harperHeightLogShift height ≤
-      harperAvailableLogScale y)
-    {i : ℕ} (hi : i < harperAvailablePathLength y) :
-    harperBlockEndpoint
-        (harperAvailableShiftedStart y (harperHeightLogShift height) +
-          i + 1) ≤ y := by
-  apply harperBlockEndpoint_shiftedStart_add_succ_le hy havail
-  · omega
-  · exact hi
-
-/-- A completely explicit sufficient lower cutoff for the concrete schedule
-hypothesis `16 <= availableLogScale`. -/
-theorem sixteen_le_harperAvailableLogScale_of_endpoint_twelve_le
-    {y : ℕ} (hy : harperBlockEndpoint 12 ≤ y) :
-    16 ≤ harperAvailableLogScale y := by
-  have := add_four_le_harperAvailableLogScale_of_blockEndpoint_le hy
-  norm_num at this ⊢
-  exact this
 
 /-! ## Comparison with the real `log log` scale -/
 
@@ -342,30 +222,6 @@ theorem logLogNat_le_harperAvailableLogScale_add_one
   change Real.log (Real.log (y : ℝ)) ≤ (a : ℝ) + 1
   exact hsecond.le.trans (hlogThird.trans hlast)
 
-/-- The economical path loses only the fixed analytic start, the height
-shift, and an absolute constant from the full real log-log scale. -/
-theorem one_add_logLogNat_le_economicalPathLength_add_start_add_six
-    {y J h : ℕ}
-    (hfit : J + h + 4 ≤ harperAvailableLogScale y) :
-    1 + logLogNat y ≤
-      (harperEconomicalPathLength y J h : ℝ) +
-        ((J + h : ℕ) : ℝ) + 6 := by
-  have hlog := logLogNat_le_harperAvailableLogScale_add_one
-    (show 1 ≤ harperAvailableLogScale y by omega)
-  have hfit' : harperEconomicalStart J h + 4 ≤
-      harperAvailableLogScale y := by
-    simpa [harperEconomicalStart] using hfit
-  have hexact := harperEconomicalStart_add_path_add_four_eq hfit'
-  have hnat : harperAvailableLogScale y =
-      harperEconomicalPathLength y J h + (J + h) + 4 := by
-    unfold harperEconomicalStart at hexact
-    omega
-  have hnatR : (harperAvailableLogScale y : ℝ) =
-      (harperEconomicalPathLength y J h : ℝ) +
-        ((J + h : ℕ) : ℝ) + 4 := by
-    exact_mod_cast hnat
-  linarith
-
 /-- In the useful regime where the fixed start and shift consume at most
 half of the available integer scale, the economical path itself controls the
 whole real log-log scale up to an absolute additive constant. -/
@@ -381,36 +237,6 @@ theorem one_add_logLogNat_le_two_mul_economicalPathLength_add_ten
       2 * (harperEconomicalPathLength y J h : ℝ) + 8 := by
     exact_mod_cast hscale
   linarith
-
-/-- Explicit lower comparability of the concrete path length with the real
-log-log scale.  Equivalently, the path length is at least half of
-`1 + logLogNat y`, up to the additive constant `11/2`. -/
-theorem one_add_logLogNat_le_two_mul_harperAvailablePathLength_add_eleven
-    {y : ℕ} (havail : 16 ≤ harperAvailableLogScale y) :
-    1 + logLogNat y ≤
-      2 * (harperAvailablePathLength y : ℝ) + 11 := by
-  have hlog := logLogNat_le_harperAvailableLogScale_add_one
-    (show 1 ≤ harperAvailableLogScale y by omega)
-  have hhalf : harperAvailableLogScale y ≤
-      2 * (harperAvailableLogScale y / 2) + 1 := by omega
-  have hsub : harperAvailableLogScale y / 2 =
-      harperAvailablePathLength y + 4 := by
-    unfold harperAvailablePathLength
-    omega
-  have hnat : harperAvailableLogScale y ≤
-      2 * harperAvailablePathLength y + 9 := by omega
-  have hnatR : (harperAvailableLogScale y : ℝ) ≤
-      2 * (harperAvailablePathLength y : ℝ) + 9 := by
-    exact_mod_cast hnat
-  linarith
-
-/-- The concrete path is nonempty at every cutoff satisfying the advertised
-availability threshold. -/
-theorem harperAvailablePathLength_pos
-    {y : ℕ} (havail : 16 ≤ harperAvailableLogScale y) :
-    0 < harperAvailablePathLength y := by
-  unfold harperAvailablePathLength
-  omega
 
 end Problem520
 end Erdos

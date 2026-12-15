@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateGaussianNormalization
+module
+
+public import Erdos.Problem1144.HarperCandidateGaussianNormalization
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Matrix Set
 open scoped BigOperators
@@ -19,11 +24,11 @@ def candidateGaussianMaximumTail {ι : Type*} [Fintype ι] [DecidableEq ι]
 private theorem selected_measurable {ι : Type*} [Fintype ι] [DecidableEq ι]
     (J : Finset ι) (K : ℝ) :
     MeasurableSet {x : EuclideanSpace ℝ ι | ∃ i ∈ J, K < |x i|} := by
-  simp only [setOf_exists]
+  simp only [ofPred_exists]
   apply MeasurableSet.iUnion
   intro i
   by_cases hi : i ∈ J
-  · simpa only [hi, true_and] using
+  · simpa only [hi, true_and] using!
       (measurableSet_lt (f := fun _ : EuclideanSpace ℝ ι => K)
         (g := fun x => |x i|) measurable_const (by fun_prop))
   · simp [hi]
@@ -67,7 +72,7 @@ theorem candidate_gaussian_selected_smul_eq
     (fun _ => Real.sqrt c)).measureReal_preimage (selected_measurable J (Real.sqrt c * K)).nullMeasurableSet]
   congr 1
   ext x
-  simp only [mem_preimage, mem_setOf_eq, candidateGaussianDiagonal_apply,
+  simp only [mem_preimage, mem_ofPred_eq, candidateGaussianDiagonal_apply,
     abs_mul, abs_of_pos hs, mul_lt_mul_iff_right₀ hs]
 
 /-- Removing an independent Gaussian covariance component costs its actual
@@ -100,7 +105,7 @@ theorem candidate_gaussian_selected_sum_le
       linarith
   apply (measureReal_mono hsub).trans
   apply (measureReal_union_le _ _).trans_eq
-  simp only [measureReal_prod_prod, measureReal_univ_eq_one, mul_one, one_mul]
+  simp only [measureReal_prod_prod, probReal_univ, mul_one, one_mul]
   rfl
 
 /-- The complete three-PSD/two-tail comparison, under actual Gaussian laws.
@@ -130,7 +135,7 @@ theorem candidate_gaussian_stationary_selected_comparison
   have hsf := candidate_gaussian_selected_sum_le hL hH J KL εS
   have hscaled : (c • L).PosSemidef := by
     have hh := candidateCovarianceDiagonal_posSemidef hL (fun _ => Real.sqrt c)
-    convert hh using 1
+    convert! hh using 1
     ext i j
     simp only [candidateCovarianceDiagonal, Matrix.smul_apply, smul_eq_mul]
     nlinarith only [congrArg (fun z : ℝ => z * L i j) (Real.sq_sqrt hc.le)]

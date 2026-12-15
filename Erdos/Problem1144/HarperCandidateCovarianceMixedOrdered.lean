@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateCovarianceMixedSpacing
-import Mathlib.Data.Finset.Sort
-import Mathlib.Algebra.BigOperators.Intervals
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceMixedSpacing
+public import Mathlib.Data.Finset.Sort
+public import Mathlib.Algebra.BigOperators.Intervals
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset
 open scoped BigOperators Classical
@@ -138,7 +143,7 @@ theorem candidate_sum_survivor_rademacher_interactions_le
     have hn' : n < s.card := by omega
     have h := hgap _ (hvmem n hn') _ (hvmem (n + 1) hn)
       (hvstrict n (n + 1) hn' hn (by omega))
-    simpa [w', t', hv n hn', hn'] using h
+    simpa [w', t', hv n hn', hn'] using! h
   have hsum :
       (∑ ab ∈ (range s.card).offDiag,
         (min (w' ab.1) (w' ab.2) / |t' ab.1 - t' ab.2| +
@@ -160,7 +165,7 @@ theorem candidate_sum_survivor_rademacher_interactions_le
       obtain ⟨hc, hd, _⟩ := Finset.mem_offDiag.mp hcd
       have he₁ := congrArg Prod.fst he
       have he₂ := congrArg Prod.snd he
-      simp only [Prod.fst, Prod.snd] at he₁ he₂
+      simp only at he₁ he₂
       rw [hv _ (mem_range.mp ha), hv _ (mem_range.mp hc)] at he₁
       rw [hv _ (mem_range.mp hb), hv _ (mem_range.mp hd)] at he₂
       exact Prod.ext (congrArg Fin.val (e.injective he₁)) (congrArg Fin.val (e.injective he₂))
@@ -201,28 +206,10 @@ theorem candidate_sum_fintype_rademacher_interactions_le
   cases isEmpty_or_nonempty α with
   | inl h => simp
   | inr h =>
-    letI : Inhabited α := Classical.inhabited_of_nonempty h
-    letI : LinearOrder α := LinearOrder.lift' t hinj
-    simpa only [Finset.card_univ] using
+    let : Inhabited α := Classical.inhabited_of_nonempty h
+    let : LinearOrder α := LinearOrder.lift' t hinj
+    simpa only [Finset.card_univ] using!
       candidate_sum_survivor_rademacher_interactions_le (Finset.univ : Finset α)
         w t (fun i _ => hw i) (fun i _ => ht i) (fun i _ j _ hij => hgap i j hij)
-
-/-- An original immediate-gap bound at surviving indices automatically
-passes to the next surviving height, even when deleted indices intervene. -/
-theorem candidate_sum_survivor_interactions_le_of_original_gaps
-    (m : ℕ) (s : Finset ℕ) (hs : s ⊆ range m) (w t : ℕ → ℝ)
-    (hw : ∀ i ∈ s, 0 < w i) (ht : ∀ i ∈ s, 0 ≤ t i)
-    (hmono : MonotoneOn t (Set.Iio m))
-    (hgap : ∀ i ∈ s, i + 1 < m → w i ≤ t (i + 1) - t i) :
-    (∑ ab ∈ s.offDiag,
-      (min (w ab.1) (w ab.2) / |t ab.1 - t ab.2| +
-        min (w ab.1) (w ab.2) / |t ab.1 + t ab.2|)) ≤
-      8 * (s.card : ℝ) * Real.log ((s.card : ℝ) + 1) := by
-  apply candidate_sum_survivor_rademacher_interactions_le s w t hw ht
-  intro i hi j hj hij
-  have hj' := Finset.mem_range.mp (hs hj)
-  have hi' : i + 1 < m := by omega
-  have h := hmono hi' hj' (by omega : i + 1 ≤ j)
-  linarith [hgap i hi hi']
 
 end Erdos.Problem1144

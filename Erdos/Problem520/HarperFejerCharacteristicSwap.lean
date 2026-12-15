@@ -1,5 +1,10 @@
-import Erdos.Problem520.HarperBlockFirstMoment
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+module
+
+public import Erdos.Problem520.HarperBlockFirstMoment
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory
 
@@ -49,11 +54,11 @@ theorem integral_prod_exp_neg_translate_sub_eq_charFun_sub
     simp only [emu, ← Complex.ofReal_mul, Complex.norm_exp_ofReal_mul_I, le_refl]
   have hfst :
       (∫ p : ℝ × ℝ, emu p.1 ∂(mu.prod nu)) = ∫ z, emu z ∂mu := by
-    simpa only [probReal_univ, one_smul] using
+    simpa only [probReal_univ, one_smul] using!
       (integral_fun_fst (μ := mu) (ν := nu) emu)
   have hsnd :
       (∫ p : ℝ × ℝ, emu p.2 ∂(mu.prod nu)) = ∫ z, emu z ∂nu := by
-    simpa only [probReal_univ, one_smul] using
+    simpa only [probReal_univ, one_smul] using!
       (integral_fun_snd (μ := mu) (ν := nu) emu)
   calc
     (∫ p : ℝ × ℝ,

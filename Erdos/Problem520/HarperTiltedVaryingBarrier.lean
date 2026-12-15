@@ -1,5 +1,10 @@
-import Erdos.Problem520.HarperScheduledOffDiagonalBarrier
-import Erdos.Problem520.HarperVaryingLogPath
+module
+
+public import Erdos.Problem520.HarperScheduledOffDiagonalBarrier
+public import Erdos.Problem520.HarperVaryingLogPath
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Measure ProbabilityTheory Set
 open scoped BigOperators
@@ -60,7 +65,7 @@ theorem iIndepFun_harperScheduledCenteredBlockSumsVarying
       (fun i : Fin n ↦ fun eta : HarperPrimeCube y ↦
         fun p : κ i ↦ eta p.1)
       (harperTiltedCubeLaw y t) := by
-    simpa only [embed] using
+    simpa only [embed] using!
       iIndepFun_piCurry_of_iIndepFun
         (fun p : (i : Fin n) × κ i ↦
           fun eta : HarperPrimeCube y ↦ eta (embed p))
@@ -99,7 +104,7 @@ theorem map_harperScheduledCenteredBlockVectorVarying_eq_pi
       (iIndepFun_harperScheduledCenteredBlockSumsVarying
         y start n t u)
   simpa only [harperScheduledCenteredBlockVectorVarying,
-    harperCenteredLinearBlockLaw] using h
+    harperCenteredLinearBlockLaw] using! h
 
 theorem measurable_harperScheduledCenteredBlockVectorVarying
     (y start n : ℕ) (t : ℝ) (u : Fin n → ℝ) :
@@ -121,7 +126,7 @@ theorem measurableSet_harperPartialSumBarrierSet
           lower k ≤ harperPathPartialSum omega k ∧
             harperPathPartialSum omega k ≤ upper k} by
     ext omega
-    simp only [mem_harperPartialSumBarrierSet, mem_iInter, mem_setOf_eq]]
+    simp only [mem_harperPartialSumBarrierSet, mem_iInter, mem_ofPred_eq]]
   exact MeasurableSet.iInter fun k ↦
     (measurableSet_le measurable_const (hsum k)).inter
       (measurableSet_le (hsum k) measurable_const)
@@ -142,68 +147,6 @@ theorem harperTiltedCubeLaw_real_preimage_centeredBlockVectorVarying_eq_pi
       y start n t u) hA
   rw [map_harperScheduledCenteredBlockVectorVarying_eq_pi] at hmap
   exact hmap.symm
-
-/-- Literal tilted-cube event corresponding to a centered varying-height
-path in the moderate box and below the normalized reverse-log barrier. -/
-def harperTiltedVaryingModerateReverseLogBarrierEvent
-    (y start n : ℕ) (t : ℝ) (u : Fin n → ℝ)
-    (x c : ℝ) (lower : Fin n → ℝ) : Set (HarperPrimeCube y) :=
-  (harperScheduledCenteredBlockVectorVarying y start n t u) ⁻¹'
-    (harperPartialSumBarrierSet lower
-        (harperNormalizedReverseLogBarrier n x c) ∩
-      harperCoordinateBox (harperScheduledModerateRadius start n))
-
-theorem measurableSet_harperTiltedVaryingModerateReverseLogBarrierEvent
-    (y start n : ℕ) (t : ℝ) (u : Fin n → ℝ)
-    (x c : ℝ) (lower : Fin n → ℝ) :
-    MeasurableSet
-      (harperTiltedVaryingModerateReverseLogBarrierEvent
-        y start n t u x c lower) := by
-  unfold harperTiltedVaryingModerateReverseLogBarrierEvent
-  exact ((measurableSet_harperPartialSumBarrierSet lower
-    (harperNormalizedReverseLogBarrier n x c)).inter
-      (measurableSet_harperCoordinateBox
-        (harperScheduledModerateRadius start n))).preimage
-          (measurable_harperScheduledCenteredBlockVectorVarying
-            y start n t u)
-
-/-- Literal tilted-event probability endpoint consumed by the restricted
-first moment: the varying-height centered path, restricted to the moderate
-box and a normalized reverse-log barrier, has probability
-`exp 2 * 64 (x+4) / sqrt n`. -/
-theorem exists_eventually_harperTiltedCubeVaryingModerateReverseLogBarrier_probability_le
-    (M : ℕ) :
-    ∃ J : ℕ, ∀ start : ℕ, J ≤ start → ∀ n : ℕ, 0 < n → ∀ y : ℕ,
-      harperBlockEndpoint (start + n) ≤ y →
-        ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M → ∀ u : Fin n → ℝ,
-          (∀ i : Fin n,
-            |u i - t| *
-                Real.log (harperBlockEndpoint
-                  (start + (i : ℕ) + 1) : ℝ) ≤ (1 / 64 : ℝ)) →
-            ∀ x c : ℝ, 0 ≤ x → 0 ≤ c → ∀ lower : Fin n → ℝ,
-              (harperTiltedCubeLaw y t).real
-                  (harperTiltedVaryingModerateReverseLogBarrierEvent
-                    y start n t u x c lower) ≤
-                Real.exp 2 *
-                  (64 * (x + 4) / Real.sqrt (n : ℝ)) := by
-  obtain ⟨J, hJ⟩ :=
-    exists_eventually_harperScheduledOffDiagonalModerateBoxReverseLogBarrier_probability_le M
-  refine ⟨J, ?_⟩
-  intro start hstart n hn y hy t htLower htUpper u hscale
-    x c hx hc lower
-  have heq :=
-    harperTiltedCubeLaw_real_preimage_centeredBlockVectorVarying_eq_pi
-      y start n t u
-      (harperPartialSumBarrierSet lower
-          (harperNormalizedReverseLogBarrier n x c) ∩
-        harperCoordinateBox (harperScheduledModerateRadius start n))
-      ((measurableSet_harperPartialSumBarrierSet lower
-        (harperNormalizedReverseLogBarrier n x c)).inter
-          (measurableSet_harperCoordinateBox
-            (harperScheduledModerateRadius start n)))
-  rw [harperTiltedVaryingModerateReverseLogBarrierEvent, heq]
-  exact hJ start hstart n hn y hy t htLower htUpper u hscale
-    x c hx hc lower
 
 end Problem520
 end Erdos

@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateEnergyPrefixPinch
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyPrefixPinch
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open Erdos.Problem520
@@ -48,9 +53,9 @@ theorem candidate_integral_rankinSubsetNormalizedDensity
     apply Finset.prod_congr rfl
     intro p hp
     by_cases hpP : p ∈ P
-    · simp only [g, if_pos hpP]
+    · simp only [g, ite_eq_left hpP]
       exact candidate_integral_normalizedRankinCoordinate p.1 a t s
-    · simp only [g, if_neg hpP, integral_const, probReal_univ, one_smul]
+    · simp only [g, ite_eq_right hpP, integral_const, probReal_univ, one_smul]
   rw [hleft, hright] at hfactor
   exact hfactor
 

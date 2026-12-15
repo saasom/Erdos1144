@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceParameterBounds
-import Erdos.Problem1144.HarperCandidateCovarianceGapMoment
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceParameterBounds
+public import Erdos.Problem1144.HarperCandidateCovarianceGapMoment
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter
 open scoped Topology
@@ -77,12 +82,16 @@ theorem candidate_eventually_covarianceSchedule_gapMomentFactor_le
       Problem520.invLog (Problem520.harperBlockEndpoint (candidateCovarianceScheduleStart J T)) ^ 2 ≤
         8 * C := by
     have hh := mul_le_mul_of_nonneg_left hkisq (show 0 ≤ 8 * C by positivity)
-    convert hh using 1 <;> dsimp only [A, Problem520.invLog] <;> push_cast <;> ring
+    rw [mul_one] at hh
+    convert! hh using 1
+    dsimp only [A, Problem520.invLog]
+    push_cast
+    ring
   have herr : Real.exp (2 * C * ((2 * k : ℕ) : ℝ) ^ 2 *
       Problem520.invLog (Problem520.harperBlockEndpoint (candidateCovarianceScheduleStart J T)) ^ 2) ≤
         q ^ k := by
     exact ((Real.exp_le_exp.mpr hE).trans herror).trans
-      (by simpa only [pow_one] using pow_le_pow_right₀ hq1 hk1)
+      (by simpa only [pow_one] using! pow_le_pow_right₀ hq1 hk1)
   have hnormal : (max 1 D) ^ (2 * k) ≤ q ^ (2 * k) :=
     pow_le_pow_left₀ ((by norm_num : (0 : ℝ) ≤ 1).trans (le_max_left _ _)) hD _
   have hlinear : Real.exp (c₀ * ((2 * k : ℕ) : ℝ)) ≤ q ^ (2 * k) := by
@@ -91,7 +100,7 @@ theorem candidate_eventually_covarianceSchedule_gapMomentFactor_le
   have hinteraction : Real.exp (32 * ((2 * k : ℕ) : ℝ) *
       Real.log (((2 * k : ℕ) : ℝ) + 1)) ≤ q ^ (64 * k) := by
     have hlog : Real.log (((2 * k : ℕ) : ℝ) + 1) ≤ Real.log q :=
-      Real.log_le_log (by positivity) (by simpa only [Nat.cast_mul, Nat.cast_ofNat] using hk.2.2)
+      Real.log_le_log (by positivity) (by simpa only [Nat.cast_mul, Nat.cast_ofNat] using! hk.2.2)
     have hh := Real.exp_le_exp.mpr
       (mul_le_mul_of_nonneg_left hlog (show 0 ≤ 32 * ((2 * k : ℕ) : ℝ) by positivity))
     apply hh.trans_eq

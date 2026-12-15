@@ -1,4 +1,9 @@
-import Erdos.Problem520.HarperFractionalRecursion
+module
+
+public import Erdos.Problem520.HarperFractionalRecursion
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped ENNReal
@@ -61,7 +66,7 @@ theorem halfMoment_le_half_add_largeEventHolder_of_largerMoment
     intro omega homega
     have hnot : ¬ a / 2 ≤ W omega := by
       simpa only [G, W, halfMomentLargeEvent, Set.mem_compl_iff,
-        Set.mem_setOf_eq] using homega
+        Set.mem_ofPred_eq] using! homega
     exact (lt_of_not_ge hnot).le
   have hcompl : (∫ omega in Gᶜ, W omega ∂nu) ≤ a / 2 := by
     calc
@@ -97,7 +102,7 @@ theorem halfMoment_le_half_add_largeEventHolder_of_largerMoment
           (nu.real G) ^ (1 - ((1 : ℝ) / 2) / r) *
             (∫ omega, Z omega ^ r ∂nu) ^
               (((1 : ℝ) / 2) / r) := by
-        simpa only [W] using hholder
+        simpa only [W] using! hholder
       _ ≤ (nu.real G) ^ (1 - ((1 : ℝ) / 2) / r) *
           b ^ (((1 : ℝ) / 2) / r) :=
         mul_le_mul_of_nonneg_left hmomentPow
@@ -115,29 +120,6 @@ theorem halfMoment_le_half_add_largeEventHolder_of_largerMoment
     (nu.real G) ^ (1 - ((1 : ℝ) / 2) / r) *
       b ^ (((1 : ℝ) / 2) / r)
   linarith
-
-/-- Concrete `1/2` versus `3/4` form traditionally quoted in Harper's
-positive-probability argument. -/
-theorem halfMoment_le_half_add_largeEventHolder
-    {Omega : Type*} [MeasurableSpace Omega] {nu : Measure Omega}
-    [IsProbabilityMeasure nu] {Z : Omega → ℝ} {a b : ℝ}
-    (hlarge : MeasurableSet (halfMomentLargeEvent Z a))
-    (hZnonneg : ∀ omega, 0 ≤ Z omega)
-    (hhalfInt : Integrable (fun omega ↦ Z omega ^ ((1 : ℝ) / 2)) nu)
-    (hhalfLp : MemLp (fun omega ↦ Z omega ^ ((1 : ℝ) / 2))
-      (ENNReal.ofReal ((3 : ℝ) / 2)) nu)
-    (ha : 0 ≤ a)
-    (hhalf : a ≤ ∫ omega, Z omega ^ ((1 : ℝ) / 2) ∂nu)
-    (hthreeQuarter :
-      (∫ omega, Z omega ^ ((3 : ℝ) / 4) ∂nu) ≤ b) :
-    a / 2 ≤
-      (nu.real (halfMomentLargeEvent Z a)) ^ ((1 : ℝ) / 3) *
-        b ^ ((2 : ℝ) / 3) := by
-  have h := halfMoment_le_half_add_largeEventHolder_of_largerMoment
-    (r := (3 : ℝ) / 4) hlarge hZnonneg hhalfInt
-    (by norm_num; exact hhalfLp) (by norm_num) ha hhalf hthreeQuarter
-  norm_num at h ⊢
-  exact h
 
 /-- The economical `1/2` versus `2/3` form.  This is the useful endpoint for
 Problem 1144 because Problem 520 already proves the sharp `2/3` upper moment. -/
@@ -184,7 +166,7 @@ theorem rpow_four_halfMoment_twoThird_ratio_le_measureReal_largeEvent
   have hdiv :
       (a / 2) / b ^ ((3 : ℝ) / 4) ≤
         (nu.real (halfMomentLargeEvent Z a)) ^ ((1 : ℝ) / 4) := by
-    exact (div_le_iff₀ hbpow).2 (by simpa [mul_comm] using hroot)
+    exact (div_le_iff₀ hbpow).2 (by simpa [mul_comm] using! hroot)
   have hpow := Real.rpow_le_rpow
     (div_nonneg (div_nonneg ha.le (by norm_num)) hbpow.le) hdiv
     (by norm_num : (0 : ℝ) ≤ 4)
@@ -235,106 +217,6 @@ theorem criticalScale_halfMoment_twoThird_probability_lower
       (c * K ^ ((1 : ℝ) / 2) / 2) /
           (C * K ^ ((2 : ℝ) / 3)) ^ ((3 : ℝ) / 4) =
         c / (2 * C ^ ((3 : ℝ) / 4)) := by
-    rw [hden]
-    field_simp [hKhalf.ne', hCpow.ne']
-  rw [hratio] at hraw
-  exact hraw
-
-/-- Explicit probability lower bound obtained by cubing the Holder estimate. -/
-theorem rpow_three_halfMoment_ratio_le_measureReal_largeEvent
-    {Omega : Type*} [MeasurableSpace Omega] {nu : Measure Omega}
-    [IsProbabilityMeasure nu] {Z : Omega → ℝ} {a b : ℝ}
-    (hlarge : MeasurableSet (halfMomentLargeEvent Z a))
-    (hZnonneg : ∀ omega, 0 ≤ Z omega)
-    (hhalfInt : Integrable (fun omega ↦ Z omega ^ ((1 : ℝ) / 2)) nu)
-    (hhalfLp : MemLp (fun omega ↦ Z omega ^ ((1 : ℝ) / 2))
-      (ENNReal.ofReal ((3 : ℝ) / 2)) nu)
-    (ha : 0 < a) (hb : 0 < b)
-    (hhalf : a ≤ ∫ omega, Z omega ^ ((1 : ℝ) / 2) ∂nu)
-    (hthreeQuarter :
-      (∫ omega, Z omega ^ ((3 : ℝ) / 4) ∂nu) ≤ b) :
-    ((a / 2) / b ^ ((2 : ℝ) / 3)) ^ (3 : ℝ) ≤
-      nu.real (halfMomentLargeEvent Z a) := by
-  have hroot := halfMoment_le_half_add_largeEventHolder hlarge hZnonneg
-    hhalfInt hhalfLp ha.le hhalf hthreeQuarter
-  have hbpow : 0 < b ^ ((2 : ℝ) / 3) := Real.rpow_pos_of_pos hb _
-  have hdiv :
-      (a / 2) / b ^ ((2 : ℝ) / 3) ≤
-        (nu.real (halfMomentLargeEvent Z a)) ^ ((1 : ℝ) / 3) := by
-    exact (div_le_iff₀ hbpow).2 (by simpa [mul_comm] using hroot)
-  have hpow := Real.rpow_le_rpow
-    (div_nonneg (div_nonneg ha.le (by norm_num)) hbpow.le) hdiv
-    (by norm_num : (0 : ℝ) ≤ 3)
-  calc
-    ((a / 2) / b ^ ((2 : ℝ) / 3)) ^ (3 : ℝ) ≤
-        ((nu.real (halfMomentLargeEvent Z a)) ^ ((1 : ℝ) / 3)) ^
-          (3 : ℝ) := hpow
-    _ = nu.real (halfMomentLargeEvent Z a) := by
-      rw [← Real.rpow_mul measureReal_nonneg]
-      norm_num
-
-/-- In particular, matching sharp `1/2` and `3/4` moment bounds give a
-strictly positive chance of critical-scale energy. -/
-theorem measureReal_halfMomentLargeEvent_pos
-    {Omega : Type*} [MeasurableSpace Omega] {nu : Measure Omega}
-    [IsProbabilityMeasure nu] {Z : Omega → ℝ} {a b : ℝ}
-    (hlarge : MeasurableSet (halfMomentLargeEvent Z a))
-    (hZnonneg : ∀ omega, 0 ≤ Z omega)
-    (hhalfInt : Integrable (fun omega ↦ Z omega ^ ((1 : ℝ) / 2)) nu)
-    (hhalfLp : MemLp (fun omega ↦ Z omega ^ ((1 : ℝ) / 2))
-      (ENNReal.ofReal ((3 : ℝ) / 2)) nu)
-    (ha : 0 < a) (hb : 0 < b)
-    (hhalf : a ≤ ∫ omega, Z omega ^ ((1 : ℝ) / 2) ∂nu)
-    (hthreeQuarter :
-      (∫ omega, Z omega ^ ((3 : ℝ) / 4) ∂nu) ≤ b) :
-    0 < nu.real (halfMomentLargeEvent Z a) := by
-  have hbound := rpow_three_halfMoment_ratio_le_measureReal_largeEvent
-    hlarge hZnonneg hhalfInt hhalfLp ha hb hhalf hthreeQuarter
-  exact (Real.rpow_pos_of_pos
-    (div_pos (div_pos ha (by norm_num)) (Real.rpow_pos_of_pos hb _)) _).trans_le
-      hbound
-
-/-- Scale-free form used by the critical energy argument.  If the `1/2`
-moment is bounded below by `c * K^(1/2)` and the `3/4` moment is bounded above
-by `C * K^(3/4)`, then the common scale `K` cancels completely and leaves a
-fixed probability lower bound. -/
-theorem criticalScale_halfMomentLargeEvent_probability_lower
-    {Omega : Type*} [MeasurableSpace Omega] {nu : Measure Omega}
-    [IsProbabilityMeasure nu] {Z : Omega → ℝ} {c C K : ℝ}
-    (hlarge : MeasurableSet
-      (halfMomentLargeEvent Z (c * K ^ ((1 : ℝ) / 2))))
-    (hZnonneg : ∀ omega, 0 ≤ Z omega)
-    (hhalfInt : Integrable (fun omega ↦ Z omega ^ ((1 : ℝ) / 2)) nu)
-    (hhalfLp : MemLp (fun omega ↦ Z omega ^ ((1 : ℝ) / 2))
-      (ENNReal.ofReal ((3 : ℝ) / 2)) nu)
-    (hc : 0 < c) (hC : 0 < C) (hK : 0 < K)
-    (hhalf :
-      c * K ^ ((1 : ℝ) / 2) ≤
-        ∫ omega, Z omega ^ ((1 : ℝ) / 2) ∂nu)
-    (hthreeQuarter :
-      (∫ omega, Z omega ^ ((3 : ℝ) / 4) ∂nu) ≤
-        C * K ^ ((3 : ℝ) / 4)) :
-    (c / (2 * C ^ ((2 : ℝ) / 3))) ^ (3 : ℝ) ≤
-      nu.real (halfMomentLargeEvent Z (c * K ^ ((1 : ℝ) / 2))) := by
-  have ha : 0 < c * K ^ ((1 : ℝ) / 2) :=
-    mul_pos hc (Real.rpow_pos_of_pos hK _)
-  have hb : 0 < C * K ^ ((3 : ℝ) / 4) :=
-    mul_pos hC (Real.rpow_pos_of_pos hK _)
-  have hraw := rpow_three_halfMoment_ratio_le_measureReal_largeEvent
-    hlarge hZnonneg hhalfInt hhalfLp ha hb hhalf hthreeQuarter
-  have hKhalf : 0 < K ^ ((1 : ℝ) / 2) := Real.rpow_pos_of_pos hK _
-  have hden :
-      (C * K ^ ((3 : ℝ) / 4)) ^ ((2 : ℝ) / 3) =
-        C ^ ((2 : ℝ) / 3) * K ^ ((1 : ℝ) / 2) := by
-    rw [Real.mul_rpow hC.le (Real.rpow_nonneg hK.le _),
-      ← Real.rpow_mul hK.le]
-    congr 2
-    norm_num
-  have hCpow : 0 < C ^ ((2 : ℝ) / 3) := Real.rpow_pos_of_pos hC _
-  have hratio :
-      (c * K ^ ((1 : ℝ) / 2) / 2) /
-          (C * K ^ ((3 : ℝ) / 4)) ^ ((2 : ℝ) / 3) =
-        c / (2 * C ^ ((2 : ℝ) / 3)) := by
     rw [hden]
     field_simp [hKhalf.ne', hCpow.ne']
   rw [hratio] at hraw

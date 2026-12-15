@@ -1,10 +1,16 @@
+module
+
+public import Mathlib.Analysis.Complex.RealDeriv
+public import Mathlib.Analysis.InnerProductSpace.Basic
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
+
 /-
 Copyright (c) 2024 Michael Stoll. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Michael Stoll
 -/
-import Mathlib.Analysis.Complex.RealDeriv
-import Mathlib.Analysis.InnerProductSpace.Basic
 
 /-!
 ### Auxiliary lemmas
@@ -22,8 +28,6 @@ lemma deriv_ofReal (x : ℝ) : deriv ofReal x = 1 :=
 lemma differentiableAt_ofReal (x : ℝ) : DifferentiableAt ℝ ofReal x :=
   (hasDerivAt_ofReal x).differentiableAt
 
-lemma differentiable_ofReal : Differentiable ℝ ofReal :=
-  ofRealCLM.differentiable
 
 end Complex
 
@@ -56,7 +60,7 @@ lemma HasDerivAt.of_hasDerivAt_ofReal_comp {z : ℝ} {f : ℝ → ℝ} {u : ℂ}
     simp only [Function.comp_def, imCLM_apply, ofReal_im, deriv_const] at H
     rwa [eq_comm, comp_apply, imCLM_apply, toSpanSingleton_apply_one] at H
   refine ⟨u, rfl, ?_⟩
-  convert (reCLM.hasFDerivAt.comp z hf.hasFDerivAt).hasDerivAt
+  convert! (reCLM.hasFDerivAt.comp z hf.hasFDerivAt).hasDerivAt
   rw [comp_apply, toSpanSingleton_apply_one, reCLM_apply, ofReal_re]
 
 lemma DifferentiableAt.ofReal_comp_iff {z : ℝ} {f : ℝ → ℝ} :
@@ -76,4 +80,3 @@ lemma deriv.ofReal_comp {z : ℝ} {f : ℝ → ℝ} :
   · have hf' := mt DifferentiableAt.ofReal_comp_iff.mp hf
     rw [deriv_zero_of_not_differentiableAt hf, deriv_zero_of_not_differentiableAt hf',
       Complex.ofReal_zero]
-

@@ -1,5 +1,10 @@
-import Erdos.Problem520.HarperParseval
-import Erdos.Problem520.HarperWeightedAssembly
+module
+
+public import Erdos.Problem520.HarperParseval
+public import Erdos.Problem520.HarperWeightedAssembly
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set
 open scoped BigOperators
@@ -172,7 +177,7 @@ theorem integral_harperEulerDensity_eq_sum_unitIntervals_add_tail
   let w : ℝ → ℝ := fun t ↦
     harperEulerDensity y omega t / ((1 / 2 : ℝ) ^ 2 + t ^ 2)
   have hw : Integrable w := by
-    simpa only [w, show ((1 / 2 : ℝ) ^ 2) = 1 / 4 by norm_num] using
+    simpa only [w, show ((1 / 2 : ℝ) ^ 2) = 1 / 4 by norm_num] using!
       integrable_harperEulerDensity_div_cauchyKernel y omega
   change (∫ t : ℝ, w t) =
     (∑ n ∈ Finset.range M,
@@ -256,16 +261,16 @@ theorem weighted_harperEulerUnitInterval_div_log_le
         (integrableOn_harperEulerDensity_unitInterval y false n omega)
         (fun t ht ↦ harperEulerDensity_nonneg y omega t)
       have hdiv := (div_le_div_iff_of_pos_right hlog).2 hshell
-      simpa only [harperEulerUnitInterval, Bool.false_eq_true, if_false,
-        harperEulerLocalEnergy] using
+      simpa only [harperEulerUnitInterval, Bool.false_eq_true, ite_false,
+        harperEulerLocalEnergy] using!
         hdiv.trans_eq (by ring)
   | true =>
       have hshell := setIntegral_Ico_div_cauchyKernel_le_shell
         (integrableOn_harperEulerDensity_unitInterval y true n omega)
         (fun t ht ↦ harperEulerDensity_nonneg y omega t)
       have hdiv := (div_le_div_iff_of_pos_right hlog).2 hshell
-      simpa only [harperEulerUnitInterval, if_true,
-        harperEulerLocalEnergy] using
+      simpa only [harperEulerUnitInterval, ite_true,
+        harperEulerLocalEnergy] using!
         hdiv.trans_eq (by ring)
 
 /-- The concrete Euler local energies and concrete tail remainder satisfy the

@@ -1,7 +1,12 @@
-import Erdos.Problem1144.HarperCandidateStationarySquarefreeLower
-import Erdos.Problem1144.HarperCandidateStationaryWhiteAveraging
-import Erdos.Problem1144.HarperCandidateStationaryGaussianTailRates
-import Erdos.Problem1144.HarperCandidateScheduleBlockWhiteGeometry
+module
+
+public import Erdos.Problem1144.HarperCandidateStationarySquarefreeLower
+public import Erdos.Problem1144.HarperCandidateStationaryWhiteAveraging
+public import Erdos.Problem1144.HarperCandidateStationaryGaussianTailRates
+public import Erdos.Problem1144.HarperCandidateScheduleBlockWhiteGeometry
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter MeasureTheory Set
 open scoped Topology
@@ -61,7 +66,7 @@ theorem candidate_exists_scheduled_completeWhite_crossing :
   have hhi := (hhighT v).2
   have hex := (hextT u (fun i => by
     have hh := (hg i).2.2.1.1
-    convert hh using 1 <;> ring)).2
+    convert! hh using 1; ring)).2
   change p ≤ ∫ ω, candidateComparisonWhiteCrossing true v
     (T / candidateScheduleW κ T) selector
       (candidateStationaryWhiteTransferThreshold C κ β T K) ω

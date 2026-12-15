@@ -1,6 +1,13 @@
-import Mathlib.Probability.Distributions.Gaussian.Real
-import Mathlib.Probability.Moments.SubGaussian
-import Mathlib.MeasureTheory.Integral.Prod
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Mathlib.Probability.Moments.SubGaussian
+public import Mathlib.MeasureTheory.Integral.Prod
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped BigOperators NNReal
@@ -21,7 +28,7 @@ parameter. No joint independence is involved. -/
 theorem candidate_hasSubgaussianMGF_of_gaussianReal
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     {X : Ω → ℝ} {σ v : ℝ≥0}
-    (hX : P.map X = gaussianReal 0 σ) (hσ : σ ≤ v) :
+    (hX : HasLaw X (gaussianReal 0 σ) P) (hσ : σ ≤ v) :
     HasSubgaussianMGF X v P where
   integrable_exp_mul t := by
     rw [← mgf_pos_iff, mgf_gaussianReal hX t]
@@ -35,12 +42,12 @@ theorem candidate_hasSubgaussianMGF_of_gaussianReal
 theorem candidate_gaussian_absolute_tail_le
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     {X : Ω → ℝ} {σ v : ℝ≥0} {r : ℝ}
-    (hX : P.map X = gaussianReal 0 σ) (hσ : σ ≤ v) (hr : 0 ≤ r) :
+    (hX : HasLaw X (gaussianReal 0 σ) P) (hσ : σ ≤ v) (hr : 0 ≤ r) :
     P.real {ω | r ≤ |X ω|} ≤ 2 * Real.exp (-r ^ 2 / (2 * v)) := by
   have h := candidate_hasSubgaussianMGF_of_gaussianReal hX hσ
   have heq : {ω | r ≤ |X ω|} = {ω | r ≤ X ω} ∪ {ω | r ≤ -X ω} := by
     ext ω
-    simp only [mem_setOf_eq, mem_union]
+    simp only [mem_ofPred_eq, mem_union]
     exact le_abs
   rw [heq]
   calc
@@ -55,7 +62,7 @@ theorem candidate_gaussian_maximum_tail_le
     {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
     {P : Measure Ω} [IsProbabilityMeasure P]
     {X : ι → Ω → ℝ} {σ : ι → ℝ≥0} {v : ℝ≥0} {r : ℝ}
-    (hX : ∀ i, P.map (X i) = gaussianReal 0 (σ i))
+    (hX : ∀ i, HasLaw (X i) (gaussianReal 0 (σ i)) P)
     (hσ : ∀ i, σ i ≤ v) (hr : 0 ≤ r) :
     P.real {ω | ∃ i, r ≤ |X i ω|} ≤
       2 * Fintype.card ι * Real.exp (-r ^ 2 / (2 * v)) := by
@@ -76,12 +83,12 @@ private theorem candidate_product_event_real_eq_integral
     (integrable_const _).indicator hE
   calc
     _ = ∫ z, E.indicator (fun _ ↦ (1 : ℝ)) z ∂Q.prod P := by
-      simpa using (integral_indicator_const (μ := Q.prod P) (1 : ℝ) hE).symm
+      simpa using! (integral_indicator_const (μ := Q.prod P) (1 : ℝ) hE).symm
     _ = ∫ ω, ∫ ξ, E.indicator (fun _ ↦ (1 : ℝ)) (ω, ξ) ∂P ∂Q := integral_prod _ hi
     _ = _ := by
       apply integral_congr_ae
       filter_upwards [] with ω
-      simpa [Set.indicator] using integral_indicator_const (μ := P) (1 : ℝ)
+      simpa [Set.indicator] using! integral_indicator_const (μ := P) (1 : ℝ)
         (hE.preimage (show Measurable (fun ξ : Ξ ↦ (ω, ξ)) from
           measurable_const.prodMk measurable_id))
 
@@ -106,7 +113,7 @@ theorem candidate_gaussian_maximum_tail_le_random_variance
   let c : ℝ := 2 * Fintype.card ι * Real.exp (-r ^ 2 / (2 * v))
   have hE : MeasurableSet E := by
     change MeasurableSet {z | ∃ i, r ≤ |X i z|}
-    simp only [setOf_exists]
+    simp only [ofPred_exists]
     exact MeasurableSet.iUnion fun i ↦ measurableSet_le measurable_const (hXmeas i).abs
   have hB : MeasurableSet B := measurableSet_lt measurable_const hVmeas
   have hc : 0 ≤ c := by dsimp [c]; positivity
@@ -115,21 +122,22 @@ theorem candidate_gaussian_maximum_tail_le_random_variance
   have hfiber : ∀ ω, (∫ ξ, E.indicator (fun _ ↦ (1 : ℝ)) (ω, ξ) ∂P) =
       P.real {ξ | ∃ i, r ≤ |X i (ω, ξ)|} := by
     intro ω
-    simpa [Set.indicator, E] using integral_indicator_const (μ := P) (1 : ℝ)
+    simpa [Set.indicator, E] using! integral_indicator_const (μ := P) (1 : ℝ)
       (hE.preimage (show Measurable (fun ξ : Ξ ↦ (ω, ξ)) from
         measurable_const.prodMk measurable_id))
   have hfint : Integrable (fun ω ↦ P.real {ξ | ∃ i, r ≤ |X i (ω, ξ)|}) Q := by
-    simpa only [hfiber] using hi.integral_prod_left
+    simpa only [hfiber] using! hi.integral_prod_left
   have hfbound : ∀ ω, P.real {ξ | ∃ i, r ≤ |X i (ω, ξ)|} ≤
       B.indicator (fun _ ↦ (1 : ℝ)) ω + c := by
     intro ω
     by_cases hω : ω ∈ B
-    · simpa only [Set.indicator_of_mem hω] using
+    · simpa only [Set.indicator_of_mem hω] using!
         (measureReal_le_one (μ := P) (s := {ξ | ∃ i, r ≤ |X i (ω, ξ)|})).trans
           (le_add_of_nonneg_right hc)
     · have hV : V ω ≤ v := le_of_not_gt hω
-      simpa only [Set.indicator_of_notMem hω, zero_add] using
-        candidate_gaussian_maximum_tail_le (hX ω) (fun i ↦ (hσ ω i).trans hV) hr
+      simpa only [Set.indicator_of_notMem hω, zero_add] using!
+        candidate_gaussian_maximum_tail_le (X := fun i ξ => X i (ω, ξ))
+          (σ := σ ω) (P := P) (fun i => ⟨((hXmeas i).comp (measurable_const.prodMk measurable_id)).aemeasurable, hX ω i⟩) (fun i ↦ (hσ ω i).trans hV) hr
   have hint := integral_mono hfint
     (((integrable_const (μ := Q) (1 : ℝ)).indicator hB).add (integrable_const c)) hfbound
   simp only [Pi.add_apply] at hint
@@ -177,38 +185,8 @@ theorem candidate_gaussian_maximum_tail_le_log_variance
     show 2 * Real.log (2 * Fintype.card ι) =
       Real.log (2 * Fintype.card ι) + Real.log (2 * Fintype.card ι) by ring,
     Real.exp_add, Real.exp_log (by positivity)] at h
-  convert h using 1
+  convert! h using 1
   rw [hvval]
   field_simp [hr.ne', hl.ne', hn.ne']
-
-/-- Conditional Gaussian error fields vanish uniformly in probability when
-the expected common variance times the logarithm of the grid size vanishes. -/
-theorem candidate_gaussian_maximum_tendsto_zero_of_log_variance
-    {Ω Ξ : Type*} {ι : ℕ → Type*} [MeasurableSpace Ω] [MeasurableSpace Ξ]
-    [∀ n, Fintype (ι n)] [∀ n, Nonempty (ι n)]
-    {Q : Measure Ω} {P : Measure Ξ} [IsProbabilityMeasure Q] [IsProbabilityMeasure P]
-    {X : (n : ℕ) → ι n → Ω × Ξ → ℝ}
-    {σ : (n : ℕ) → Ω → ι n → ℝ≥0} {V : ℕ → Ω → ℝ≥0} {r : ℝ}
-    (hXmeas : ∀ n i, Measurable (X n i)) (hVmeas : ∀ n, Measurable (V n))
-    (hX : ∀ n ω i, P.map (fun ξ ↦ X n i (ω, ξ)) = gaussianReal 0 (σ n ω i))
-    (hσ : ∀ n ω i, σ n ω i ≤ V n ω)
-    (hVi : ∀ n, Integrable (fun ω ↦ (V n ω : ℝ)) Q) (hr : 0 < r)
-    (hcard : Filter.Tendsto (fun n ↦ (Fintype.card (ι n) : ℝ)) Filter.atTop Filter.atTop)
-    (hvar : Filter.Tendsto
-      (fun n ↦ Real.log (2 * Fintype.card (ι n)) * ∫ ω, (V n ω : ℝ) ∂Q)
-      Filter.atTop (nhds 0)) :
-    Filter.Tendsto (fun n ↦ (Q.prod P).real {z | ∃ i, r ≤ |X n i z|})
-      Filter.atTop (nhds 0) := by
-  have hmain := (hvar.const_mul 4).div_const (r ^ 2)
-  have htail : Filter.Tendsto (fun n ↦ 1 / (2 * (Fintype.card (ι n) : ℝ)))
-      Filter.atTop (nhds 0) := by
-    exact Filter.Tendsto.const_div_atTop (hcard.const_mul_atTop (by norm_num)) 1
-  have htotal := hmain.add htail
-  simp only [mul_zero, zero_div, zero_add] at htotal
-  apply Filter.Tendsto.squeeze (g := fun _ ↦ (0 : ℝ)) tendsto_const_nhds htotal
-  · exact fun _ ↦ measureReal_nonneg
-  · intro n
-    simpa only [mul_assoc] using candidate_gaussian_maximum_tail_le_log_variance
-      (hXmeas n) (hVmeas n) (hX n) (hσ n) (hVi n) hr
 
 end Erdos.Problem1144

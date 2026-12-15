@@ -1,6 +1,10 @@
-import Erdos.Problem1144.HarperCandidateGaussianWhiteGeometry
-import Erdos.Problem1144.HarperCandidateGaussianLowerTailAsymptotics
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+module
+
+public import Erdos.Problem1144.HarperCandidateGaussianWhiteGeometry
+public import Erdos.Problem1144.HarperCandidateGaussianLowerTailAsymptotics
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter Asymptotics ProbabilityTheory
 open scoped Topology
@@ -24,7 +28,7 @@ theorem candidate_tendsto_polynomialSize_gaussianPDF_loglog_threshold
       atTop (nhds 0) := by
     have h := ((isLittleO_log_rpow_rpow_atTop (2 * k : ℕ)
       (by norm_num : (0 : ℝ) < 1 / 2)).tendsto_div_nhds_zero).comp hx
-    simpa only [Real.rpow_natCast, Real.sqrt_eq_rpow] using h
+    simpa only [Real.rpow_natCast, Real.sqrt_eq_rpow] using! h
   have hg : Tendsto (fun T : ℝ => x T / Real.log T) atTop (nhds 1) := by
     have h := (tendsto_inv_atTop_zero.comp Real.tendsto_log_atTop).add_const 1
     simp only [zero_add] at h

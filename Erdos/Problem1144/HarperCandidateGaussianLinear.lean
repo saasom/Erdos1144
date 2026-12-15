@@ -1,5 +1,12 @@
-import Erdos.Problem1144.HarperCandidateGaussianCoupling
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+module
+
+public import Mathlib.Probability.Distributions.Gaussian.Fernique
+
+public import Erdos.Problem1144.HarperCandidateGaussianCoupling
+public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Matrix WithLp
 open scoped BigOperators RealInnerProductSpace
@@ -13,10 +20,6 @@ noncomputable def candidateGaussianLinear {ι P : Type*} [Fintype ι] [Fintype P
   map_add' x y := by ext i; simp [mul_add, Finset.sum_add_distrib]
   map_smul' a x := by ext i; simp [Finset.mul_sum, mul_left_comm]
   cont := Continuous.comp' (by fun_prop) (continuous_pi (by dsimp; fun_prop))
-
-@[simp] theorem candidateGaussianLinear_apply {ι P : Type*} [Fintype ι] [Fintype P]
-    (c : Matrix ι P ℝ) (x : EuclideanSpace ℝ P) (i : ι) :
-    candidateGaussianLinear c x i = ∑ p, c i p * x p := rfl
 
 /-- Finite Gaussian linear combinations have their literal Gram covariance. -/
 theorem candidate_gaussian_linear_covariance {ι P : Type*} [Fintype ι] [Fintype P]
@@ -95,7 +98,7 @@ theorem candidate_gaussian_bin_gram_eq
     let c : Matrix ι (Sigma P) ℝ := fun i q => b i q.1 * Real.sqrt (w q.1 q.2)
     let d : Matrix ι B ℝ := fun i j => b i j * Real.sqrt (∑ p, w j p)
     c * cᴴ = d * dᴴ := by
-  dsimp only
+  intro c d
   ext i k
   simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, star_trivial, Fintype.sum_sigma]
   apply Finset.sum_congr rfl

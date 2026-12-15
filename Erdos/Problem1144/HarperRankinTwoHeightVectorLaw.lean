@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperRankinTwoHeightCharacteristic
-import Erdos.Problem1144.HarperTwoHeightVectorLaw
+module
+
+public import Erdos.Problem1144.HarperRankinTwoHeightCharacteristic
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ComplexConjugate ENNReal NNReal
@@ -43,8 +47,7 @@ instance harperRankinTwoHeightPrimeBlockVectorLaw_isProbabilityMeasure
     IsProbabilityMeasure
       (harperRankinTwoHeightPrimeBlockVectorLaw y S a ha t s) := by
   unfold harperRankinTwoHeightPrimeBlockVectorLaw
-  exact Measure.isProbabilityMeasure_map
-    (measurable_of_finite _).aemeasurable
+  infer_instance
 
 theorem charFunDual_harperRankinTwoHeightPrimeBlockVectorLaw
     (y : ℕ) (S : Finset (Problem520.HarperPrimeIndex y))
@@ -90,10 +93,6 @@ theorem norm_charFunDual_harperRankinTwoHeightScheduledVectorLaw_sub_gaussian_le
   exact
     norm_harperRankinTwoHeightScheduledProjectedCubeCharacteristic_sub_gaussian_le
       y j a ha t s v w hfrequency
-
-#print axioms Erdos.Problem1144.harperTwoHeightProjection_rankinBlockVector
-#print axioms Erdos.Problem1144.charFunDual_harperRankinTwoHeightPrimeBlockVectorLaw
-#print axioms Erdos.Problem1144.norm_charFunDual_harperRankinTwoHeightScheduledVectorLaw_sub_gaussian_le
 
 end
 

@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceTerminalScreen
-import Erdos.Problem1144.HarperCandidateCovarianceFrequencyCommon
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceTerminalScreen
+public import Erdos.Problem1144.HarperCandidateCovarianceFrequencyCommon
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal
@@ -10,7 +15,7 @@ private theorem dyadic_cover (d : ℕ) {x : ℝ}
     (hx : (1 / 2 : ℝ) ^ (d + 1) < x) (hx1 : x ≤ 1) :
     ∃ j ≤ d, (1 / 2 : ℝ) ^ (j + 1) < x ∧ x ≤ (1 / 2 : ℝ) ^ j := by
   induction d with
-  | zero => exact ⟨0, le_refl _, hx, by simpa using hx1⟩
+  | zero => exact ⟨0, le_refl _, hx, by simpa using! hx1⟩
   | succ d ih =>
     by_cases h : (1 / 2 : ℝ) ^ (d + 1) < x
     · obtain ⟨j, hj, hlow, hhigh⟩ := ih h
@@ -57,7 +62,7 @@ private theorem setIntegral_le_add_of_subset_union (y : ℕ) (t : ℝ)
   have hn := Problem520.harperEulerDensity_nonneg y ω t
   by_cases hωD : ω ∈ D <;> by_cases hωA : ω ∈ A <;> by_cases hωB : ω ∈ B <;>
     simp [hωD, hωA, hωB, hn]
-  exact False.elim (by simpa [hωA, hωB] using hsub hωD)
+  exact False.elim (by simpa [hωA, hωB] using! hsub hωD)
 
 /-- The common-event integrated deletion estimate now permits the full
 terminal prefix `j=N`. Interior cutoffs use the established suffix bound;
@@ -118,13 +123,13 @@ theorem candidate_exists_covarianceCommonFrequencyDeletion_terminal_integral_le 
     have hiB := hI d start M (by omega) hM N a ha (s.erase N) hs' y hy W hW t ht
     have htB := hT d start M (by omega) hM N hN y hy W hW t ht
     have h := hb.trans (add_le_add hiB htB)
-    convert h using 1 <;> ring
+    convert! h using 1; ring
   have h := candidate_integral_eulerFrequencyMass_le y
     (candidate_measurableSet_covarianceFrequencyWindow d M)
     (candidate_measurableSet_covarianceCommonFrequencyDeletion start N M W s)
     (mul_nonneg (Problem520.primeEnergyNormalizer_pos y).le
       (add_nonneg (candidate_covarianceFrequencyDeletionBudget_nonneg hC hW start N a (s.erase N))
         (candidate_covarianceTerminalDeletionBudget_nonneg hD hW start N))) hsection
-  convert h using 1 <;> ring
+  convert! h using 1; ring
 
 end Erdos.Problem1144

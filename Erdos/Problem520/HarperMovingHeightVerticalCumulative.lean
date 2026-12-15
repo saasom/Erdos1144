@@ -1,5 +1,12 @@
-import Erdos.Problem520.HarperMovingHeightCumulative
-import Erdos.Problem520.HarperGoodEventBarrierBridge
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem520.HarperMovingHeightCumulative
+public import Erdos.Problem520.HarperGoodEventBarrierBridge
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Set Function Filter Finset MeasureTheory ProbabilityTheory Topology
 open scoped BigOperators
@@ -34,13 +41,13 @@ theorem sum_range_inv_nat_succ_sq_le_two (m : ℕ) :
       omega
     _ = ∑ i ∈ Finset.Ico 1 (m + 1), (((i : ℝ) ^ 2)⁻¹) := by
       symm
-      simpa using
+      simpa using!
         (Finset.sum_Ico_eq_sum_range
           (fun i : ℕ ↦ (((i : ℝ) ^ 2)⁻¹)) 1 (m + 1))
     _ = ∑ i ∈ Finset.Ioo 0 (m + 1), (((i : ℝ) ^ 2)⁻¹) := by
       rw [hset]
     _ ≤ 2 / ((0 : ℝ) + 1) := by
-      simpa using (sum_Ioo_inv_sq_le (α := ℝ) 0 (m + 1))
+      simpa using! (sum_Ioo_inv_sq_le (α := ℝ) 0 (m + 1))
     _ = 2 := by norm_num
 
 /-- Reindex an initial interval in `Fin n` as the corresponding smaller
@@ -84,7 +91,7 @@ theorem sum_Iic_harperScheduledVerticalScaleBudget_le_one_thirtyTwo
             (64 * ((((i.val + 1 : ℕ) : ℝ) ^ 2))) := hsubset
     _ = ∑ i ∈ Finset.range n,
           (1 : ℝ) / (64 * ((((i + 1 : ℕ) : ℝ) ^ 2))) := by
-      simpa only [Nat.cast_add, Nat.cast_one] using
+      simpa only [Nat.cast_add, Nat.cast_one] using!
         (Fin.sum_univ_eq_sum_range
           (fun i : ℕ ↦
             (1 : ℝ) / (64 * ((((i + 1 : ℕ) : ℝ) ^ 2)))) n)
@@ -142,7 +149,7 @@ theorem exists_harperScheduledMovingHeightVerticalCumulativeDrift_close :
       start n t)
     (sum_Iic_harperScheduledVerticalScaleBudget_le_one_thirtyTwo) k
   rw [show (9 / 2 : ℝ) * (1 / 32 : ℝ) = 9 / 64 by norm_num] at h
-  simpa only [harperScheduledVerticalCumulativeDrift] using h
+  simpa only [harperScheduledVerticalCumulativeDrift] using! h
 
 /-- The corresponding sharp cumulative theorem on every shrinking central
 dyadic band.  Its constants and checkpoint surcharge are independent of the
@@ -197,7 +204,7 @@ theorem exists_harperScheduledCentralBandVerticalCumulativeDrift_close :
           (harperScheduledReciprocalEnvelope c₀ C₀) start := by
     rw [sum_Iic_eq_sum_fin_prefix
       (fun q ↦ harperScheduledReciprocalMass y (start + q)) k]
-    simpa only [m] using herr.1
+    simpa only [m] using! herr.1
   have hmeanPoint : ∀ i : Fin m,
       harperLogMainBlockMean y
           (harperScheduledPrimeBlock y (start + (i : ℕ))) t t =
@@ -210,7 +217,7 @@ theorem exists_harperScheduledCentralBandVerticalCumulativeDrift_close :
     intro i
     simpa only [harperScheduledReciprocalMass,
       harperScheduledOscillationMass,
-      harperScheduledDiagonalCorrection] using
+      harperScheduledDiagonalCorrection] using!
         harperScheduledDiagonalMainMean_eq y (start + (i : ℕ)) t
   have hmeanSum :
       (∑ i : Fin m,
@@ -305,15 +312,15 @@ theorem exists_harperScheduledCentralBandVerticalCumulativeDrift_close :
     have hR : |R - (m : ℝ) * Real.log 2| ≤
         harperScheduledErrorTail
           (harperScheduledReciprocalEnvelope c₀ C₀) start := by
-      simpa only [R] using herr.1
+      simpa only [R] using! herr.1
     have hO : |O| ≤ harperScheduledErrorTail
         (harperScheduledDyadicOscillationEnvelope d c C) start := by
-      simpa only [O] using hoscillationSum
+      simpa only [O] using! hoscillationSum
     have hQ0 : 0 ≤ Q := by
-      simpa only [Q] using hcorrection0
+      simpa only [Q] using! hcorrection0
     have hQ : Q ≤
         2 * harperScheduledErrorTail harperScheduledSquareEnvelope start := by
-      simpa only [Q] using hcorrection
+      simpa only [Q] using! hcorrection
     change |R + (1 / 2 : ℝ) * O - Q - (m : ℝ) * Real.log 2| ≤ _
     calc
       |R + (1 / 2 : ℝ) * O - Q - (m : ℝ) * Real.log 2| =
@@ -359,7 +366,7 @@ theorem exists_harperScheduledCentralBandVerticalCumulativeDrift_close :
     rw [sum_Iic_eq_sum_fin_prefix
       (fun q ↦ harperLogMainBlockMean y
         (harperScheduledPrimeBlock y (start + q)) t t) k]
-    simpa only [m] using hdiagonalFin
+    simpa only [m] using! hdiagonalFin
   have hyi : ∀ i : Fin n,
       harperBlockEndpoint (start + (i : ℕ) + 1) ≤ y := by
     intro i
@@ -372,7 +379,7 @@ theorem exists_harperScheduledCentralBandVerticalCumulativeDrift_close :
         (9 / 2 : ℝ) *
           ((1 : ℝ) / (64 * (((i.val + 1 : ℕ) : ℝ) ^ 2))) := by
     intro i
-    simpa only [harperScheduledMainMeanVectorVarying] using
+    simpa only [harperScheduledMainMeanVectorVarying] using!
       hperturb 0 (start + (i : ℕ)) y (by norm_num; omega) (hyi i)
         t (harperScheduledVerticalCheckpoint start n t i)
         ((1 : ℝ) / (64 * (((i.val + 1 : ℕ) : ℝ) ^ 2)))
@@ -447,7 +454,7 @@ theorem exists_harperScheduledCentralBandVerticalCumulativeDrift_close :
             harperLogMainBlockMean y
               (harperScheduledPrimeBlock y (start + (i : ℕ))) t t) -
           ((k.val + 1 : ℕ) : ℝ) * Real.log 2)
-      convert htriangle using 1 <;> ring
+      convert! htriangle using 1; ring
     _ ≤ (9 / 64 : ℝ) +
         (harperScheduledErrorTail
             (harperScheduledReciprocalEnvelope c₀ C₀) start +

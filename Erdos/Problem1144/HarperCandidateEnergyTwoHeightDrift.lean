@@ -1,5 +1,11 @@
-import Erdos.Problem1144.HarperRankinTwoHeightCovariance
-import Erdos.Problem1144.HarperTwoHeightDriftControl
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperRankinTwoHeightCovariance
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators Topology
@@ -75,7 +81,7 @@ theorem candidate_rankinTwoHeightCenteredPrimeDrift_sub_weightedCosine_le
       dsimp only [qt, x, harperRankinTwoHeightPrimeCoefficient]
       ring
     rw [heq]
-    simpa using mul_le_mul_of_nonneg_right hcosSq hxPos.le
+    simpa using! mul_le_mul_of_nonneg_right hcosSq hxPos.le
   have hMformula : M = A ^ (2 : Nat) + 4 * qt * qs := by
     dsimp only [M]
     rw [harperRankinTwoHeightPrimeNormalizer_eq_correlation]
@@ -173,7 +179,7 @@ theorem candidate_rankinTwoHeightCenteredPrimeDrift_sub_weightedCosine_le
     _ ≤ (64 * x ^ (2 : Nat)) * D := by
       have hxSq : 0 ≤ x ^ (2 : Nat) := sq_nonneg x
       have : (1 / 2 : Real) ≤ D := (by norm_num : (1 / 2 : Real) ≤ 3 / 4).trans
-        (by simpa only [D] using hDlower)
+        (by simpa only [D] using! hDlower)
       nlinarith
 
 /-- Blockwise accumulation of the inverse-square prime error. -/
@@ -200,9 +206,9 @@ theorem candidate_rankinTwoHeightCenteredBlockDrift_sub_weightedCosineSum_le
     _ ≤ ∑ p ∈ S, 64 * (p.1 : Real)⁻¹ ^ (2 : Nat) := by
       apply Finset.sum_le_sum
       intro p hpS
-      convert
+      convert!
         candidate_rankinTwoHeightCenteredPrimeDrift_sub_weightedCosine_le
-          (Nat.prime_of_mem_primesBelow p.property) (h16 p hpS) ha t s using 1 <;>
+          (Nat.prime_of_mem_primesBelow p.property) (h16 p hpS) ha t s using 1;
         ring
     _ = 64 * ∑ p ∈ S, (p.1 : Real)⁻¹ ^ (2 : Nat) := by
       rw [Finset.mul_sum]
@@ -238,7 +244,7 @@ theorem candidate_rankinTwoHeightScheduledDrift_sub_two_covariance_le
       (Problem520.sixteen_le_prime_of_mem_harperScheduledPrimeBlock hp) ha t s t s
     rw [harperRankinEulerRadius_sq_eq_inv_mul_rpow_neg
       (Nat.prime_of_mem_primesBelow p.property).pos a]
-    simpa only [mul_assoc] using h
+    simpa only [mul_assoc] using! h
   have htriangle := abs_sub_le
     (harperRankinTwoHeightCenteredBlockDrift y S a t s t) (2 * C)
     (2 * harperRankinTwoHeightBlockCoordinateCovariance y S a ha t s t s)

@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceTerminalTilted
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceTerminalTilted
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal
@@ -43,7 +48,7 @@ private theorem euler_internalBarrier_subset
   refine ⟨lower, ?_, ?_⟩
   · intro k hk
     dsimp [lower]
-    rw [if_pos hk]
+    rw [ite_eq_left hk]
     linarith
   · intro η hη
     apply Problem520.mem_harperPartialSumBarrierSet.mpr
@@ -63,7 +68,6 @@ private theorem euler_internalBarrier_subset
           (fun ζ _ => abs_nonneg _) (Finset.mem_univ η)
       dsimp [L]
       exact (neg_le_neg habs).trans (neg_abs_le _)
-
 
 theorem candidate_exists_growingHeight_euler_terminalBarrier_probability_le :
     ∃ C ≥ 0, ∃ J : ℕ, ∀ start M : ℕ, J ≤ start →
@@ -86,8 +90,7 @@ theorem candidate_exists_growingHeight_euler_terminalBarrier_probability_le :
     (by intro i; simp) (x + C) (r + 2 * C) (by positivity) (by positivity)
     lower (fun _ => x + C) (fun _ => le_rfl) hlower
   refine (measureReal_mono hsubset).trans ?_
-  convert h using 1 <;> unfold candidateEulerTerminalDeletionPrefactor <;> ring
-
+  convert! h using 1; unfold candidateEulerTerminalDeletionPrefactor; ring
 
 theorem candidate_exists_centralBand_euler_terminalBarrier_probability_le :
     ∃ C ≥ 0, ∃ J : ℕ, ∀ d start : ℕ, J + d ≤ start →
@@ -110,10 +113,7 @@ theorem candidate_exists_centralBand_euler_terminalBarrier_probability_le :
     (by intro i; simp) (x + C) (r + 2 * C) (by positivity) (by positivity)
     lower (fun _ => x + C) (fun _ => le_rfl) hlower
   refine (measureReal_mono hsubset).trans ?_
-  convert h using 1 <;> unfold candidateEulerTerminalDeletionPrefactor <;> ring
-
-
-
+  convert! h using 1; unfold candidateEulerTerminalDeletionPrefactor; ring
 
 end
 

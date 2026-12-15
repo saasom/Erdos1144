@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperRankinNormalizer
+module
+
+public import Erdos.Problem1144.HarperRankinNormalizer
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset Filter
 open scoped BigOperators Topology
@@ -18,7 +23,7 @@ theorem candidateRankinNormalizerConstant_pos : 0 < candidateRankinNormalizerCon
 theorem candidate_rankinNormalizer_antitone_shift (y : ℕ) {a b : ℝ} (hab : a ≤ b) :
     harperRankinPrimeEnergyNormalizer y b ≤ harperRankinPrimeEnergyNormalizer y a := by
   unfold harperRankinPrimeEnergyNormalizer
-  apply Finset.prod_le_prod
+  apply Finset.prod_le_prod₀
   · intro p hp
     exact (harperRankinEulerNormalizer_pos p b).le
   · intro p hp
@@ -35,7 +40,7 @@ prime factor is at least one. -/
 theorem candidate_rankinNormalizer_mono_cutoff {y z : ℕ} (hyz : y ≤ z) (a : ℝ) :
     harperRankinPrimeEnergyNormalizer y a ≤ harperRankinPrimeEnergyNormalizer z a := by
   unfold harperRankinPrimeEnergyNormalizer
-  apply Finset.prod_le_prod_of_subset_of_one_le
+  apply Finset.prod_le_prod_of_subset_of_one_le₀
   · intro p hp
     rw [Nat.mem_primesBelow] at hp ⊢
     exact ⟨by omega, hp.2⟩
@@ -48,7 +53,7 @@ theorem candidate_rankinNormalizer_mono_cutoff {y z : ℕ} (hyz : y ≤ z) (a : 
 /-- Uniform shifted Mertens lower bound on the full effective window.
 The constant is absolute and the shift is allowed to vary with the cutoff. -/
 theorem candidate_rankinNormalizer_lower_small_shift
-    {y : ℕ} (hy : 4 ≤ y) {a : ℝ} (ha : 0 ≤ a) (hay : a * Real.log y ≤ 1) :
+    {y : ℕ} (hy : 4 ≤ y) {a : ℝ} (_ha : 0 ≤ a) (hay : a * Real.log y ≤ 1) :
     candidateRankinNormalizerConstant * Real.log y ≤
       harperRankinPrimeEnergyNormalizer y a := by
   have hlog : 0 < Real.log (y : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < y))
@@ -76,7 +81,7 @@ theorem candidate_shifted_prime_square_mass_lower
     apply Finset.sum_le_sum
     intro p hp
     have h := Real.log_le_sub_one_of_pos (harperRankinEulerNormalizer_pos p a)
-    simpa only [harperRankinEulerNormalizer, add_sub_cancel_left] using h
+    simpa only [harperRankinEulerNormalizer, add_sub_cancel_left] using! h
   linarith
 
 end Erdos.Problem1144

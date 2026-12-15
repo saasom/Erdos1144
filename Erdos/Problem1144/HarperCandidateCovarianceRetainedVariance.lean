@@ -1,7 +1,11 @@
-import Erdos.Problem1144.HarperCandidateCovarianceRetainedComparison
-import Erdos.Problem1144.HarperCandidateCovarianceVarianceTransfer
-import Erdos.Problem1144.HarperCandidateGaussianVarianceLower
-import Erdos.Problem1144.HarperCandidateGaussianWhiteGeometry
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceRetainedComparison
+public import Erdos.Problem1144.HarperCandidateCovarianceVarianceTransfer
+public import Erdos.Problem1144.HarperCandidateGaussianWhiteGeometry
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped BigOperators Topology
@@ -26,7 +30,7 @@ theorem candidate_measurableSet_retainedWhiteVarianceFloor
       (candidateCovarianceRetainedFrequencySet start N depth M W s ω) T B (u i))
     (fun i => candidate_measurable_eulerScreenWhiteKernel_joint y _
       (candidate_measurableSet_retainedFrequencyGraph start N depth M W s) T B (u i))
-  simp only [candidateRetainedWhiteVarianceFloor, setOf_forall]
+  simp only [candidateRetainedWhiteVarianceFloor, ofPred_forall]
   apply MeasurableSet.iInter
   intro i
   exact measurableSet_le measurable_const
@@ -91,7 +95,7 @@ theorem candidate_mem_retainedWhiteVarianceFloor_of_white_floor
       (candidate_measurableSet_retainedFrequencySet start N depth M W s ω) H
       (candidate_retainedFrequencySet_subset_band start N depth M W s ω hH) B (u i) hT)
     (candidate_memLp_squarefreeWhiteKernel ω (u i) hT)
-  · simpa only [candidate_squarefreeWhiteKernel_gram_eq_whiteCovariance ω u hT] using hv i
+  · simpa only [candidate_squarefreeWhiteKernel_gram_eq_whiteCovariance ω u hT] using! hv i
   · exact candidate_retainedWhiteKernel_squarefree_distance_le y start N depth M W s u hω hH hT B i
   · linarith
 

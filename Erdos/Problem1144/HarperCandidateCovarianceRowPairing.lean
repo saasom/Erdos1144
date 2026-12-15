@@ -1,7 +1,12 @@
-import Erdos.Problem1144.HarperCandidateCovarianceRowPower
-import Erdos.Problem1144.HarperCandidateCovarianceRowResonance
-import Erdos.Problem1144.HarperCandidateEnergyFatouIdentity
-import Erdos.Problem1144.HarperCandidateCovarianceScreen
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceRowPower
+public import Erdos.Problem1144.HarperCandidateCovarianceRowResonance
+public import Erdos.Problem1144.HarperCandidateEnergyFatouIdentity
+public import Erdos.Problem1144.HarperCandidateCovarianceScreen
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Finset Set
 open scoped BigOperators
@@ -102,8 +107,8 @@ private theorem squared_kernel_integrable (Y : ℕ) (ω : Omega) (H : ℝ)
       ‖candidateEulerAngularApprox Y 0 ω (if side then x.1 else x.2)‖ ^ 2 * Real.log (B / T))
       ((volume.restrict (Icc (-H) H)).prod (volume.restrict (Icc (-H) H))) := by
     cases side
-    · simpa using (hOne.mul_prod hA).mul_const (Real.log (B / T))
-    · simpa using (hA.mul_prod hOne).mul_const (Real.log (B / T))
+    · simpa using! (hOne.mul_prod hA).mul_const (Real.log (B / T))
+    · simpa using! (hA.mul_prod hOne).mul_const (Real.log (B / T))
   simp_rw [candidate_eulerBandSquaredWeight_eq_norm_sq]
   apply (hmajor.mono' ?_ ?_).mono_measure Measure.restrict_le_self
   · apply Measurable.aestronglyMeasurable
@@ -119,7 +124,7 @@ private theorem paired_integrable (Y : ℕ) (ω : Omega) (H : ℝ)
         (((volume.restrict (Icc (-H) H)).prod (volume.restrict (Icc (-H) H))).restrict E) k) := by
   apply rowProduct_integrable
   have h := (candidate_integrable_eulerBandRowAmplitude Y ω H 0 hT hTB E).norm
-  simpa only [candidate_eulerBandRowAmplitude_norm] using h
+  simpa only [candidate_eulerBandRowAmplitude_norm] using! h
 
 private theorem density_kernel_product_integrable (Y : ℕ) (ω : Omega) (H : ℝ)
     {T B : ℝ} (hT : 0 < T) (hTB : T ≤ B) (E : Set (ℝ × ℝ)) (k : ℕ) (side : Bool) :
@@ -128,7 +133,7 @@ private theorem density_kernel_product_integrable (Y : ℕ) (ω : Omega) (H : �
       candidateRowProduct (fun x : ℝ × ℝ => ‖candidateCovarianceWhiteKernel T B (x.1 - x.2)‖) z)
       (candidateRowPowerMeasure
         (((volume.restrict (Icc (-H) H)).prod (volume.restrict (Icc (-H) H))).restrict E) k) := by
-  convert rowProduct_integrable (squared_kernel_integrable Y ω H hT hTB E side) k using 1
+  convert! rowProduct_integrable (squared_kernel_integrable Y ω H hT hTB E side) k using 1
   funext z
   exact (rowProduct_mul _ _ z).symm
 
@@ -200,7 +205,7 @@ theorem candidate_integral_resonant_paired_euler_le (Y : ℕ) (ω : Omega) (H : 
         le_add_of_nonneg_right (by positivity))
       simp only [indicator_of_mem hz, indicator_of_mem hzA₁, indicator_of_mem hzA₂]
       have hp := candidate_eulerBand_paired_product_le Y ω T B z
-      convert hp using 1 <;> dsimp [f₀, f₁, f₂] <;> ring
+      convert! hp using 1; dsimp [f₀, f₁, f₂]; ring
     · rw [indicator_of_notMem hz]
       exact div_nonneg (add_nonneg
         (indicator_nonneg (fun z _ => hn true z) _) (indicator_nonneg (fun z _ => hn false z) _)) (by norm_num)

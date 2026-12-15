@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateGaussianLowerTail
-import Mathlib.Analysis.Asymptotics.Defs
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
+module
+
+public import Erdos.Problem1144.HarperCandidateGaussianLowerTail
+public import Mathlib.Analysis.Asymptotics.Defs
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Filter Asymptotics
 open scoped Topology
@@ -19,7 +24,7 @@ theorem candidate_tendsto_mul_gaussianPDFReal_atTop
   have hc : 0 < c := by dsimp only [c]; positivity
   have hlog : Tendsto (fun t ↦ Real.log (m t)) l atTop := Real.tendsto_log_atTop.comp hm
   have hhalf : Tendsto (fun t ↦ (1 / 2 : ℝ) * Real.log (m t) - 1) l atTop := by
-    simpa only [sub_eq_add_neg] using
+    simpa only [sub_eq_add_neg] using!
       tendsto_atTop_add_const_right l (-1 : ℝ) (hlog.const_mul_atTop (by norm_num : (0 : ℝ) < 1 / 2))
   have hsmall : Tendsto (fun t ↦ c * Real.exp ((1 / 2 : ℝ) * Real.log (m t) - 1)) l atTop :=
     (Real.tendsto_exp_atTop.comp hhalf).const_mul_atTop hc

@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateReflection
-import Mathlib.Probability.Distributions.Gaussian.Multivariate
+module
+
+public import Erdos.Problem1144.HarperCandidateReflection
+public import Mathlib.Probability.Distributions.Gaussian.Multivariate
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Matrix Set
 open scoped BigOperators RealInnerProductSpace
@@ -91,7 +96,7 @@ theorem candidate_multivariateGaussian_selected_absolute_ge_half
     simp
   have hsum : μ.conv ν = multivariateGaussian 0 B := by
     have h := candidate_multivariateGaussian_conv hA hBA
-    simpa [μ, ν] using h
+    simpa [μ, ν] using! h
   have htarget :
       (μ.prod ν).real {z : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι | z.1 + z.2 ∈ E} =
       (multivariateGaussian 0 B).real E := by
@@ -100,7 +105,7 @@ theorem candidate_multivariateGaussian_selected_absolute_ge_half
     rw [Measure.map_apply (by fun_prop) hE]
     rfl
   rw [hsrc, htarget] at htwice
-  exact (div_le_iff₀ (by norm_num : (0 : ℝ) < 2)).mpr (by simpa [mul_comm] using htwice)
+  exact (div_le_iff₀ (by norm_num : (0 : ℝ) < 2)).mpr (by simpa [mul_comm] using! htwice)
 
 end Covariance
 

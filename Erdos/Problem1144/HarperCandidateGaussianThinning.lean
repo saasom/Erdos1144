@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateGaussianVariance
+module
+
+public import Erdos.Problem1144.HarperCandidateGaussianVariance
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset
 
@@ -9,7 +14,7 @@ open Classical in
 on each bad degree loses at most the exact factor `d+1`; the retained set
 need not be chosen independently of the relation. -/
 theorem candidate_exists_large_pairwise_subset {ι : Type*}
-    (s : Finset ι) (R : ι → ι → Prop) (hR : Symmetric R) (d : ℕ)
+    (s : Finset ι) (R : ι → ι → Prop) (hR : ∀ ⦃a b⦄, R a b → R b a) (d : ℕ)
     (hdegree : ∀ i ∈ s, (s.filter fun j => j ≠ i ∧ R i j).card ≤ d) :
     ∃ J : Finset ι, J ⊆ s ∧ (J : Set ι).Pairwise (fun i j => ¬ R i j) ∧
       s.card ≤ (d + 1) * J.card := by
@@ -75,7 +80,7 @@ theorem candidate_exists_large_weakly_correlated_subset {ι : Type*}
     ∃ J : Finset ι, J ⊆ s ∧ (J : Set ι).Pairwise (fun i j => |C i j| ≤ r) ∧
       s.card ≤ (d + 1) * J.card := by
   obtain ⟨J, hJ, hpair, hcard⟩ := candidate_exists_large_pairwise_subset
-    s (fun i j => r < |C i j|) (by intro i j h; simpa only [hC j i] using h) d hdegree
+    s (fun i j => r < |C i j|) (by intro i j h; simpa only [hC j i] using! h) d hdegree
   exact ⟨J, hJ, fun _ hi _ hj hij => le_of_not_gt (hpair hi hj hij), hcard⟩
 
 end Erdos.Problem1144

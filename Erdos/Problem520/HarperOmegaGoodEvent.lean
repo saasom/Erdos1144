@@ -1,6 +1,11 @@
-import Erdos.Problem520.HarperPrefixGoodEvent
-import Erdos.Problem520.HarperRestrictedVerticalSet
-import Erdos.Problem520.HarperFractionalRecursion
+module
+
+public import Erdos.Problem520.HarperPrefixGoodEvent
+public import Erdos.Problem520.HarperRestrictedVerticalSet
+public import Erdos.Problem520.HarperFractionalRecursion
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal
@@ -41,25 +46,6 @@ theorem measurableSet_harperOmegaPrefixEnergyWindowGoodEvent
     y start n M lower upper).preimage
       (measurable_harperPrimeRestriction y)
 
-/-- Fair probability of the ambient event is exactly the finite fair-cube
-probability, with no approximation or independence hypothesis. -/
-theorem mu_real_harperOmegaPrefixEnergyWindowGoodEvent_eq_fairCube
-    (y start n M : ℕ)
-    (lower upper : (m : ℕ) → (Fin m → ℝ) → ℝ) :
-    μ.real
-        (harperOmegaPrefixEnergyWindowGoodEvent
-          y start n M lower upper) =
-      (harperFairCubeLaw y).real
-        (harperPrefixEnergyWindowGoodSet
-          y start n M lower upper) := by
-  have hmap := map_measureReal_apply
-    (μ := μ) (measurable_harperPrimeRestriction y)
-    (measurableSet_harperPrefixEnergyWindowGoodSet
-      y start n M lower upper)
-  rw [map_harperPrimeRestriction_mu] at hmap
-  simpa only [harperOmegaPrefixEnergyWindowGoodEvent,
-    harperFairCubeLaw] using hmap.symm
-
 /-- The same exact transport for the bad-event complement. -/
 theorem mu_real_compl_harperOmegaPrefixEnergyWindowGoodEvent_eq_fairCube
     (y start n M : ℕ)
@@ -76,7 +62,7 @@ theorem mu_real_compl_harperOmegaPrefixEnergyWindowGoodEvent_eq_fairCube
       y start n M lower upper).compl
   rw [map_harperPrimeRestriction_mu] at hmap
   simpa only [harperOmegaPrefixEnergyWindowGoodEvent,
-    harperFairCubeLaw, preimage_compl] using hmap.symm
+    harperFairCubeLaw, preimage_compl] using! hmap.symm
 
 /-- The supplied first-moment prefix budget transfers verbatim to `Omega`. -/
 theorem mu_real_compl_harperOmegaPrefixEnergyWindowGoodEvent_le_firstMomentBudget
@@ -128,7 +114,7 @@ theorem integralOn_rpow_le_rpow_integralOn_of_le_one
     · simp [W, homega, hZnonneg omega]
     · simp [W, homega]
   have hWq : Integrable (g ∘ W) ν := by
-    simpa only [g, Function.comp_apply] using
+    simpa only [g, Function.comp_apply] using!
       integrable_rpow_of_integrable_nonneg hW hWnonneg hq.le hq1
   have hJ :=
     (Real.concaveOn_rpow hq.le hq1).le_map_integral
@@ -141,7 +127,7 @@ theorem integralOn_rpow_le_rpow_integralOn_of_le_one
     · simp [W, homega]
     · simp [W, homega, hq.ne']
   rw [hpowIndicator, integral_indicator hG] at hJ
-  simpa only [g, Function.comp_apply, W, integral_indicator hG] using hJ
+  simpa only [g, Function.comp_apply, W, integral_indicator hG] using! hJ
 
 /-- If the `r`-th fractional moment is integrable, the `q`-th power has
 the exact `L^(r/q)` membership required by Holder. -/
@@ -157,7 +143,7 @@ theorem memLp_rpow_of_integrable_rpow
     apply (integrable_norm_rpow_iff hZ.aestronglyMeasurable
       (ENNReal.ofReal_ne_zero_iff.mpr hr) ENNReal.ofReal_ne_top).mp
     rw [ENNReal.toReal_ofReal hr.le]
-    simpa only [Real.norm_eq_abs, abs_of_nonneg (hZnonneg _)] using hZr
+    simpa only [Real.norm_eq_abs, abs_of_nonneg (hZnonneg _)] using! hZr
   have hpow := hmemZ.norm_rpow_div (ENNReal.ofReal q)
   have hfun :
       (fun omega ↦ ‖Z omega‖ ^ (ENNReal.ofReal q).toReal) =
@@ -254,68 +240,7 @@ theorem integral_harperEulerSetEnergy_rpow_le_of_prefixGoodEvent
           hlower hupper hupperMoment hinverseMoment
   have hrec := integral_rpow_le_of_good_bad_at_larger_exponent
     hG hq hqr hZnonneg hZq hZqLp hgood hbad
-  simpa only [G, Z, epsilon] using hrec
-
-/-- Linearized version of the same assembly, ready for the finite
-half-contraction iteration through Harper's dyadic exponents. -/
-theorem integral_harperEulerSetEnergy_rpow_le_of_prefixGoodEvent_linearized
-    {y : ℕ} (hy : 2 ≤ y)
-    {I : Set ℝ} (hI : MeasurableSet I) (hIfinite : volume I ≠ ∞)
-    (start n M : ℕ)
-    (lower upper : (m : ℕ) → (Fin m → ℝ) → ℝ)
-    (upperFirstMoment : ℕ → ℝ)
-    (inverseFirstMoment : (m : ℕ) → (Fin m → ℝ) → ℝ)
-    (hlower : ∀ m, m ∈ Finset.Icc 1 n →
-      ∀ u, u ∈ harperScheduledVerticalPrefixFamily start n m M →
-        0 < lower m u)
-    (hupper : ∀ m, m ∈ Finset.Icc 1 n →
-      ∀ u, u ∈ harperScheduledVerticalPrefixFamily start n m M →
-        0 < upper m u)
-    (hupperMoment : ∀ m, m ∈ Finset.Icc 1 n →
-      harperPrefixEulerNormalizer y start m ≤ upperFirstMoment m)
-    (hinverseMoment : ∀ m, m ∈ Finset.Icc 1 n →
-      ∀ u, u ∈ harperScheduledVerticalPrefixFamily start n m M →
-        harperPrefixEulerReciprocalFirstMoment y start m u ≤
-          inverseFirstMoment m u)
-    (A : ℝ → Set (HarperPrimeCube y)) (H : ℝ) (hH : 0 ≤ H)
-    (hcontain : ∀ t ∈ I,
-      harperOmegaPrefixEnergyWindowGoodEvent y start n M lower upper ⊆
-        harperPrimeRestriction y ⁻¹' A t)
-    (hprob : ∀ t ∈ I,
-      (harperTiltedCubeLaw y t).real (A t) ≤ H)
-    {q r : ℝ} (hq : 0 < q) (hqr : q < r) (hr1 : r ≤ 1) :
-    (∫ omega,
-        harperEulerSetEnergy y I omega ^ q ∂μ) ≤
-      (harperExplicitMertensConstant * (volume.real I * H)) ^ q +
-        (harperPrefixEnergyWindowFirstMomentBudget
-            start n M lower upper upperFirstMoment inverseFirstMoment) ^
-            (1 - q / r) *
-          (1 + ∫ omega,
-            harperEulerSetEnergy y I omega ^ r ∂μ) := by
-  have hbase :=
-    integral_harperEulerSetEnergy_rpow_le_of_prefixGoodEvent
-      hy hI hIfinite start n M lower upper upperFirstMoment
-        inverseFirstMoment hlower hupper hupperMoment hinverseMoment
-        A H hH hcontain hprob hq hqr hr1
-  have hr : 0 < r := hq.trans hqr
-  have hratio0 : 0 ≤ q / r := div_nonneg hq.le hr.le
-  have hratio1 : q / r ≤ 1 := (div_le_one hr).mpr hqr.le
-  have hmoment0 :
-      0 ≤ ∫ omega, harperEulerSetEnergy y I omega ^ r ∂μ :=
-    integral_nonneg fun omega ↦ Real.rpow_nonneg
-      (harperEulerSetEnergy_nonneg (by omega) hI omega) r
-  have hpower := rpow_le_one_add_self hmoment0 hratio0 hratio1
-  have hbad :=
-    mu_real_compl_harperOmegaPrefixEnergyWindowGoodEvent_le_firstMomentBudget
-      y start n M lower upper upperFirstMoment inverseFirstMoment
-        hlower hupper hupperMoment hinverseMoment
-  have hepsilon : 0 ≤
-      harperPrefixEnergyWindowFirstMomentBudget
-        start n M lower upper upperFirstMoment inverseFirstMoment :=
-    measureReal_nonneg.trans hbad
-  exact hbase.trans (add_le_add (le_refl _)
-    (mul_le_mul_of_nonneg_left hpower
-      (Real.rpow_nonneg hepsilon _)))
+  simpa only [G, Z, epsilon] using! hrec
 
 end Problem520
 end Erdos

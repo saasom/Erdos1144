@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceReflection
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceReflection
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Finset Set
 open scoped BigOperators
@@ -21,7 +26,7 @@ theorem candidate_covariance_signed_sum_permute {n : ℕ} (ε : Fin n → ℤ)
     (p : Equiv.Perm (Fin n)) (x : Fin n → ℝ) :
     (∑ i, (ε i : ℝ) * candidateCovariancePermute p x i) =
       ∑ i, (ε (p.symm i) : ℝ) * x i := by
-  simpa [candidateCovariancePermute, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply] using
+  simpa [candidateCovariancePermute, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply] using!
     Equiv.sum_comp p (fun i => (ε (p.symm i) : ℝ) * x i)
 
 /-- Every literal screen survives arbitrary coordinate relabelling. -/
@@ -35,16 +40,16 @@ theorem candidate_covarianceHeightCell_preimage_permute {n : ℕ} (start N : ℕ
   apply and_congr_left'
   constructor
   · intro hx i
-    simpa [candidateCovariancePermute, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply] using hx (p.symm i)
+    simpa [candidateCovariancePermute, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply] using! hx (p.symm i)
   · intro hx i
-    simpa [candidateCovariancePermute, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply] using hx (p i)
+    simpa [candidateCovariancePermute, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply] using! hx (p i)
 
 /-- The squared-Euler amplitude is symmetric in all retained heights. -/
 theorem candidate_covariance_euler_product_permute (Y : ℕ) (ω : Omega) {n : ℕ}
     (p : Equiv.Perm (Fin n)) (x : Fin n → ℝ) :
     (∏ i, candidateEulerBandSquaredWeight Y ω (candidateCovariancePermute p x i)) =
       ∏ i, candidateEulerBandSquaredWeight Y ω (x i) := by
-  simpa [candidateCovariancePermute, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply] using
+  simpa [candidateCovariancePermute, MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply] using!
     Equiv.prod_comp p (fun i => candidateEulerBandSquaredWeight Y ω (x i))
 
 /-- Actual permutation change of variables on any measurable frequency
@@ -61,7 +66,7 @@ theorem candidate_integral_screened_euler_permute (Y : ℕ) (ω : Omega) {n : �
   have h := (candidate_measurePreserving_covariancePermute p).restrict_preimage hA
   have hi := h.integral_comp' (fun x : Fin n → ℝ => ∏ i, candidateEulerBandSquaredWeight Y ω (x i))
   rw [Set.preimage_inter, candidate_covarianceHeightCell_preimage_permute] at hi
-  simpa only [candidate_covariance_euler_product_permute] using hi.symm
+  simpa only [candidate_covariance_euler_product_permute] using! hi.symm
 
 /-- Flatten the two original `k`-tuples into the actual `2k` scalar heights. -/
 def candidateCovarianceFlatten (k : ℕ) :
@@ -137,9 +142,9 @@ theorem candidate_integral_row_squaredDensity_eq_flattened (Y : ℕ) (ω : Omega
       {x | |(∑ i, (candidateCovarianceInitialSigns k i : ℝ) * x i) - z| ≤ δ} =
       {x | |candidateRowPowerFrequency id x - z| ≤ δ} := by
     ext x
-    simp only [Set.mem_preimage, mem_setOf_eq, candidate_covariance_flatten_signed_sum]
+    simp only [Set.mem_preimage, mem_ofPred_eq, candidate_covariance_flatten_signed_sum]
   rw [hp] at hi
-  simpa only [candidate_covariance_flatten_euler_product] using hi
+  simpa only [candidate_covariance_flatten_euler_product] using! hi
 
 /-- The contracted row integral with the literal screens is exactly the
 single-coordinate screened cell used by reflection and permutation. -/

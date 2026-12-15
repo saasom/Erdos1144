@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateCovarianceScheduledGridLower
-import Erdos.Problem1144.HarperCandidateCovarianceScheduledRetainedVariance
-import Erdos.Problem1144.HarperCandidateCovarianceScheduledRetainedLinearTransfer
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceScheduledGridLower
+public import Erdos.Problem1144.HarperCandidateCovarianceScheduledRetainedVariance
+public import Erdos.Problem1144.HarperCandidateCovarianceScheduledRetainedLinearTransfer
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter MeasureTheory ProbabilityTheory Set
 open scoped Topology
@@ -30,7 +35,7 @@ private theorem retained_crossing_integrable {n : ℕ}
   exact candidate_integrable_gaussian_selected_probability Q
     (candidate_measurable_random_gram volume f hm)
     (fun ω => candidateWeightedGram_posSemidef volume (fun i => f i ω) (fun _ => 1)
-      (fun i j => by simpa only [one_mul] using (h2 ω i).integrable_mul (h2 ω j))
+      (fun i j => by simpa only [one_mul] using! (h2 ω i).integrable_mul (h2 ω j))
       (ae_of_all _ fun _ => Or.inl zero_le_one)) selector hs K
 
 private theorem retained_crossing_antitone {n : ℕ}
@@ -94,7 +99,7 @@ theorem candidate_exists_squarefreeWhite_linear_grid_crossing :
   have hL : 0 ≤ L := by dsimp only [L]; positivity
   have hlow := candidate_scheduledGrid_retained_crossing_lower (candidateCylinderLaw s η)
     J β T n origin selector hselector hT hβ1 hvT hL
-    (by simpa using horder) (by convert hθ using 1 <;> ring) hdegree
+    (by simpa using! horder) (by convert! hθ using 1; ring) hdegree
     (fun ω => hsizeT (selector ω).card (hcard ω))
   have hvprob := hvarT n hn u hpoints
   have hdprob := hdegT n hn
@@ -108,7 +113,7 @@ theorem candidate_exists_squarefreeWhite_linear_grid_crossing :
   have hnlow : 1 / (δ / 16) ≤ (n : ℝ) := by
     have hc : ((selector (fun _ => false)).card : ℝ) ≤ n := by
       have hh : (selector (fun _ => false)).card ≤ n := by
-        simpa only [Fintype.card_fin] using
+        simpa only [Fintype.card_fin] using!
           (Finset.card_le_univ (s := selector (fun _ => false)))
       exact_mod_cast hh
     exact hnlarge.trans ((hcard (fun _ => false)).trans hc)

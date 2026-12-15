@@ -1,6 +1,10 @@
-import Erdos.Problem1144.HarperCandidateEnergyNaturalRooted
-import Erdos.Problem1144.HarperCandidateEnergyComplementCorrelation
-import Erdos.Problem1144.HarperOverlapShellAssembly
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyNaturalRooted
+public import Erdos.Problem1144.HarperCandidateEnergyComplementCorrelation
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal Topology
@@ -42,8 +46,8 @@ theorem candidate_exists_rankinLogBallot_naturalShell_pointwise_le :
   have hrooted := hroot start q d m y hstartRoot hqd hm hyRoot ha t ht s hs hsep
   dsimp only at hrooted
   have hcomp := hcorr V hV q start (q + 1) (d + m + gap) y hstartCorr
-    (by omega) (by omega) (by simpa only [add_assoc] using hy)
-    (by simpa only [add_assoc] using hyupper) hsize t ht s hs hsep
+    (by omega) (by omega) (by simpa only [add_assoc] using! hy)
+    (by simpa only [add_assoc] using! hyupper) hsize t ht s hs hsep
   have hleft : 0 ≤ B * (2 : ℝ) ^ (q + 1) / (q + 1 : Nat) ^ 4 := by positivity
   have hsuffix : 0 ≤ 4 * Real.exp 4 *
       ((4096 * 68 * (536 * L + 68)) * (d + 1 : Nat) ^ 2 * (m : ℝ)⁻¹) := by positivity
@@ -102,10 +106,10 @@ theorem candidate_exists_rankinLogBallot_naturalShell_integral_le :
       rw [show (1 / 2 : ℝ) = (2 : ℝ)⁻¹ by norm_num, inv_pow]
       exact (mem_harper1144OverlapShell_iff.mp hshell).1
     have h := hpoint start q d m gap y hstart (by simp [d]) hm hgap
-      (by simpa only [hid] using hy)
-      (by simpa only [hid] using hyupper) hsize ha
+      (by simpa only [hid] using! hy)
+      (by simpa only [hid] using! hyupper) hsize ha
       ts.1 hband.1 ts.2 hband.2 hsep
-    simpa only [f, R, hsum] using h
+    simpa only [f, R, hsum] using! h
   have hi := integral_harper1144OverlapShell_le_of_naturalRooted_bound
     q start d m (C₀ * R) (mul_nonneg hC₀.le hR) f hf hb
   have hn := mul_le_mul_of_nonneg_left
@@ -114,6 +118,6 @@ theorem candidate_exists_rankinLogBallot_naturalShell_integral_le :
   have heq : (q + 1 + 1 : Nat) = q + 2 := by omega
   dsimp only [d, m] at hi
   rw [heq] at hi
-  convert hi.trans (by convert hn using 1 <;> ring) using 1 <;> dsimp only [f, R] <;> ring
+  convert! hi.trans (by convert! hn using 1; ring) using 1; dsimp only [f, R]; ring
 
 end Erdos.Problem1144

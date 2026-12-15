@@ -1,4 +1,11 @@
-import Erdos.Problem1144.HarperCandidateGaussianCoupling
+module
+
+public import Mathlib.Probability.Distributions.Gaussian.Fernique
+
+public import Erdos.Problem1144.HarperCandidateGaussianCoupling
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Matrix WithLp
 open scoped RealInnerProductSpace
@@ -22,7 +29,7 @@ def candidateGaussianDiagonal {ι : Type*} [Fintype ι] (r : ι → ℝ) :
 theorem candidateCovarianceDiagonal_posSemidef {ι : Type*} [Fintype ι]
     [DecidableEq ι] {A : Matrix ι ι ℝ} (hA : A.PosSemidef) (r : ι → ℝ) :
     (candidateCovarianceDiagonal r A).PosSemidef := by
-  convert hA.mul_mul_conjTranspose_same (Matrix.diagonal r) using 1
+  convert! hA.mul_mul_conjTranspose_same (Matrix.diagonal r) using 1
   ext i j
   simp [candidateCovarianceDiagonal, Matrix.diagonal_mul, Matrix.mul_diagonal]
 
@@ -53,7 +60,7 @@ theorem candidate_measurePreserving_gaussian_diagonal
       simp_rw [he, covariance_const_mul_left, covariance_const_mul_right,
         covariance_eval_multivariateGaussian hA,
         covarianceBilin_multivariateGaussian (candidateCovarianceDiagonal_posSemidef hA r)]
-      simp [candidateCovarianceDiagonal, mul_assoc, mul_comm, mul_left_comm]
+      simp [candidateCovarianceDiagonal, mul_comm, mul_left_comm]
     any_goals exact Measurable.aestronglyMeasurable (by fun_prop)
     · fun_prop
     · exact IsGaussian.memLp_two_id

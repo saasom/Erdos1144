@@ -1,8 +1,13 @@
-import Erdos.Problem1144.HarperCandidateGaussianNormalization
-import Erdos.Problem1144.HarperCandidateGaussianLowerMaximum
-import Erdos.Problem1144.HarperCandidateGaussianThinning
-import Erdos.Problem1144.HarperCandidateGaussianRealization
-import Mathlib.Data.Finset.Sort
+module
+
+public import Erdos.Problem1144.HarperCandidateGaussianNormalization
+public import Erdos.Problem1144.HarperCandidateGaussianLowerMaximum
+public import Erdos.Problem1144.HarperCandidateGaussianThinning
+public import Erdos.Problem1144.HarperCandidateGaussianRealization
+public import Mathlib.Data.Finset.Sort
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Matrix WithLp Set
 open scoped BigOperators
@@ -54,7 +59,7 @@ theorem candidate_gaussian_max_ge_quarter_of_variance_floor {m : ℕ}
     (div_nonneg hK hvroot.le) hsize
   have hm : MeasurableSet {x : EuclideanSpace ℝ (Fin m) |
       ∃ i, K / Real.sqrt v < x i} := by
-    simp only [setOf_exists]
+    simp only [ofPred_exists]
     exact MeasurableSet.iUnion fun i => measurableSet_lt measurable_const (by fun_prop)
   rw [← (candidate_measurePreserving_gaussian_diagonal hA r).measureReal_preimage
     hm.nullMeasurableSet] at h
@@ -65,7 +70,7 @@ theorem candidate_gaussian_max_ge_quarter_of_variance_floor {m : ℕ}
   have hq : K / Real.sqrt (A i i) ≤ K / Real.sqrt v :=
     div_le_div_of_nonneg_left hK hvroot (Real.sqrt_le_sqrt (hdiag i))
   have hi' : K / Real.sqrt (A i i) < x i / Real.sqrt (A i i) := by
-    simpa only [div_eq_mul_inv, mul_comm] using hq.trans_lt hi
+    simpa only [div_eq_mul_inv, mul_comm] using! hq.trans_lt hi
   exact (div_lt_div_iff_of_pos_right (hs i)).mp hi'
 
 /-- The literal retained-set bad-degree estimate suffices for a Gaussian
@@ -84,9 +89,9 @@ theorem candidate_gaussian_selected_max_ge_quarter_of_bad_degree {N : ℕ}
   classical
   obtain ⟨J, hJs, hpair, hcard⟩ :=
     candidate_exists_large_weakly_correlated_subset s A
-      (fun i j => by simpa using (hA.isHermitian.apply j i)) (v / 2) d
+      (fun i j => by simpa using! (hA.isHermitian.apply j i)) (v / 2) d
       (fun i hi => by
-        convert hdegree i hi using 1
+        convert! hdegree i hi using 1
         congr 1
         ext j
         simp)
@@ -94,7 +99,7 @@ theorem candidate_gaussian_selected_max_ge_quarter_of_bad_degree {N : ℕ}
   have he (i : Fin J.card) : e i ∈ J := J.orderEmbOfFin_mem rfl i
   have hc : (s.card : ℝ) / (d + 1) ≤ (J.card : ℝ) := by
     apply (div_le_iff₀ (by positivity : (0 : ℝ) < d + 1)).mpr
-    exact_mod_cast (by simpa [Nat.mul_comm] using hcard)
+    exact_mod_cast (by simpa [Nat.mul_comm] using! hcard)
   have hsz : Real.log 2 ≤ (J.card : ℝ) *
       gaussianPDFReal 0 1 (Real.sqrt 2 * (K / Real.sqrt v) + 1) :=
     hsize.trans (mul_le_mul_of_nonneg_right hc (gaussianPDFReal_nonneg _ _ _))
@@ -103,7 +108,7 @@ theorem candidate_gaussian_selected_max_ge_quarter_of_bad_degree {N : ℕ}
     (fun i => hdiag (e i) (hJs (he i)))
     (fun i j hij => hpair (he i) (he j) (e.injective.ne hij)) hsz
   have hm : MeasurableSet {x : EuclideanSpace ℝ (Fin J.card) | ∃ i, K < x i} := by
-    simp only [setOf_exists]
+    simp only [ofPred_exists]
     exact MeasurableSet.iUnion fun i => measurableSet_lt measurable_const (by fun_prop)
   rw [← (candidate_measurePreserving_gaussian_coordinates hA e).measureReal_preimage
     hm.nullMeasurableSet] at h
@@ -146,7 +151,7 @@ theorem candidate_integral_gaussian_selected_ge_quarter_of_bad_degree
     · rw [indicator_of_notMem hω]
       exact measureReal_nonneg
   have h := integral_mono ((integrable_const (1 / 4 : ℝ)).indicator hG) hi hbound
-  simpa [integral_indicator_const _ hG, smul_eq_mul, div_eq_mul_inv] using h
+  simpa [integral_indicator_const _ hG, smul_eq_mul, div_eq_mul_inv] using! h
 
 end
 

@@ -1,4 +1,9 @@
-import Erdos.Problem520.HarperBlockAvailability
+module
+
+public import Erdos.Problem520.HarperBlockAvailability
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 namespace Erdos
 namespace Problem520
@@ -43,8 +48,8 @@ theorem harperEconomical_shellShift_le_quarter
   have hclog : Nat.clog 2 (shell + 2) ≤ shell + 2 :=
     harper_clog_two_le_self (shell + 2)
   have hshell' : shell < A / 8 := by
-    simpa only [A, harperEconomicalVerticalTruncation] using hshell
-  have hlarge' : 8 * (J + 2) ≤ A := by simpa only [A] using hlarge
+    simpa only [A, harperEconomicalVerticalTruncation] using! hshell
+  have hlarge' : 8 * (J + 2) ≤ A := by simpa only [A] using! hlarge
   omega
 
 /-- In particular the economical start lies in the first half of the
@@ -114,15 +119,6 @@ theorem one_add_logLogNat_le_two_mul_economicalShellPathLength_add_ten
   · have hroom := harperEconomical_shell_room hlarge hshell
     omega
   · exact harperEconomical_shellShift_le_half hlarge hshell
-
-/-- The truncation itself is a fixed positive fraction of the available
-integer scale. -/
-theorem availableLogScale_le_sixteen_mul_economicalVerticalTruncation
-    {y : ℕ} (hlarge : 16 ≤ harperAvailableLogScale y) :
-    harperAvailableLogScale y ≤
-      16 * harperEconomicalVerticalTruncation y := by
-  unfold harperEconomicalVerticalTruncation
-  omega
 
 /-! ## The same allocation for shrinking central bands -/
 

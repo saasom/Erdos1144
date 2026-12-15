@@ -1,4 +1,12 @@
-import Erdos.Problem1144.HarperRankinBallotLowerComparison
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperRankinScheduledCDF
+public import Erdos.Problem1144.HarperBallotLowerComparison
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators Topology ENNReal NNReal
@@ -88,7 +96,7 @@ theorem
   let delta := Problem520.harperScheduledRelativeIntervalWidth j
   have hdist : Problem520.harperCDFDistance rho nu ≤
       130 / Problem520.harperScheduledStrongComparisonFrequency j := by
-    simpa only [rho, nu] using
+    simpa only [rho, nu] using!
       harperRankinScheduledBlockCDFDistance_le_strong y j ha t t hvariance.1
   have habs : |rho.real (Ioc b (b + delta)) -
       nu.real (Ioc b (b + delta))| ≤
@@ -104,14 +112,14 @@ theorem
       (v := harperRankinLinearBlockVarianceNNReal y
         (Problem520.harperScheduledPrimeBlock y j)
         (4 * V / Real.log (y : ℝ)) t t)
-      (by simpa only [coe_harperRankinLinearBlockVarianceNNReal] using
+      (by simpa only [coe_harperRankinLinearBlockVarianceNNReal] using!
         hvariance.1.le)
       (by
-        simpa only [coe_harperRankinLinearBlockVarianceNNReal] using
+        simpa only [coe_harperRankinLinearBlockVarianceNNReal] using!
           hvariance.2.le.trans (by norm_num : (3 / 8 : ℝ) ≤ 1 / 2))
-      (by simpa only [delta] using
+      (by simpa only [delta] using!
         Problem520.harperScheduledRelativeIntervalWidth_pos j)
-      (by simpa only [delta] using
+      (by simpa only [delta] using!
         Problem520.harperScheduledRelativeIntervalWidth_le_one j)
   have hbudgetj := hbudget j hjbudget b hb
   have herr : nu.real (Ioc b (b + delta)) -
@@ -130,7 +138,7 @@ theorem
           Problem520.harperScheduledStrongComparisonFrequency j := by ring
       _ ≤ delta * ((delta / 2) *
           Real.exp (-2 * (|b| + 1) ^ 2)) := by
-        simpa only [delta] using hbudgetj
+        simpa only [delta] using! hbudgetj
       _ ≤ delta * nu.real (Ioc b (b + delta)) := by
         gcongr
         exact (Problem520.harperScheduledRelativeIntervalWidth_pos j).le
@@ -203,7 +211,7 @@ theorem
           ((z i : ℝ) * delta i + delta i)) := by
     exact hlocal d (start + (i : ℕ)) y (by omega) (hendpoint i)
       t htLower htUpper ((z i : ℝ) * delta i)
-      (by simpa only [delta] using hz i)
+      (by simpa only [delta] using! hz i)
   rw [Problem520.harperLatticeIocCell,
     Problem520.measureReal_pi_harperCoordinateIocCell,
     Problem520.measureReal_pi_harperCoordinateIocCell]
@@ -214,14 +222,14 @@ theorem
         ∏ i : Fin n,
           (rho i).real (Ioc ((z i : ℝ) * delta i)
             ((z i : ℝ) * delta i + delta i)) := by
-    exact Finset.prod_le_prod
+    exact Finset.prod_le_prod₀
       (fun i _hi => mul_nonneg
         (sub_nonneg.mpr
           (Problem520.harperScheduledRelativeIntervalWidth_le_one _))
         measureReal_nonneg)
       (fun i _hi => hcoord i)
   have hfactor : (3 / 4 : ℝ) ≤ ∏ i : Fin n, (1 - delta i) := by
-    simpa only [delta] using
+    simpa only [delta] using!
       three_fourths_le_prod_one_sub_harperScheduledRelativeIntervalWidth
         start n hstartFour
   have hnuNonneg : 0 ≤ ∏ i : Fin n,
@@ -307,9 +315,9 @@ theorem
   have hmoderate :=
     Problem520.abs_scheduledLatticeCell_lowerCorner_add_one_le_of_mem_activeSlice
       (start := start) (n := n) (lower := lower') (upper := upper')
-      (by simpa only [delta, R, lower', upper'] using hz) i
+      (by simpa only [delta, R, lower', upper'] using! hz) i
   simpa only [Problem520.harperScheduledRelativeCellWidth,
-    Problem520.harperScheduledModerateThreshold] using hmoderate
+    Problem520.harperScheduledModerateThreshold] using! hmoderate
 
 end
 end Erdos.Problem1144

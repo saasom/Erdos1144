@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperCandidateEnergyComplementCorrelation
-import Erdos.Problem1144.HarperNearDiagonalStrip
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyComplementCorrelation
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open Erdos.Problem520
@@ -55,7 +59,7 @@ theorem candidate_exists_rankinLogBallot_nearDiagonal_integral_le_polynomial :
       _ ≤ _ := mul_le_mul_of_nonneg_left hfrac (mul_nonneg hC (by positivity))
   have h := integral_harperTerminalNearDiagonalStrip_le_of_bound n hn f
     (C₀ * R ^ 72 * (4 : ℝ) ^ start) hC hf hb
-  convert h using 1 <;> ring
+  convert! h using 1; ring
 
 /-- Every fixed terminal gap eventually meets the preceding absorption
 condition, with no growth restriction on the gap as a function of `V`. -/

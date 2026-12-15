@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidatePrimeBins
-import Erdos.Problem520.HarperMovingHeightMoments
+module
+
+public import Erdos.Problem1144.HarperCandidatePrimeBins
+public import Erdos.Problem520.HarperMovingHeightMoments
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Set Filter Finset MeasureTheory ProbabilityTheory
 open scoped BigOperators Topology
@@ -66,7 +71,7 @@ theorem candidate_eventually_heightWindow_mul_theta_le
     ring
   rw [candidateCovarianceHeightWindow, Problem520.harperScheduledThetaEnvelope,
     Problem520.harperBlockEndpoint_succ, Problem520.mediumThetaBlockDelta_square_eq, hsqrt]
-  convert hj using 1 <;> unfold Problem520.invLog <;> ring
+  convert! hj using 1; unfold Problem520.invLog; ring
 
 /-- The supported frequency window grows monotonically with the starting
 prime block. -/
@@ -113,50 +118,12 @@ theorem candidate_exists_growingHeight_oscillation_bound :
     _ ≤ (1 / 2 : ℝ) ^ j + 5 *
         (candidateCovarianceHeightWindow j * Problem520.harperScheduledThetaEnvelope c C j) := by
       exact add_le_add hinv (by
-        simpa only [mul_assoc] using mul_le_mul_of_nonneg_right hcoef
+        simpa only [mul_assoc] using! mul_le_mul_of_nonneg_right hcoef
           (Problem520.harperScheduledThetaEnvelope_nonneg hC.le j))
     _ ≤ (1 / 2 : ℝ) ^ j + 5 * ((C + 1) *
         Problem520.invLog (Problem520.harperBlockEndpoint j) ^ 2) := by gcongr
     _ ≤ (1 / 2 : ℝ) ^ j + 5 * ((C + 1) * ((1 / 2 : ℝ) ^ j) ^ 2) := by gcongr
     _ = _ := by rw [← pow_mul, Nat.mul_comm j 2]; ring
-
-
-/-- Twenty extra block indices per binary logarithm of the logarithmic
-height suffice. The factor twenty is the reciprocal retained PNT exponent.
--/
-theorem candidate_exp_two_pow_le_heightWindow (k start : ℕ) (hk : 20 * k ≤ start) :
-    Real.exp ((2 : ℝ) ^ k) ≤ candidateCovarianceHeightWindow start := by
-  have hcoef : (1 : ℝ) ≤ 16 * Real.log 2 := by nlinarith [Real.log_two_gt_d9]
-  have hlog : ((2 : ℝ) ^ k) ^ 20 ≤
-      Real.log (Problem520.harperBlockEndpoint (20 * k) : ℝ) := by
-    rw [Problem520.log_harperBlockEndpoint_eq, ← pow_mul, Nat.mul_comm k 20]
-    nlinarith [mul_le_mul_of_nonneg_right hcoef (by positivity : 0 ≤ (2 : ℝ) ^ (20 * k))]
-  have hpow : (((2 : ℝ) ^ k) ^ 20) ^ ((1 : ℝ) / 20) = (2 : ℝ) ^ k := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity : 0 ≤ (2 : ℝ) ^ k)]
-    norm_num
-  have hs := Real.rpow_le_rpow (by positivity) hlog (by norm_num : (0 : ℝ) ≤ 1 / 20)
-  rw [hpow] at hs
-  exact (Real.exp_le_exp.mpr hs).trans (candidateCovarianceHeightWindow_monotone hk)
-
-/-- An explicit double-logarithmic starting index supports every prescribed
-natural height window. -/
-theorem candidate_heightWindow_ge_of_clog_log (M start : ℕ)
-    (hstart : 20 * Nat.clog 2 ⌈Real.log ((M : ℝ) + 1)⌉₊ ≤ start) :
-    (M : ℝ) ≤ candidateCovarianceHeightWindow start := by
-  let k := Nat.clog 2 ⌈Real.log ((M : ℝ) + 1)⌉₊
-  have hlog : Real.log ((M : ℝ) + 1) ≤ (2 : ℝ) ^ k := by
-    have hceil : Real.log ((M : ℝ) + 1) ≤ (⌈Real.log ((M : ℝ) + 1)⌉₊ : ℝ) := Nat.le_ceil _
-    have hnat : ⌈Real.log ((M : ℝ) + 1)⌉₊ ≤ 2 ^ k := by
-      exact Nat.le_pow_clog (by norm_num) _
-    have hreal : (⌈Real.log ((M : ℝ) + 1)⌉₊ : ℝ) ≤ (2 : ℝ) ^ k := by
-      simpa only [Nat.cast_pow, Nat.cast_ofNat] using (Nat.cast_le.mpr hnat :
-        (⌈Real.log ((M : ℝ) + 1)⌉₊ : ℝ) ≤ (2 ^ k : ℕ))
-    exact hceil.trans hreal
-  calc
-    (M : ℝ) ≤ (M : ℝ) + 1 := by linarith
-    _ = Real.exp (Real.log ((M : ℝ) + 1)) := (Real.exp_log (by positivity)).symm
-    _ ≤ Real.exp ((2 : ℝ) ^ k) := Real.exp_le_exp.mpr hlog
-    _ ≤ _ := candidate_exp_two_pow_le_heightWindow k start hstart
 
 end
 

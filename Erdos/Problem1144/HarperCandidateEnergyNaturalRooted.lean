@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateEnergyNaturalSuffix
-import Erdos.Problem1144.HarperCandidateEnergyTwoHeightPath
-import Erdos.Problem1144.HarperCandidateEnergyPrefixLikelihood
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyNaturalSuffix
+public import Erdos.Problem1144.HarperCandidateEnergyTwoHeightPath
+public import Erdos.Problem1144.HarperCandidateEnergyPrefixLikelihood
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal Topology
@@ -109,7 +114,7 @@ theorem candidate_exists_gap_rankinLogBallot_rooted_naturalSuffix_le :
           (harperRankinLogBallotCubeEvent y start d (4 * V / Real.log (y : ℝ)) t ∩
             harperRankinLogBallotCubeEvent y start d (4 * V / Real.log (y : ℝ)) s) * C := by
     rw [hfullEq, hprefixEq]
-    simpa only [C] using hprefixProduct
+    simpa only [C] using! hprefixProduct
   have hcorrNonneg : 0 ≤ harperRankinTwoHeightCorrelation y (4 * V / Real.log (y : ℝ)) t s :=
     (harperRankinTwoHeightCorrelation_pos y hσ t s).le
   have hCnonneg : 0 ≤ C := by
@@ -131,7 +136,7 @@ theorem candidate_exists_gap_rankinLogBallot_rooted_naturalSuffix_le :
             harperRankinLogBallotCubeEvent y start d (4 * V / Real.log (y : ℝ)) s)) * C := by ring
     _ ≤ (M * candidateRankinSubsetCorrelation y
         (Problem520.harperScheduledPrimeRangeFrom y start (q + 1))ᶜ (4 * V / Real.log (y : ℝ)) t s) * C :=
-      mul_le_mul_of_nonneg_right (by simpa only [M] using hprefixRoot)
+      mul_le_mul_of_nonneg_right (by simpa only [M] using! hprefixRoot)
         hCnonneg
     _ = _ := by rfl
 

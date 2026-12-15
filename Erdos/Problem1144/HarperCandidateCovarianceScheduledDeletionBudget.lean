@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceDeletionScalar
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceDeletionScalar
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped Topology
@@ -89,7 +94,7 @@ theorem candidate_exists_scheduledDeletionBudget_le (C D : ℝ) (hC : 0 ≤ C) (
   have hratio : 2 * Real.sqrt (N : ℝ) / Real.sqrt ((N / 2 / 3 : ℕ) : ℝ) ^ 3 ≤
       (128 * V) / q := by
     apply (candidate_midpoint_deletion_ratio_le hN).trans
-    convert mul_le_mul_of_nonneg_left hNi (by norm_num : (0 : ℝ) ≤ 128) using 1 <;> ring
+    convert! mul_le_mul_of_nonneg_left hNi (by norm_num : (0 : ℝ) ≤ 128) using 1 <;> ring
   have hint : candidateEulerDeletionPrefactor C x r *
       (2 * Real.sqrt (N : ℝ) / Real.sqrt ((N / 2 / 3 : ℕ) : ℝ) ^ 3) ≤
       (128 * P * V) * θ ^ 4 / q := by
@@ -108,7 +113,7 @@ theorem candidate_exists_scheduledDeletionBudget_le (C D : ℝ) (hC : 0 ≤ C) (
         (le_mul_of_one_le_right (by positivity) hθ4) hq0.le
   have htratio : 1 / Real.sqrt ((N / 3 : ℕ) : ℝ) ^ 3 ≤ (4 * V) / q := by
     apply (candidate_terminal_deletion_ratio_le hN).trans
-    convert mul_le_mul_of_nonneg_left hNi (by norm_num : (0 : ℝ) ≤ 4) using 1 <;> ring
+    convert! mul_le_mul_of_nonneg_left hNi (by norm_num : (0 : ℝ) ≤ 4) using 1 <;> ring
   have hterm : candidateEulerTerminalDeletionPrefactor D x r /
       Real.sqrt ((N / 3 : ℕ) : ℝ) ^ 3 ≤ (4 * Q * V) * θ ^ 4 / q := by
     calc

@@ -1,5 +1,12 @@
-import Erdos.Problem520.HarperFairEulerProduct
-import Erdos.Problem520.HarperScheduledOffDiagonal
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem520.HarperFairEulerProduct
+public import Erdos.Problem520.HarperScheduledOffDiagonal
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators
@@ -21,7 +28,7 @@ theorem harperCoordinateLogIncrement_eq_half_log_factor
     (p : Nat) (u : Real) (b : Bool) :
     harperCoordinateLogIncrement p u b =
       (1 / 2 : Real) * Real.log (harperCoordinateFactor p u b) := by
-  simpa only [harperCoordinateLogIncrement, harperCoordinateFactor] using
+  simpa only [harperCoordinateLogIncrement, harperCoordinateFactor] using!
     harperLogPrimeIncrement_eq_half_log_factor (fun _ => b) p u
 
 theorem log_harperCoordinateFactor_eq_two_mul_logIncrement
@@ -123,50 +130,7 @@ theorem sum_harperScheduledBlockCubicRemainder_eq_rangeFrom
       (2 / 3 : Real) * (Real.sqrt (p.1 : Real))⁻¹ ^ 3)
     (pairwiseDisjoint_harperScheduledPrimeBlock_add y start n)
   simpa only [harperScheduledPrimeRangeFrom,
-    harperBlockCubicRemainder] using h.symm
-
-/-- The entire varying-height logarithmic path differs from its centered
-linear path plus deterministic drift by one start-scale tail. -/
-theorem abs_sum_harperScheduledLogBlockVectorVarying_sub_centered_add_mean_le
-    (y start n : Nat) (t : Real) (u : Fin n -> Real)
-    (eta : HarperPrimeCube y) :
-    |(∑ i : Fin n,
-        harperScheduledLogBlockVectorVarying y start n u eta i) -
-      ((∑ i : Fin n,
-          harperScheduledCenteredBlockVectorVarying y start n t u eta i) +
-        ∑ i : Fin n,
-          harperScheduledMainMeanVectorVarying y start n t u i)| <=
-      (4 / 3 : Real) *
-        (Real.sqrt (harperBlockEndpoint start : Real))⁻¹ := by
-  rw [<- Finset.sum_add_distrib, <- Finset.sum_sub_distrib]
-  calc
-    |∑ i : Fin n,
-        (harperScheduledLogBlockVectorVarying y start n u eta i -
-          (harperScheduledCenteredBlockVectorVarying
-              y start n t u eta i +
-            harperScheduledMainMeanVectorVarying y start n t u i))| <=
-        ∑ i : Fin n,
-          |harperScheduledLogBlockVectorVarying y start n u eta i -
-            (harperScheduledCenteredBlockVectorVarying
-                y start n t u eta i +
-              harperScheduledMainMeanVectorVarying y start n t u i)| :=
-      Finset.abs_sum_le_sum_abs _ _
-    _ <= ∑ i : Fin n,
-        harperBlockCubicRemainder y
-          (harperScheduledPrimeBlock y (start + (i : Nat))) := by
-      exact Finset.sum_le_sum fun i _hi =>
-        abs_harperLogBlockSum_sub_centered_add_mean_le y
-          (harperScheduledPrimeBlock y (start + (i : Nat)))
-          (fun p hp => by
-            have := sixteen_le_prime_of_mem_harperScheduledPrimeBlock hp
-            omega)
-          t (u i) eta
-    _ = harperBlockCubicRemainder y
-        (harperScheduledPrimeRangeFrom y start n) :=
-      sum_harperScheduledBlockCubicRemainder_eq_rangeFrom y start n
-    _ <= (4 / 3 : Real) *
-        (Real.sqrt (harperBlockEndpoint start : Real))⁻¹ :=
-      harperBlockCubicRemainder_rangeFrom_le y start n
+    harperBlockCubicRemainder] using! h.symm
 
 /-- Prefix version of the same error bound, phrased with the path partial
 sum used by all barrier sets. -/

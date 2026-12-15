@@ -1,4 +1,11 @@
-import Erdos.Problem1144.HarperCandidateSpectralFinite
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateSpectralFinite
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped BigOperators Topology ENNReal
@@ -28,7 +35,7 @@ private theorem candidate_integrable_damped_product_of_uniform_moment
   · apply hB.mono' hF.norm.aestronglyMeasurable.integral_prod_right'
     filter_upwards [] with t
     by_cases ht : 0 ≤ t
-    · simp only [B, Set.indicator, mem_Ici, if_pos ht]
+    · simp only [B, Set.indicator, mem_Ici, ite_eq_left ht]
       rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
       simp_rw [norm_mul, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
       rw [integral_const_mul]
@@ -58,7 +65,7 @@ theorem candidate_integrable_squarefree_damped_product_univ
       harperCandidateSquarefreeLogProcess z.2 z.1) (volume.prod mu) := by
   apply candidate_integrable_damped_product_of_uniform_moment
     harperCandidateSquarefreeLogProcess measurable_harperCandidateSquarefreeLogProcess
-    (fun t => by simpa only [pow_one] using candidate_integrable_squarefreeLog_pow t 1)
+    (fun t => by simpa only [pow_one] using! candidate_integrable_squarefreeLog_pow t 1)
     candidate_integral_abs_squarefreeLog_le_two _ hσ
   intro ω t ht
   simp [harperCandidateSquarefreeLogProcess, not_le.mpr ht]
@@ -79,7 +86,7 @@ theorem candidate_tendsto_squarefreeLogApprox_damped_product_L1
     |Real.exp (-σ * t) * (candidateSquarefreeLogApprox ω N t -
       harperCandidateSquarefreeLogProcess ω t)| ∂mu
   have hi (N : ℕ) : Integrable (F N) := by
-    simpa only [F, Pi.sub_apply, ← mul_sub, Real.norm_eq_abs] using
+    simpa only [F, Pi.sub_apply, ← mul_sub, Real.norm_eq_abs] using!
       ((candidate_integrable_squarefreeLogApprox_damped_product N hσ).sub
         (candidate_integrable_squarefree_damped_product_univ hσ)).norm.integral_prod_left
   have hbound (N : ℕ) : ∀ᵐ t, ‖F N t‖ ≤ B t := by
@@ -87,7 +94,7 @@ theorem candidate_tendsto_squarefreeLogApprox_damped_product_L1
     by_cases ht : 0 ≤ t
     · have ha := candidate_integrable_squarefreeLogApprox N t
       have hb : Integrable (fun ω => harperCandidateSquarefreeLogProcess ω t) mu := by
-        simpa only [pow_one] using candidate_integrable_squarefreeLog_pow t 1
+        simpa only [pow_one] using! candidate_integrable_squarefreeLog_pow t 1
       dsimp only [F]
       rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun _ => abs_nonneg _)]
       simp_rw [abs_mul, abs_of_pos (Real.exp_pos _)]
@@ -99,7 +106,7 @@ theorem candidate_tendsto_squarefreeLogApprox_damped_product_L1
       rw [integral_add ha.abs hb.abs] at htri
       have hsum := add_le_add (candidate_integral_abs_squarefreeLogApprox_le_two N t)
         (candidate_integral_abs_squarefreeLog_le_two t)
-      simp only [B, Set.indicator, mem_Ici, if_pos ht]
+      simp only [B, Set.indicator, mem_Ici, ite_eq_left ht]
       nlinarith [mul_le_mul_of_nonneg_left (htri.trans hsum) (Real.exp_pos (-σ * t)).le]
     · have hf : ⌊Real.exp t⌋₊ = 0 := Nat.floor_eq_zero.mpr
         (Real.exp_lt_one_iff.mpr (lt_of_not_ge ht))
@@ -111,7 +118,7 @@ theorem candidate_tendsto_squarefreeLogApprox_damped_product_L1
     apply tendsto_const_nhds.congr'
     filter_upwards [candidate_eventually_squarefreeLogApprox_eq t] with N hN
     simp only [F, hN, sub_self, mul_zero, abs_zero, integral_zero]
-  simpa only [F, integral_zero] using
+  simpa only [F, integral_zero] using!
     tendsto_integral_of_dominated_convergence B
       (fun N => (hi N).aestronglyMeasurable) hB hbound hlim
 
@@ -127,7 +134,7 @@ theorem candidate_integrable_random_fourier_kernel
     exact (Real.continuous_fourierChar.subtype_val.measurable.comp
       (measurable_fst.mul_const ξ).neg).mul (Complex.measurable_ofReal.comp hF)
   apply (integrable_norm_iff hK.aestronglyMeasurable).mp
-  simpa only [Circle.norm_smul, Complex.norm_real] using hi.norm
+  simpa only [Circle.norm_smul, Complex.norm_real] using! hi.norm
 
 /-- Fourier transformation contracts integrated mean absolute error from
 the time-domain product into the random-variable space. -/
@@ -154,7 +161,7 @@ theorem candidate_integral_fourier_error_le
   simp only [Pi.sub_apply] at h
   rw [← hswap] at h
   simpa only [Fourier.fourierIntegral_def, KF, KG, ← smul_sub, ← Complex.ofReal_sub,
-    Circle.norm_smul, Complex.norm_real, Real.norm_eq_abs] using h
+    Circle.norm_smul, Complex.norm_real, Real.norm_eq_abs] using! h
 
 /-- Measurability of the damped finite arithmetic approximation. -/
 theorem measurable_candidateSquarefreeLogApprox_damped (N : ℕ) (σ : ℝ) :
@@ -186,7 +193,7 @@ theorem candidate_tendsto_squarefreeLogApprox_fourier_L1
     (candidate_tendsto_squarefreeLogApprox_damped_product_L1 hσ)
   apply Eventually.of_forall
   intro N
-  simpa only [← mul_sub] using candidate_integral_fourier_error_le
+  simpa only [← mul_sub] using! candidate_integral_fourier_error_le
     (measurable_candidateSquarefreeLogApprox_damped N σ)
     (measurable_candidateSquarefree_damped σ)
     (candidate_integrable_squarefreeLogApprox_damped_product N hσ)
@@ -204,13 +211,13 @@ theorem candidate_integrable_sq_and_integral_le_of_L1_limit
   have hLp : Tendsto (fun N => eLpNorm (F N - G) 1 mu) atTop (𝓝 0) := by
     have h := ENNReal.continuous_ofReal.tendsto 0 |>.comp hlim
     simp only [ENNReal.ofReal_zero] at h
-    convert h using 1
+    convert! h using 1
     funext N
-    rw [eLpNorm_one_eq_lintegral_enorm,
+    rw [eLpNorm_one_eq_lintegral_enorm ((hF N).sub hG).aestronglyMeasurable,
       ← ofReal_integral_norm_eq_lintegral_enorm ((hF N).sub hG)]
     rfl
   have hm := tendstoInMeasure_of_tendsto_eLpNorm (by norm_num : (1 : ℝ≥0∞) ≠ 0)
-    (fun N => (hF N).aestronglyMeasurable) hG.aestronglyMeasurable hLp
+    hLp
   obtain ⟨ns, hns, hae⟩ := hm.exists_seq_tendsto_ae
   have hfatou : (∫⁻ ω, ENNReal.ofReal (‖G ω‖ ^ 2) ∂mu) ≤ ENNReal.ofReal B := by
     calc
@@ -232,7 +239,7 @@ theorem candidate_integrable_sq_and_integral_le_of_L1_limit
     hG.aestronglyMeasurable.norm.pow 2
   have hint : Integrable (fun ω => ‖G ω‖ ^ 2) mu := by
     refine ⟨hg2, hasFiniteIntegral_iff_enorm.mpr ?_⟩
-    simpa only [Real.enorm_eq_ofReal_abs, abs_pow, abs_norm] using
+    simpa only [Real.enorm_eq_ofReal_abs, abs_pow, abs_norm] using!
       lt_of_le_of_lt hfatou ENNReal.ofReal_lt_top
   refine ⟨hint, ?_⟩
   apply (ENNReal.ofReal_le_ofReal_iff hB).mp

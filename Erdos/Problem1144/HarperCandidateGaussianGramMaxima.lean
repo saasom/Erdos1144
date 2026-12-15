@@ -1,5 +1,12 @@
-import Erdos.Problem1144.HarperCandidateGaussianRealization
-import Erdos.Problem1144.HarperCandidateGaussianMaxima
+module
+
+public import Mathlib.Probability.Distributions.Gaussian.Fernique
+
+public import Erdos.Problem1144.HarperCandidateGaussianRealization
+public import Erdos.Problem1144.HarperCandidateGaussianMaxima
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Matrix WithLp
 open scoped BigOperators NNReal
@@ -16,7 +23,7 @@ theorem candidate_gaussian_gram_difference_map
       gaussianReal 0 (∫ v, (f i v - f j v) ^ 2 ∂ν).toNNReal := by
   let A := candidateWeightedGram ν f (fun _ => 1)
   have hA : A.PosSemidef := candidateWeightedGram_posSemidef ν f (fun _ => 1)
-    (fun i j => by simpa only [one_mul] using (hf i).integrable_mul (hf j))
+    (fun i j => by simpa only [one_mul] using! (hf i).integrable_mul (hf j))
     (ae_of_all _ fun _ => Or.inl zero_le_one)
   let L : EuclideanSpace ℝ ι →L[ℝ] ℝ := EuclideanSpace.proj i - EuclideanSpace.proj j
   have hL : (fun x : EuclideanSpace ℝ ι => x i - x j) = L := rfl
@@ -50,8 +57,8 @@ theorem candidate_gaussian_gram_coupling_exponential_le
     | inl i => exact hf i
     | inr i => exact hg i
   exact candidate_gaussian_maximum_tail_le
-    (fun i => candidate_gaussian_gram_difference_map ν (Sum.elim f g) hF
-      (Sum.inl i) (Sum.inr i))
+    (fun i => ⟨(by fun_prop), candidate_gaussian_gram_difference_map ν (Sum.elim f g) hF
+      (Sum.inl i) (Sum.inr i)⟩)
     (fun i => Real.toNNReal_le_iff_le_coe.mpr (hvar i)) hε
 
 /-- Selected maxima transfer between two Gram laws with the Gaussian
@@ -74,7 +81,7 @@ theorem candidate_gaussian_gram_selected_crossing_exponential_le
     | inr i => exact hg i
   let A := candidateWeightedGram ν F (fun _ => 1)
   have hA : A.PosSemidef := candidateWeightedGram_posSemidef ν F (fun _ => 1)
-    (fun i j => by simpa only [one_mul] using (hF i).integrable_mul (hF j))
+    (fun i j => by simpa only [one_mul] using! (hF i).integrable_mul (hF j))
     (ae_of_all _ fun _ => Or.inl zero_le_one)
   let Γ := multivariateGaussian (0 : EuclideanSpace ℝ (ι ⊕ ι)) A
   have hmeas (c : ℝ) : MeasurableSet {x : EuclideanSpace ℝ ι | ∃ i ∈ J, c < |x i|} := by
@@ -146,11 +153,11 @@ theorem candidate_integral_gaussian_gram_selected_crossing_log_variance_on_le
       {x | ∃ i ∈ J ω, K + ε < |x i|}
   have hFpos (ω : Ω) : (candidateWeightedGram ν (fun i t => f i ω t)
       (fun _ => 1)).PosSemidef := candidateWeightedGram_posSemidef ν _ _
-    (fun i j => by simpa only [one_mul] using (hf2 ω i).integrable_mul (hf2 ω j))
+    (fun i j => by simpa only [one_mul] using! (hf2 ω i).integrable_mul (hf2 ω j))
     (ae_of_all _ fun _ => Or.inl zero_le_one)
   have hGpos (ω : Ω) : (candidateWeightedGram ν (fun i t => g i ω t)
       (fun _ => 1)).PosSemidef := candidateWeightedGram_posSemidef ν _ _
-    (fun i j => by simpa only [one_mul] using (hg2 ω i).integrable_mul (hg2 ω j))
+    (fun i j => by simpa only [one_mul] using! (hg2 ω i).integrable_mul (hg2 ω j))
     (ae_of_all _ fun _ => Or.inl zero_le_one)
   have hiF : Integrable F Q := candidate_integrable_gaussian_selected_probability Q
     (candidate_measurable_random_gram ν f hf) hFpos J hJ K
@@ -186,7 +193,7 @@ theorem candidate_integral_gaussian_gram_selected_crossing_log_variance_on_le
       (hE.div_const (v : ℝ)), integral_add hiF hibad, integral_div, integral_const,
     probReal_univ, one_smul] at hint
   have hbadint : (∫ ω, bad ω ∂Q) = Q.real Dᶜ := by
-    simpa [bad] using integral_indicator_const (μ := Q) (1 : ℝ) hD.compl
+    simpa [bad] using! integral_indicator_const (μ := Q) (1 : ℝ) hD.compl
   rw [hbadint] at hint
   have he : -ε ^ 2 / (2 * (v : ℝ)) = -(2 * Real.log (2 * Fintype.card ι)) := by
     change -ε ^ 2 / (2 * (ε ^ 2 / (4 * Real.log (2 * Fintype.card ι)))) = _
@@ -206,33 +213,5 @@ theorem candidate_integral_gaussian_gram_selected_crossing_log_variance_on_le
     field_simp
   rw [hveq] at hint
   exact hint
-
-/-- Averaged selected maxima pay only the logarithm of the grid cardinality
-for a common random kernel-error variance. The kernels and selector may depend
-on the same environment, and the conclusion concerns their actual Gram laws. -/
-theorem candidate_integral_gaussian_gram_selected_crossing_log_variance_le
-    {Ω V ι : Type*} [MeasurableSpace Ω] [MeasurableSpace V]
-    [Fintype ι] [Nonempty ι] [DecidableEq ι]
-    (Q : Measure Ω) [IsProbabilityMeasure Q] (ν : Measure V) [SFinite ν]
-    (f g : ι → Ω → V → ℝ)
-    (hf : ∀ i, Measurable (Function.uncurry (f i)))
-    (hg : ∀ i, Measurable (Function.uncurry (g i)))
-    (hf2 : ∀ ω i, MemLp (f i ω) 2 ν) (hg2 : ∀ ω i, MemLp (g i ω) 2 ν)
-    (J : Ω → Finset ι) (hJ : ∀ i, MeasurableSet {ω | i ∈ J ω})
-    (E : Ω → ℝ) (hE : Integrable E Q) (hE0 : ∀ ω, 0 ≤ E ω)
-    (hvar : ∀ ω i, (∫ t, (f i ω t - g i ω t) ^ 2 ∂ν) ≤ E ω)
-    (K : ℝ) {ε : ℝ} (hε : 0 < ε) :
-    (∫ ω, (multivariateGaussian (0 : EuclideanSpace ℝ ι)
-      (candidateWeightedGram ν (fun i t => g i ω t) (fun _ => 1))).real
-        {x | ∃ i ∈ J ω, K + ε < |x i|} ∂Q) ≤
-    (∫ ω, (multivariateGaussian (0 : EuclideanSpace ℝ ι)
-      (candidateWeightedGram ν (fun i t => f i ω t) (fun _ => 1))).real
-        {x | ∃ i ∈ J ω, K < |x i|} ∂Q) +
-      4 * Real.log (2 * Fintype.card ι) * (∫ ω, E ω ∂Q) / ε ^ 2 +
-        1 / (2 * Fintype.card ι) := by
-  have h := candidate_integral_gaussian_gram_selected_crossing_log_variance_on_le
-    Q ν f g hf hg hf2 hg2 J hJ Set.univ MeasurableSet.univ E hE hE0
-    (fun ω _ i => hvar ω i) K hε
-  simpa only [Set.compl_univ, measureReal_empty, add_zero] using h
 
 end Erdos.Problem1144

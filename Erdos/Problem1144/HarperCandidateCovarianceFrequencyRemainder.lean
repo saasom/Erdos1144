@@ -1,4 +1,11 @@
-import Erdos.Problem1144.HarperCandidateCovarianceFrequencyCommon
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateCovarianceFrequencyCommon
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set
 open scoped Topology
@@ -9,7 +16,7 @@ private theorem cauchy_central_le {δ : ℝ} (hδ : 0 ≤ δ) :
     (∫ t in {t : ℝ | |t| ≤ δ}, 1 / ((1 / 2 : ℝ) ^ 2 + t ^ 2)) ≤ 8 * δ := by
   have hset : {t : ℝ | |t| ≤ δ} = Icc (-δ) δ := by
     ext t
-    simp only [Set.mem_setOf_eq, Set.mem_Icc, abs_le]
+    simp only [Set.mem_ofPred_eq, Set.mem_Icc, abs_le]
   rw [hset]
   calc
     _ ≤ ∫ _t in Icc (-δ) δ, (4 : ℝ) := by
@@ -18,7 +25,7 @@ private theorem cauchy_central_le {δ : ℝ} (hδ : 0 ≤ δ) :
       exact ae_of_all _ fun t => by
         apply (div_le_iff₀ (by positivity : 0 < (1 / 2 : ℝ) ^ 2 + t ^ 2)).mpr
         nlinarith [sq_nonneg t]
-    _ = 8 * δ := by simp [integral_const, Real.volume_Icc, hδ, smul_eq_mul]; ring
+    _ = 8 * δ := by simp [integral_const, hδ, smul_eq_mul]; ring
 
 /-- The omitted frequency window has explicit small central and outer
 Cauchy mass. Both terms tend to zero under their stated endpoint choices. -/
@@ -79,7 +86,7 @@ theorem candidate_integral_angularFrequencyRemainder_le (y d M : ℕ) (hM : 1 �
     have h := candidate_integral_eulerFrequencyMass_eq y
       (candidateCovarianceFrequencyWindow d M)ᶜ (G := Set.univ) MeasurableSet.univ
     simp only [candidateEulerFrequencyMass, Set.indicator_univ, Set.mem_univ,
-      Set.setOf_true, Measure.restrict_univ, Problem520.integral_harperEulerDensity] at h
+      Set.ofPred_true, Measure.restrict_univ, Problem520.integral_harperEulerDensity] at h
     simp_rw [candidate_criticalEuler_norm_sq_eq_cauchyDensity]
     change (∫ ω, (∫ t in (candidateCovarianceFrequencyWindow d M)ᶜ,
       Problem520.harperEulerDensity y ω t / ((1 / 2 : ℝ) ^ 2 + t ^ 2)) ∂Problem520.μ) = _

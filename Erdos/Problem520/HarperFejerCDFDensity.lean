@@ -1,4 +1,9 @@
-import Erdos.Problem520.HarperFejer
+module
+
+public import Erdos.Problem520.HarperFejer
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped Interval Pointwise

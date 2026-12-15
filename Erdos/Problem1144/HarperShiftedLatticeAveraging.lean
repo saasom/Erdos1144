@@ -1,7 +1,13 @@
-import Erdos.Problem1144.HarperBivariateRelativeCell
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
-import Mathlib.MeasureTheory.Integral.Average
-import Mathlib.MeasureTheory.Integral.Prod
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperBivariateRelativeCell
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+public import Mathlib.MeasureTheory.Integral.Average
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators Topology ENNReal NNReal
@@ -41,7 +47,7 @@ theorem measurableSet_harperUnitIocArc (c : Real) :
   exact (AddCircle.measurableEquivIoc 1 0).measurable
 
 /-- A half-open unit-circle arc has its literal Euclidean length. -/
-theorem volume_harperUnitIocArc {c : Real} (hc0 : 0 ≤ c) (hc1 : c ≤ 1) :
+theorem volume_harperUnitIocArc {c : Real} (_hc0 : 0 ≤ c) (hc1 : c ≤ 1) :
     volume (harperUnitIocArc c) = ENNReal.ofReal c := by
   let S : Set (Set.Ioc (0 : Real) (0 + 1)) :=
     (Subtype.val : Set.Ioc (0 : Real) (0 + 1) → Real) ⁻¹' Ioc 0 c
@@ -52,7 +58,7 @@ theorem volume_harperUnitIocArc {c : Real} (hc0 : 0 ≤ c) (hc1 : c ≤ 1) :
   calc
     volume ((AddCircle.equivIoc 1 0) ⁻¹' S) =
         (Measure.comap Subtype.val volume) S := by
-      simpa only [AddCircle.measurableEquivIoc] using
+      simpa only [AddCircle.measurableEquivIoc] using!
         hmp.measure_preimage hS.nullMeasurableSet
     _ = volume (Subtype.val '' S) :=
       comap_subtype_coe_apply measurableSet_Ioc volume S
@@ -67,7 +73,7 @@ theorem volume_harperUnitIocArc {c : Real} (hc0 : 0 ≤ c) (hc1 : c ≤ 1) :
           constructor
           · exact hx.1
           · linarith [hx.2], Real.volume_Ioc]
-      simp [hc0]
+      simp
 
 /-- Phases for which a fixed point of the unit circle lies in the core arc.
 The subtraction convention is chosen so that the later real lattice has
@@ -76,38 +82,19 @@ def harperUnitCorePhaseSet (c : Real) (x : UnitAddCircle) :
     Set UnitAddCircle :=
   (fun phi ↦ x - phi) ⁻¹' harperUnitIocArc c
 
-theorem measurableSet_harperUnitCorePhaseSet (c : Real) (x : UnitAddCircle) :
-    MeasurableSet (harperUnitCorePhaseSet c x) := by
-  exact (measurableSet_harperUnitIocArc c).preimage
-    (measurable_const.sub measurable_id)
-
 /-- Every fixed point is captured by exactly the core fraction of all
 lattice phases. -/
 theorem volume_harperUnitCorePhaseSet {c : Real} (x : UnitAddCircle)
     (hc0 : 0 ≤ c) (hc1 : c ≤ 1) :
     volume (harperUnitCorePhaseSet c x) = ENNReal.ofReal c := by
   have hmp : MeasurePreserving (fun phi : UnitAddCircle ↦ x - phi) := by
-    convert (measurePreserving_add_left volume x).comp
+    convert! (measurePreserving_add_left volume x).comp
       (Measure.measurePreserving_neg volume) using 1
     ext phi
     simp only [Function.comp_apply, sub_eq_add_neg]
   exact (hmp.measure_preimage
     (measurableSet_harperUnitIocArc c).nullMeasurableSet).trans
       (volume_harperUnitIocArc hc0 hc1)
-
-/-- Coordinatewise phase capture multiplies exactly under the finite product
-of unit-circle Haar probability measures. -/
-theorem measureReal_pi_harperUnitCorePhaseSet
-    {ι : Type*} [Fintype ι] (c : ι → Real) (x : ι → UnitAddCircle)
-    (hc0 : ∀ i, 0 ≤ c i) (hc1 : ∀ i, c i ≤ 1) :
-    (Measure.pi (fun _ : ι ↦ (volume : Measure UnitAddCircle))).real
-        (Set.pi Set.univ (fun i ↦ harperUnitCorePhaseSet (c i) (x i))) =
-      ∏ i, c i := by
-  rw [Measure.real, Measure.pi_pi, ENNReal.toReal_prod]
-  apply Finset.prod_congr rfl
-  intro i _hi
-  rw [volume_harperUnitCorePhaseSet (x i) (hc0 i) (hc1 i),
-    ENNReal.toReal_ofReal (hc0 i)]
 
 theorem measure_pi_harperUnitCorePhaseSet
     {ι : Type*} [Fintype ι] (c : ι → Real) (x : ι → UnitAddCircle)
@@ -155,7 +142,7 @@ theorem exists_phase_measure_capture_ge_product
   classical
   let H : Measure (ι → UnitAddCircle) :=
     Measure.pi (fun _ : ι ↦ (volume : Measure UnitAddCircle))
-  letI : IsProbabilityMeasure H := by
+  let : IsProbabilityMeasure H := by
     dsimp only [H]
     infer_instance
   let R : Set ((ι → UnitAddCircle) × Ω) :=
@@ -254,10 +241,10 @@ theorem mem_harperNormalizedCoreUnion_iff
         toIocMod (by positivity : (0 : Real) < 1) 0 (q - theta) =
           q - theta - (z : Real) := by
       apply (toIocMod_eq_iff (by positivity : (0 : Real) < 1)).2
-      refine ⟨⟨hu.1, hu.2.trans (by simpa using hc1)⟩, z, ?_⟩
+      refine ⟨⟨hu.1, hu.2.trans (by simpa using! hc1)⟩, z, ?_⟩
       simp only [zsmul_eq_mul, mul_one]
       ring
-    simpa only [hmod] using hu
+    simpa only [hmod] using! hu
   · intro hu
     let u := toIocMod (by positivity : (0 : Real) < 1) 0 (q - theta)
     have hu' : u ∈ Ioc (0 : Real) c := hu
@@ -315,7 +302,7 @@ theorem finite_shiftedCoreCell_indices_meeting_Icc
       ((z : Real) + theta) * period < x ∧
         x ≤ ((z : Real) + theta) * period + delta := by
     simpa only [harperShiftedCoreCell, period, theta, Set.mem_Ioc]
-      using hxCell
+      using! hxCell
   have hLowerReal : lower ≤ (z : Real) := by
     dsimp only [lower]
     rw [sub_le_iff_le_add, div_le_iff₀ hperiod]
@@ -458,11 +445,6 @@ def harperShiftedPairFullCell (delta h : Real)
   harperShiftedFullCell delta h phi.1 z.1 ×ˢ
     harperShiftedFullCell delta h phi.2 z.2
 
-theorem measurableSet_harperShiftedPairCoreCell
-    (delta h : Real) (phi : UnitAddCircle × UnitAddCircle) (z : Int × Int) :
-    MeasurableSet (harperShiftedPairCoreCell delta h phi z) :=
-  measurableSet_Ioc.prod measurableSet_Ioc
-
 theorem measurableSet_harperShiftedPairFullCell
     (delta h : Real) (phi : UnitAddCircle × UnitAddCircle) (z : Int × Int) :
     MeasurableSet (harperShiftedPairFullCell delta h phi z) :=
@@ -482,14 +464,6 @@ def harperShiftedPairPathFullCell {n : Nat}
     (z : Fin n → Int × Int) : Set (Fin n → Real × Real) :=
   Set.pi Set.univ (fun i ↦
     harperShiftedPairFullCell (delta i) (h i) (phi i) (z i))
-
-theorem measurableSet_harperShiftedPairPathCoreCell {n : Nat}
-    (delta h : Fin n → Real)
-    (phi : Fin n → UnitAddCircle × UnitAddCircle)
-    (z : Fin n → Int × Int) :
-    MeasurableSet (harperShiftedPairPathCoreCell delta h phi z) := by
-  exact MeasurableSet.univ_pi fun i ↦
-    measurableSet_harperShiftedPairCoreCell _ _ _ _
 
 theorem measurableSet_harperShiftedPairPathFullCell {n : Nat}
     (delta h : Fin n → Real)
@@ -530,7 +504,7 @@ theorem harperShiftedPairPathCoreSet_eq_iUnion {n : Nat}
             (delta i) (h i) (phi i).2 z) := by
       simpa only [harperShiftedPairPathCoreSet, Set.mem_pi,
         Set.mem_univ, forall_const, Set.mem_prod,
-        harperShiftedCoreUnion, Set.mem_iUnion] using homega
+        harperShiftedCoreUnion, Set.mem_iUnion] using! homega
     choose z₁ hz₁ using fun i ↦ (hall i).1
     choose z₂ hz₂ using fun i ↦ (hall i).2
     let z : Fin n → Int × Int := fun i ↦ (z₁ i, z₂ i)
@@ -597,7 +571,7 @@ theorem exists_finite_shiftedPairPathCoreCell_cover_of_bounded {n : Nat}
             (delta i) (h i) (phi i).2 (z i).2 := by
       simpa only [harperShiftedPairPathCoreCell, Set.mem_pi,
         Set.mem_univ, forall_const, harperShiftedPairCoreCell,
-        Set.mem_prod] using homegaCell i
+        Set.mem_prod] using! homegaCell i
     have hbox := hbounded omega homegaA i
     exact ⟨⟨(omega i).1, hcell.1, hbox.1⟩,
       ⟨(omega i).2, hcell.2, hbox.2⟩⟩
@@ -620,7 +594,7 @@ theorem exists_finite_shiftedPairPathCoreCell_cover_of_bounded {n : Nat}
 the corresponding core cell. -/
 theorem abs_sub_le_period_of_mem_shiftedCoreCell_shiftedFullCell
     {delta h : Real} {phi : UnitAddCircle} {z : Int} {x y : Real}
-    (hdelta : 0 ≤ delta) (hh : 0 ≤ h)
+    (_hdelta : 0 ≤ delta) (hh : 0 ≤ h)
     (hx : x ∈ harperShiftedCoreCell delta h phi z)
     (hy : y ∈ harperShiftedFullCell delta h phi z) :
     |y - x| ≤ harperShiftedLatticePeriod delta h := by
@@ -634,20 +608,20 @@ theorem abs_sub_le_period_of_mem_shiftedCoreCell_shiftedFullCell
 
 theorem abs_shiftedCoreCell_lower_le_abs_add_delta
     {delta h : Real} {phi : UnitAddCircle} {z : Int} {x : Real}
-    (hdelta : 0 ≤ delta)
+    (_hdelta : 0 ≤ delta)
     (hx : x ∈ harperShiftedCoreCell delta h phi z) :
     |((z : Real) + harperUnitPhaseRepresentative phi) *
         harperShiftedLatticePeriod delta h| ≤ |x| + delta := by
   let a := ((z : Real) + harperUnitPhaseRepresentative phi) *
     harperShiftedLatticePeriod delta h
   have hx' : a < x ∧ x ≤ a + delta := by
-    simpa only [a, harperShiftedCoreCell, Set.mem_Ioc] using hx
+    simpa only [a, harperShiftedCoreCell, Set.mem_Ioc] using! hx
   have hdiff : |x - a| ≤ delta := by
     rw [abs_of_nonneg (by linarith [hx'.1])]
     linarith [hx'.2]
   have htriangle : |a| ≤ |x| + |x - a| := by
     calc
-      |a| = |x - (x - a)| := by congr 1 <;> ring
+      |a| = |x - (x - a)| := by congr 1; ring
       _ ≤ |x| + |x - a| := abs_sub _ _
   dsimp only [a] at htriangle ⊢
   linarith
@@ -685,7 +659,7 @@ theorem iUnion_fullCells_subset_coordinateNeighborhood_of_meets
           (delta i) (h i) (phi i).2 (z i).2 := by
     simpa only [harperShiftedPairPathCoreCell, Set.mem_pi,
       Set.mem_univ, forall_const, harperShiftedPairCoreCell,
-      Set.mem_prod] using hxCell
+      Set.mem_prod] using! hxCell
   have hyAll : ∀ i,
       (y i).1 ∈ harperShiftedFullCell
           (delta i) (h i) (phi i).1 (z i).1 ∧
@@ -693,7 +667,7 @@ theorem iUnion_fullCells_subset_coordinateNeighborhood_of_meets
           (delta i) (h i) (phi i).2 (z i).2 := by
     simpa only [harperShiftedPairPathFullCell, Set.mem_pi,
       Set.mem_univ, forall_const, harperShiftedPairFullCell,
-      Set.mem_prod] using hyCell
+      Set.mem_prod] using! hyCell
   intro i
   exact ⟨
     abs_sub_le_period_of_mem_shiftedCoreCell_shiftedFullCell
@@ -720,169 +694,6 @@ theorem abs_harperPathPartialSum_sub_le_total_of_coordinatewise
     _ ≤ ∑ i, epsilon i := by
       exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _)
         (fun i _hi _hnot ↦ hepsilon i)
-
-/-- A one-unit enlargement of the coarse linear guard. -/
-def harperRelaxedLinearGuardPathEvent (n : Nat) : Set (Fin n → Real) :=
-  Problem520.harperPartialSumBarrierSet
-    (fun k ↦ -65 * (((k.val + 1 : Nat) : Real)))
-    (fun _ ↦ 2)
-
-theorem measurableSet_harperRelaxedLinearGuardPathEvent (n : Nat) :
-    MeasurableSet (harperRelaxedLinearGuardPathEvent n) :=
-  Problem520.measurableSet_harperPartialSumBarrierSet _ _
-
-def harperPairedRelaxedLinearGuardPathEvent (n : Nat) :
-    Set (Fin n → Real × Real) :=
-  harperPairPathUnzipCLM n ⁻¹'
-    (harperRelaxedLinearGuardPathEvent n ×ˢ
-      harperRelaxedLinearGuardPathEvent n)
-
-theorem measurableSet_harperPairedRelaxedLinearGuardPathEvent (n : Nat) :
-    MeasurableSet (harperPairedRelaxedLinearGuardPathEvent n) := by
-  exact ((measurableSet_harperRelaxedLinearGuardPathEvent n).prod
-    (measurableSet_harperRelaxedLinearGuardPathEvent n)).preimage
-      (harperPairPathUnzipCLM n).measurable
-
-/-- A coordinatewise perturbation with total budget at most one sends the
-coarse guard into its fixed relaxation. -/
-theorem coordinateNeighborhood_linearGuard_subset_relaxed
-    {n : Nat} (epsilon : Fin n → Real)
-    (hepsilon : ∀ i, 0 ≤ epsilon i)
-    (hsum : (∑ i, epsilon i) ≤ 1) :
-    harperPairPathCoordinateNeighborhood
-        (harperPairedLinearGuardPathEvent n) epsilon ⊆
-      harperPairedRelaxedLinearGuardPathEvent n := by
-  intro y hy
-  obtain ⟨x, hxGuard, hcoordinate⟩ := hy
-  have hxPair :
-      (fun i ↦ (x i).1) ∈ harperLinearGuardPathEvent n ∧
-        (fun i ↦ (x i).2) ∈ harperLinearGuardPathEvent n := by
-    simpa only [harperPairedLinearGuardPathEvent,
-      Set.mem_preimage, Set.mem_prod, harperPairPathUnzipCLM_apply]
-      using hxGuard
-  have hrelaxed (b : Bool) :
-      (fun i ↦ if b then (y i).2 else (y i).1) ∈
-        harperRelaxedLinearGuardPathEvent n := by
-    let xp : Fin n → Real := fun i ↦ if b then (x i).2 else (x i).1
-    let yp : Fin n → Real := fun i ↦ if b then (y i).2 else (y i).1
-    have hxp : xp ∈ harperLinearGuardPathEvent n := by
-      cases b with
-      | false => simpa only [xp, if_false] using hxPair.1
-      | true => simpa only [xp, if_true] using hxPair.2
-    have hcoord : ∀ i, |yp i - xp i| ≤ epsilon i := by
-      intro i
-      cases b with
-      | false => simpa only [yp, xp, if_false] using (hcoordinate i).1
-      | true => simpa only [yp, xp, if_true] using (hcoordinate i).2
-    intro k
-    have hdiff := abs_harperPathPartialSum_sub_le_total_of_coordinatewise
-      hepsilon hcoord k
-    have hdiff' :
-        |Problem520.harperPathPartialSum yp k -
-          Problem520.harperPathPartialSum xp k| ≤ 1 := hdiff.trans hsum
-    have hxbounds :=
-      Problem520.mem_harperPartialSumBarrierSet.mp hxp k
-    have hdiffBounds := abs_le.mp hdiff'
-    have hkone : (1 : Real) ≤ k.val + 1 := by
-      exact_mod_cast (Nat.one_le_iff_ne_zero.mpr (by omega : k.val + 1 ≠ 0))
-    change
-      -65 * (((k.val + 1 : Nat) : Real)) ≤
-          Problem520.harperPathPartialSum yp k ∧
-        Problem520.harperPathPartialSum yp k ≤ 2
-    push_cast at hxbounds ⊢
-    constructor <;> nlinarith
-  change
-    (fun i ↦ (y i).1) ∈ harperRelaxedLinearGuardPathEvent n ∧
-      (fun i ↦ (y i).2) ∈ harperRelaxedLinearGuardPathEvent n
-  exact ⟨by simpa using hrelaxed false, by simpa using hrelaxed true⟩
-
-/-- The coarse linear guard with one unit of room on both sides. -/
-def harperInteriorLinearGuardPathEvent (n : Nat) : Set (Fin n → Real) :=
-  Problem520.harperPartialSumBarrierSet
-    (fun k ↦ -64 * (((k.val + 1 : Nat) : Real)) + 1)
-    (fun _ ↦ 0)
-
-def harperPairedInteriorLinearGuardPathEvent (n : Nat) :
-    Set (Fin n → Real × Real) :=
-  harperPairPathUnzipCLM n ⁻¹'
-    (harperInteriorLinearGuardPathEvent n ×ˢ
-      harperInteriorLinearGuardPathEvent n)
-
-theorem measurableSet_harperPairedInteriorLinearGuardPathEvent (n : Nat) :
-    MeasurableSet (harperPairedInteriorLinearGuardPathEvent n) := by
-  exact ((Problem520.measurableSet_harperPartialSumBarrierSet _ _).prod
-    (Problem520.measurableSet_harperPartialSumBarrierSet _ _)).preimage
-      (harperPairPathUnzipCLM n).measurable
-
-theorem harperPairedInteriorLinearGuardPathEvent_subset_linearGuard
-    (n : Nat) :
-    harperPairedInteriorLinearGuardPathEvent n ⊆
-      harperPairedLinearGuardPathEvent n := by
-  intro x hx
-  change
-    (fun i ↦ (x i).1) ∈ harperLinearGuardPathEvent n ∧
-      (fun i ↦ (x i).2) ∈ harperLinearGuardPathEvent n
-  have hx' :
-      (fun i ↦ (x i).1) ∈ harperInteriorLinearGuardPathEvent n ∧
-        (fun i ↦ (x i).2) ∈ harperInteriorLinearGuardPathEvent n := by
-    simpa only [harperPairedInteriorLinearGuardPathEvent,
-      Set.mem_preimage, Set.mem_prod, harperPairPathUnzipCLM_apply]
-      using hx
-  constructor <;> intro k
-  · have hk := Problem520.mem_harperPartialSumBarrierSet.mp hx'.1 k
-    constructor <;> dsimp only at hk ⊢ <;> linarith
-  · have hk := Problem520.mem_harperPartialSumBarrierSet.mp hx'.2 k
-    constructor <;> dsimp only at hk ⊢ <;> linarith
-
-/-- The unit total lattice enlargement exactly consumes the reserved slack
-and lands in the original Gaussian guard. -/
-theorem coordinateNeighborhood_interiorGuard_subset_linearGuard
-    {n : Nat} (epsilon : Fin n → Real)
-    (hepsilon : ∀ i, 0 ≤ epsilon i)
-    (hsum : (∑ i, epsilon i) ≤ 1) :
-    harperPairPathCoordinateNeighborhood
-        (harperPairedInteriorLinearGuardPathEvent n) epsilon ⊆
-      harperPairedLinearGuardPathEvent n := by
-  intro y hy
-  obtain ⟨x, hxGuard, hcoordinate⟩ := hy
-  have hxPair :
-      (fun i ↦ (x i).1) ∈ harperInteriorLinearGuardPathEvent n ∧
-        (fun i ↦ (x i).2) ∈ harperInteriorLinearGuardPathEvent n := by
-    simpa only [harperPairedInteriorLinearGuardPathEvent,
-      Set.mem_preimage, Set.mem_prod, harperPairPathUnzipCLM_apply]
-      using hxGuard
-  have hinside (b : Bool) :
-      (fun i ↦ if b then (y i).2 else (y i).1) ∈
-        harperLinearGuardPathEvent n := by
-    let xp : Fin n → Real := fun i ↦ if b then (x i).2 else (x i).1
-    let yp : Fin n → Real := fun i ↦ if b then (y i).2 else (y i).1
-    have hxp : xp ∈ harperInteriorLinearGuardPathEvent n := by
-      cases b with
-      | false => simpa only [xp, if_false] using hxPair.1
-      | true => simpa only [xp, if_true] using hxPair.2
-    have hcoord : ∀ i, |yp i - xp i| ≤ epsilon i := by
-      intro i
-      cases b with
-      | false => simpa only [yp, xp, if_false] using (hcoordinate i).1
-      | true => simpa only [yp, xp, if_true] using (hcoordinate i).2
-    intro k
-    have hdiff := abs_harperPathPartialSum_sub_le_total_of_coordinatewise
-      hepsilon hcoord k
-    have hdiff' :
-        |Problem520.harperPathPartialSum yp k -
-          Problem520.harperPathPartialSum xp k| ≤ 1 := hdiff.trans hsum
-    have hxbounds :=
-      Problem520.mem_harperPartialSumBarrierSet.mp hxp k
-    have hdiffBounds := abs_le.mp hdiff'
-    change
-      -64 * (((k.val + 1 : Nat) : Real)) ≤
-          Problem520.harperPathPartialSum yp k ∧
-        Problem520.harperPathPartialSum yp k ≤ 1
-    constructor <;> nlinarith
-  change
-    (fun i ↦ (y i).1) ∈ harperLinearGuardPathEvent n ∧
-      (fun i ↦ (y i).2) ∈ harperLinearGuardPathEvent n
-  exact ⟨by simpa using hinside false, by simpa using hinside true⟩
 
 /-- The abstract Haar averaging theorem specialized to real bivariate paths.
 It chooses one phase for each block and each of the two coordinates. -/
@@ -918,13 +729,13 @@ theorem exists_pairPhase_measure_shiftedPathCoreSet_ge
     dsimp only [harperShiftedLatticePeriod]
     linarith [hh p.1]
   have hq : Measurable q := by
-    apply measurable_pi_lambda
+    apply Measurable.of_eval
     intro p
     by_cases hp : p.2
-    · simp only [q, hp, if_true]
+    · simp only [q, hp, ite_true]
       apply AddCircle.measurable_mk'.comp
       exact (measurable_snd.comp (measurable_pi_apply p.1)).div_const _
-    · simp only [q, hp, if_false]
+    · simp only [q, hp]
       apply AddCircle.measurable_mk'.comp
       exact (measurable_fst.comp (measurable_pi_apply p.1)).div_const _
   obtain ⟨flatPhi, hflatPhi⟩ :=
@@ -960,14 +771,14 @@ theorem exists_pairPhase_measure_shiftedPathCoreSet_ge
           rw [mem_harperShiftedCoreUnion_iff
             (hperiod i) (hc1 (i, false))] at hcore
           simpa only [harperUnitCorePhaseSet, Set.mem_preimage,
-            q, c, phi, if_false] using hcore
+            q, c, phi, ite_false] using! hcore
       | true =>
           have hcore := (hall i).2
           rw [mem_harperShiftedCoreUnion_iff
             (hperiod i) (hc1 (i, true))] at hcore
           simpa only [harperUnitCorePhaseSet, Set.mem_preimage,
-            q, c, phi, if_true] using hcore
-  simpa only [c, hfiber] using hflatPhi
+            q, c, phi, ite_true] using! hcore
+  simpa only [c, hfiber] using! hflatPhi
 
 /-- Real-valued form of simultaneous phase averaging.  This is convenient
 for composing with the local relative estimates, which are stated using
@@ -1003,7 +814,7 @@ theorem exists_pairPhase_measureReal_shiftedPathCoreSet_ge
     ENNReal.toReal_le_toReal hleftFinite hrightFinite |>.mpr hphi
   rw [ENNReal.toReal_mul, ENNReal.toReal_prod] at hreal
   simp only [ENNReal.toReal_ofReal
-    (div_nonneg (hdelta _) (le_of_lt (hperiod _))), Measure.real] at hreal
+    (div_nonneg (hdelta _) (le_of_lt (hperiod _)))] at hreal
   exact hreal
 
 /-- Distinct integer index vectors give disjoint full path cells. -/
@@ -1084,7 +895,7 @@ theorem measureReal_pi_shiftedPairPathCoreCell_le_prod_mul_fullCell
   rw [measureReal_pi_harperShiftedPairPathCoreCell,
     measureReal_pi_harperShiftedPairPathFullCell,
     ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
-  exact Finset.prod_le_prod
+  exact Finset.prod_le_prod₀
     (fun i _hi ↦ mul_nonneg (hA i) measureReal_nonneg)
     (fun i _hi ↦ hcell i)
 
@@ -1247,7 +1058,7 @@ theorem sum_fin_half_pow_shift_le (start n : Nat) :
     (∑ i : Fin n, (1 / 2 : Real) ^ (start + i.val)) =
         ∑ i ∈ Finset.range n, (1 / 2 : Real) ^ (start + i) :=
       by
-        simpa only using
+        simpa only using!
           (Fin.sum_univ_eq_sum_range
             (fun i : Nat ↦ (1 / 2 : Real) ^ (start + i)) n)
     _ = (1 / 2 : Real) ^ start *
@@ -1299,96 +1110,8 @@ theorem harperScheduled_linearEnvelope_le_moderateWindow
       (16 : Real) * (256 * (((i + 1 : Nat) : Real)) + 5) ≤
         Real.sqrt (((2 ^ (start + i) : Nat) : Real)) := by
     apply Real.le_sqrt_of_sq_le
-    convert hreal using 1 <;> push_cast <;> ring
+    convert! hreal using 1; push_cast; ring
   nlinarith
-
-/-- Every scheduled cell meeting the interior guard is automatically inside
-the local relative-comparison moderate window. -/
-theorem harperScheduled_activeInteriorCells_moderate
-    {start n : Nat} (hstart : 30 ≤ start)
-    (phi : Fin n → UnitAddCircle × UnitAddCircle)
-    (active : Finset (Fin n → Int × Int))
-    (hmeets : ∀ z ∈ active,
-      Set.Nonempty
-        (harperPairedInteriorLinearGuardPathEvent n ∩
-          harperShiftedPairPathCoreCell
-            (fun i ↦
-              Problem520.harperScheduledRelativeIntervalWidth
-                (start + i.val))
-            (fun i ↦ harperScheduledBivariateExpansionRadius
-              (start + i.val)) phi z)) :
-    ∀ z ∈ active, ∀ i,
-      let j := start + i.val
-      let delta := Problem520.harperScheduledRelativeIntervalWidth j
-      let h := harperScheduledBivariateExpansionRadius j
-      let a := ((z i).1 : Real) +
-        harperUnitPhaseRepresentative (phi i).1
-      let b := ((z i).2 : Real) +
-        harperUnitPhaseRepresentative (phi i).2
-      |a * harperShiftedLatticePeriod delta h| +
-          |b * harperShiftedLatticePeriod delta h| + 3 ≤
-        (1 / 16 : Real) *
-          Real.sqrt (((2 ^ j : Nat) : Real)) := by
-  intro z hz i
-  dsimp only
-  obtain ⟨x, hxInterior, hxCell⟩ := hmeets z hz
-  have hxLinear :=
-    harperPairedInteriorLinearGuardPathEvent_subset_linearGuard n hxInterior
-  have hxPair :
-      (fun i ↦ (x i).1) ∈ harperLinearGuardPathEvent n ∧
-        (fun i ↦ (x i).2) ∈ harperLinearGuardPathEvent n := by
-    simpa only [harperPairedLinearGuardPathEvent,
-      Set.mem_preimage, Set.mem_prod, harperPairPathUnzipCLM_apply]
-      using hxLinear
-  have hxAll : ∀ i,
-      (x i).1 ∈ harperShiftedCoreCell
-          (Problem520.harperScheduledRelativeIntervalWidth
-            (start + i.val))
-          (harperScheduledBivariateExpansionRadius (start + i.val))
-          (phi i).1 (z i).1 ∧
-        (x i).2 ∈ harperShiftedCoreCell
-          (Problem520.harperScheduledRelativeIntervalWidth
-            (start + i.val))
-          (harperScheduledBivariateExpansionRadius (start + i.val))
-          (phi i).2 (z i).2 := by
-    simpa only [harperShiftedPairPathCoreCell, Set.mem_pi,
-      Set.mem_univ, forall_const, harperShiftedPairCoreCell,
-      Set.mem_prod] using hxCell
-  have hxFirst := abs_coordinate_le_of_linear_partialSum_guard
-    (fun i ↦ (x i).1)
-    (fun k ↦ (Problem520.mem_harperPartialSumBarrierSet.mp hxPair.1 k).1)
-    (fun k ↦ (Problem520.mem_harperPartialSumBarrierSet.mp hxPair.1 k).2) i
-  have hxSecond := abs_coordinate_le_of_linear_partialSum_guard
-    (fun i ↦ (x i).2)
-    (fun k ↦ (Problem520.mem_harperPartialSumBarrierSet.mp hxPair.2 k).1)
-    (fun k ↦ (Problem520.mem_harperPartialSumBarrierSet.mp hxPair.2 k).2) i
-  let delta := Problem520.harperScheduledRelativeIntervalWidth
-    (start + i.val)
-  let h := harperScheduledBivariateExpansionRadius (start + i.val)
-  have hdelta : 0 ≤ delta :=
-    (Problem520.harperScheduledRelativeIntervalWidth_pos _).le
-  have hdeltaOne : delta ≤ 1 :=
-    Problem520.harperScheduledRelativeIntervalWidth_le_one _
-  have ha := abs_shiftedCoreCell_lower_le_abs_add_delta hdelta (hxAll i).1
-  have hb := abs_shiftedCoreCell_lower_le_abs_add_delta hdelta (hxAll i).2
-  have henvelope := harperScheduled_linearEnvelope_le_moderateWindow
-    hstart i.val
-  dsimp only [delta, h] at ha hb ⊢
-  calc
-    |(((z i).1 : Real) + harperUnitPhaseRepresentative (phi i).1) *
-          harperShiftedLatticePeriod
-            (Problem520.harperScheduledRelativeIntervalWidth
-              (start + i.val))
-            (harperScheduledBivariateExpansionRadius (start + i.val))| +
-        |(((z i).2 : Real) + harperUnitPhaseRepresentative (phi i).2) *
-          harperShiftedLatticePeriod
-            (Problem520.harperScheduledRelativeIntervalWidth
-              (start + i.val))
-            (harperScheduledBivariateExpansionRadius (start + i.val))| + 3 ≤
-        256 * (((i.val + 1 : Nat) : Real)) + 5 := by
-      nlinarith
-    _ ≤ (1 / 16 : Real) *
-        Real.sqrt (((2 ^ (start + i.val) : Nat) : Real)) := henvelope
 
 theorem harperScheduled_coreFraction_defect_le_halfPow
     {j : Nat} (hj : 6 ≤ j) :
@@ -1512,7 +1235,7 @@ theorem one_half_le_prod_harperScheduled_coreFractions
     (fun p _hp ↦ hx0 p) (fun p _hp ↦ hx1 p)
   have hprodCompare :
       (∏ p : Fin n × Bool, (1 - x p)) ≤ ∏ p, fraction p := by
-    apply Finset.prod_le_prod
+    apply Finset.prod_le_prod₀
     · intro p _hp
       exact sub_nonneg.mpr (hx1 p)
     · intro p _hp
@@ -1618,7 +1341,7 @@ theorem one_half_le_prod_harperScheduled_retentions
     (fun i _hi ↦ hx0 i) (fun i _hi ↦ hx1 i)
   have hprodCompare :
       (∏ i : Fin n, (1 - x i)) ≤ ∏ i, retention i := by
-    apply Finset.prod_le_prod
+    apply Finset.prod_le_prod₀
     · intro i _hi
       exact sub_nonneg.mpr (hx1 i)
     · intro i _hi
@@ -1642,13 +1365,13 @@ theorem prod_harperScheduled_twoHeightLoss_le_exp_four
         ∏ i : Fin n,
           Real.exp (2 * Problem520.harperScheduledRelativeIntervalWidth
             (start + i.val)) := by
-      apply Finset.prod_le_prod
+      apply Finset.prod_le_prod₀
       · intro i _hi
         have hd := Problem520.harperScheduledRelativeIntervalWidth_pos
           (start + i.val)
         linarith
       · intro i _hi
-        simpa only [add_comm] using Real.add_one_le_exp
+        simpa only [add_comm] using! Real.add_one_le_exp
           (2 * Problem520.harperScheduledRelativeIntervalWidth
             (start + i.val))
     _ = Real.exp (∑ i : Fin n,
@@ -1774,531 +1497,7 @@ theorem sum_harperScheduled_shiftedLatticePeriod_le_one
     ← Finset.mul_sum]
   linarith
 
-/-- The shifted pair-cell form of the compiled local relative comparison. -/
-theorem exists_harperScheduledTwoHeightRelativeShiftedPairCell_le :
-    ∃ J : Nat, ∀ shell j y : Nat, J + (shell + 1) ≤ j →
-      Problem520.harperBlockEndpoint (j + 1) ≤ y →
-        ∀ t ∈ harperLowerVerticalBand,
-          ∀ s ∈ harperLowerVerticalBand,
-            (1 / 2 : Real) ^ (shell + 1) < |t - s| →
-              ∀ phi : UnitAddCircle × UnitAddCircle, ∀ z : Int × Int,
-                let delta := Problem520.harperScheduledRelativeIntervalWidth j
-                let h := harperScheduledBivariateExpansionRadius j
-                let a := ((z.1 : Real) +
-                    harperUnitPhaseRepresentative phi.1) *
-                  harperShiftedLatticePeriod delta h
-                let b := ((z.2 : Real) +
-                    harperUnitPhaseRepresentative phi.2) *
-                  harperShiftedLatticePeriod delta h
-                |a| + |b| + 3 ≤
-                    (1 / 16 : Real) *
-                      Real.sqrt (((2 ^ j : Nat) : Real)) →
-                  (1 - 2 / Real.sqrt
-                      (Problem520.harperScheduledStrongComparisonFrequency j)) ^
-                        (2 : Nat) *
-                      (harperTwoHeightPrimeBlockVectorLaw y
-                        (Problem520.harperScheduledPrimeBlock y j) t s).real
-                          (harperShiftedPairCoreCell delta h phi z) ≤
-                    (1 + 2 * delta) *
-                      (harperTwoHeightGaussianLaw y
-                        (Problem520.harperScheduledPrimeBlock y j) t s).real
-                          (harperShiftedPairFullCell delta h phi z) := by
-  obtain ⟨J, hJ⟩ :=
-    exists_harperScheduledTwoHeightRelativeRectangleProbability_le
-  refine ⟨J, ?_⟩
-  intro shell j y hj hy t ht s hs hsep phi z
-  dsimp only
-  intro hmoderate
-  let delta := Problem520.harperScheduledRelativeIntervalWidth j
-  let h := harperScheduledBivariateExpansionRadius j
-  let a := ((z.1 : Real) + harperUnitPhaseRepresentative phi.1) *
-    harperShiftedLatticePeriod delta h
-  let b := ((z.2 : Real) + harperUnitPhaseRepresentative phi.2) *
-    harperShiftedLatticePeriod delta h
-  have hlocal := hJ shell j y hj hy t ht s hs hsep a b hmoderate
-  simpa only [delta, h, a, b, harperShiftedPairCoreCell,
-    harperShiftedPairFullCell, harperShiftedCoreCell,
-    harperShiftedFullCell, harperScheduledBivariateExpansionRadius]
-    using hlocal
-
-/-- The local comparisons multiply and sum over any finite active family of
-shifted path cells.  This is the path-composition theorem before the purely
-geometric choice of the active family. -/
-theorem exists_harperScheduledTwoHeightRelativeShiftedFiniteUnion_le :
-    ∃ J : Nat, ∀ shell start n y : Nat,
-      J + (shell + 1) ≤ start →
-      Problem520.harperBlockEndpoint (start + n) ≤ y →
-        ∀ t ∈ harperLowerVerticalBand,
-          ∀ s ∈ harperLowerVerticalBand,
-            (1 / 2 : Real) ^ (shell + 1) < |t - s| →
-              ∀ phi : Fin n → UnitAddCircle × UnitAddCircle,
-                ∀ active : Finset (Fin n → Int × Int),
-                  (∀ z ∈ active, ∀ i,
-                    let j := start + i.val
-                    let delta :=
-                      Problem520.harperScheduledRelativeIntervalWidth j
-                    let h := harperScheduledBivariateExpansionRadius j
-                    let a := ((z i).1 : Real) +
-                        harperUnitPhaseRepresentative (phi i).1
-                    let b := ((z i).2 : Real) +
-                        harperUnitPhaseRepresentative (phi i).2
-                    |a * harperShiftedLatticePeriod delta h| +
-                        |b * harperShiftedLatticePeriod delta h| + 3 ≤
-                      (1 / 16 : Real) *
-                        Real.sqrt (((2 ^ j : Nat) : Real))) →
-                  let delta : Fin n → Real := fun i ↦
-                    Problem520.harperScheduledRelativeIntervalWidth
-                      (start + i.val)
-                  let h : Fin n → Real := fun i ↦
-                    harperScheduledBivariateExpansionRadius (start + i.val)
-                  let retention : Fin n → Real := fun i ↦
-                    (1 - 2 / Real.sqrt
-                      (Problem520.harperScheduledStrongComparisonFrequency
-                        (start + i.val))) ^ (2 : Nat)
-                  let loss : Fin n → Real := fun i ↦
-                    1 + 2 * Problem520.harperScheduledRelativeIntervalWidth
-                      (start + i.val)
-                  (∏ i, retention i) *
-                    (Measure.pi (fun i : Fin n ↦
-                      harperTwoHeightPrimeBlockVectorLaw y
-                        (Problem520.harperScheduledPrimeBlock y
-                          (start + i.val)) t s)).real
-                      (⋃ z ∈ active,
-                        harperShiftedPairPathCoreCell delta h phi z) ≤
-                  (∏ i, loss i) *
-                    (Measure.pi (fun i : Fin n ↦
-                      harperTwoHeightGaussianLaw y
-                        (Problem520.harperScheduledPrimeBlock y
-                          (start + i.val)) t s)).real
-                      (⋃ z ∈ active,
-                        harperShiftedPairPathFullCell delta h phi z) := by
-  obtain ⟨Jlocal, hlocal⟩ :=
-    exists_harperScheduledTwoHeightRelativeShiftedPairCell_le
-  let J := max 4 Jlocal
-  refine ⟨J, ?_⟩
-  intro shell start n y hstart hy t ht s hs hsep phi active hmoderate
-  dsimp only
-  let delta : Fin n → Real := fun i ↦
-    Problem520.harperScheduledRelativeIntervalWidth (start + i.val)
-  let h : Fin n → Real := fun i ↦
-    harperScheduledBivariateExpansionRadius (start + i.val)
-  let retention : Fin n → Real := fun i ↦
-    (1 - 2 / Real.sqrt
-      (Problem520.harperScheduledStrongComparisonFrequency
-        (start + i.val))) ^ (2 : Nat)
-  let loss : Fin n → Real := fun i ↦
-    1 + 2 * Problem520.harperScheduledRelativeIntervalWidth
-      (start + i.val)
-  have hjFour (i : Fin n) : 4 ≤ start + i.val := by
-    dsimp only [J] at hstart
-    omega
-  have hretention (i : Fin n) : 0 ≤ retention i := by
-    dsimp only [retention]
-    positivity
-  have hloss (i : Fin n) : 0 ≤ loss i := by
-    dsimp only [loss]
-    have hd := Problem520.harperScheduledRelativeIntervalWidth_pos
-      (start + i.val)
-    linarith
-  have hperiod (i : Fin n) :
-      0 < harperShiftedLatticePeriod (delta i) (h i) := by
-    dsimp only [delta, h, harperShiftedLatticePeriod]
-    have hd := Problem520.harperScheduledRelativeIntervalWidth_pos
-      (start + i.val)
-    have hh := harperScheduledBivariateExpansionRadius_pos (start + i.val)
-    positivity
-  apply measureReal_biUnion_shiftedPairPathCoreCell_le_prod_mul_fullCell
-    (rho := fun i : Fin n ↦
-      harperTwoHeightPrimeBlockVectorLaw y
-        (Problem520.harperScheduledPrimeBlock y (start + i.val)) t s)
-    (nu := fun i : Fin n ↦
-      harperTwoHeightGaussianLaw y
-        (Problem520.harperScheduledPrimeBlock y (start + i.val)) t s)
-    retention loss delta h phi active hretention hloss hperiod
-  intro z hz i
-  have hj : Jlocal + (shell + 1) ≤ start + i.val := by
-    dsimp only [J] at hstart
-    omega
-  have hyi :
-      Problem520.harperBlockEndpoint (start + i.val + 1) ≤ y := by
-    exact (Problem520.strictMono_harperBlockEndpoint.monotone (by omega)).trans hy
-  have hm := hmoderate z hz i
-  simpa only [delta, h, retention, loss, mul_assoc] using
-    hlocal shell (start + i.val) y hj hyi t ht s hs hsep (phi i) (z i) hm
-
-/-- Haar phase selection plus the finite disjoint-cell comparison.  The only
-remaining input is geometric: for every phase, exhibit a finite moderate
-family whose core cells cover the selected part of `A` and whose full cells
-lie in the Gaussian guard `G`. -/
-theorem exists_harperScheduledTwoHeightRelativeShiftedPath_le :
-    ∃ J : Nat, ∀ shell start n y : Nat,
-      J + (shell + 1) ≤ start →
-      Problem520.harperBlockEndpoint (start + n) ≤ y →
-        ∀ t ∈ harperLowerVerticalBand,
-          ∀ s ∈ harperLowerVerticalBand,
-            (1 / 2 : Real) ^ (shell + 1) < |t - s| →
-              ∀ A G : Set (Fin n → Real × Real), MeasurableSet A →
-                (∀ phi : Fin n → UnitAddCircle × UnitAddCircle,
-                  ∃ active : Finset (Fin n → Int × Int),
-                    A ∩ harperShiftedPairPathCoreSet
-                      (fun i ↦
-                        Problem520.harperScheduledRelativeIntervalWidth
-                          (start + i.val))
-                      (fun i ↦ harperScheduledBivariateExpansionRadius
-                        (start + i.val)) phi ⊆
-                      ⋃ z ∈ active, harperShiftedPairPathCoreCell
-                        (fun i ↦
-                          Problem520.harperScheduledRelativeIntervalWidth
-                            (start + i.val))
-                        (fun i ↦ harperScheduledBivariateExpansionRadius
-                          (start + i.val)) phi z ∧
-                    (∀ z ∈ active, ∀ i,
-                      let j := start + i.val
-                      let delta :=
-                        Problem520.harperScheduledRelativeIntervalWidth j
-                      let h := harperScheduledBivariateExpansionRadius j
-                      let a := ((z i).1 : Real) +
-                        harperUnitPhaseRepresentative (phi i).1
-                      let b := ((z i).2 : Real) +
-                        harperUnitPhaseRepresentative (phi i).2
-                      |a * harperShiftedLatticePeriod delta h| +
-                          |b * harperShiftedLatticePeriod delta h| + 3 ≤
-                        (1 / 16 : Real) *
-                          Real.sqrt (((2 ^ j : Nat) : Real))) ∧
-                    (⋃ z ∈ active, harperShiftedPairPathFullCell
-                      (fun i ↦
-                        Problem520.harperScheduledRelativeIntervalWidth
-                          (start + i.val))
-                      (fun i ↦ harperScheduledBivariateExpansionRadius
-                        (start + i.val)) phi z) ⊆ G) →
-                let delta : Fin n → Real := fun i ↦
-                  Problem520.harperScheduledRelativeIntervalWidth
-                    (start + i.val)
-                let h : Fin n → Real := fun i ↦
-                  harperScheduledBivariateExpansionRadius (start + i.val)
-                let coreFraction : Fin n × Bool → Real := fun p ↦
-                  delta p.1 /
-                    harperShiftedLatticePeriod (delta p.1) (h p.1)
-                let retention : Fin n → Real := fun i ↦
-                  (1 - 2 / Real.sqrt
-                    (Problem520.harperScheduledStrongComparisonFrequency
-                      (start + i.val))) ^ (2 : Nat)
-                let loss : Fin n → Real := fun i ↦
-                  1 + 2 * Problem520.harperScheduledRelativeIntervalWidth
-                    (start + i.val)
-                ((∏ i, retention i) * (∏ p, coreFraction p)) *
-                    (Measure.pi (fun i : Fin n ↦
-                      harperTwoHeightPrimeBlockVectorLaw y
-                        (Problem520.harperScheduledPrimeBlock y
-                          (start + i.val)) t s)).real A ≤
-                  (∏ i, loss i) *
-                    (Measure.pi (fun i : Fin n ↦
-                      harperTwoHeightGaussianLaw y
-                        (Problem520.harperScheduledPrimeBlock y
-                          (start + i.val)) t s)).real G := by
-  obtain ⟨J, hfinite⟩ :=
-    exists_harperScheduledTwoHeightRelativeShiftedFiniteUnion_le
-  refine ⟨J, ?_⟩
-  intro shell start n y hstart hy t ht s hs hsep A G hA hgeometry
-  dsimp only
-  let delta : Fin n → Real := fun i ↦
-    Problem520.harperScheduledRelativeIntervalWidth (start + i.val)
-  let h : Fin n → Real := fun i ↦
-    harperScheduledBivariateExpansionRadius (start + i.val)
-  let coreFraction : Fin n × Bool → Real := fun p ↦
-    delta p.1 / harperShiftedLatticePeriod (delta p.1) (h p.1)
-  let retention : Fin n → Real := fun i ↦
-    (1 - 2 / Real.sqrt
-      (Problem520.harperScheduledStrongComparisonFrequency
-        (start + i.val))) ^ (2 : Nat)
-  let loss : Fin n → Real := fun i ↦
-    1 + 2 * Problem520.harperScheduledRelativeIntervalWidth
-      (start + i.val)
-  let rho : Fin n → Measure (Real × Real) := fun i ↦
-    harperTwoHeightPrimeBlockVectorLaw y
-      (Problem520.harperScheduledPrimeBlock y (start + i.val)) t s
-  let nu : Fin n → Measure (Real × Real) := fun i ↦
-    harperTwoHeightGaussianLaw y
-      (Problem520.harperScheduledPrimeBlock y (start + i.val)) t s
-  have hdelta (i : Fin n) : 0 ≤ delta i := by
-    exact (Problem520.harperScheduledRelativeIntervalWidth_pos _).le
-  have hh (i : Fin n) : 0 ≤ h i := by
-    exact (harperScheduledBivariateExpansionRadius_pos _).le
-  have hperiod (i : Fin n) :
-      0 < harperShiftedLatticePeriod (delta i) (h i) := by
-    dsimp only [delta, h, harperShiftedLatticePeriod]
-    exact add_pos_of_pos_of_nonneg
-      (Problem520.harperScheduledRelativeIntervalWidth_pos _)
-      (mul_nonneg (by norm_num)
-        (harperScheduledBivariateExpansionRadius_pos _).le)
-  have hretention (i : Fin n) : 0 ≤ retention i := by
-    dsimp only [retention]
-    positivity
-  have hretentionProd : 0 ≤ ∏ i, retention i :=
-    Finset.prod_nonneg fun i _hi ↦ hretention i
-  have hloss (i : Fin n) : 0 ≤ loss i := by
-    dsimp only [loss]
-    have hd := Problem520.harperScheduledRelativeIntervalWidth_pos
-      (start + i.val)
-    linarith
-  have hlossProd : 0 ≤ ∏ i, loss i :=
-    Finset.prod_nonneg fun i _hi ↦ hloss i
-  obtain ⟨phi, hphase⟩ :=
-    exists_pairPhase_measureReal_shiftedPathCoreSet_ge
-      (Measure.pi rho) hA delta h hdelta hh hperiod
-  obtain ⟨active, hcover, hmoderate, hfull⟩ := hgeometry phi
-  have hselected :
-      (Measure.pi rho).real
-          (A ∩ harperShiftedPairPathCoreSet delta h phi) ≤
-        (Measure.pi rho).real
-          (⋃ z ∈ active,
-            harperShiftedPairPathCoreCell delta h phi z) :=
-    measureReal_mono hcover (measure_ne_top _ _)
-  have hcompare :=
-    hfinite shell start n y hstart hy t ht s hs hsep phi active hmoderate
-  change
-    ((∏ i, retention i) * (∏ p, coreFraction p)) *
-        (Measure.pi rho).real A ≤
-      (∏ i, loss i) * (Measure.pi nu).real G
-  calc
-    ((∏ i, retention i) * (∏ p, coreFraction p)) *
-          (Measure.pi rho).real A =
-        (∏ i, retention i) *
-          ((∏ p, coreFraction p) * (Measure.pi rho).real A) := by ring
-    _ ≤ (∏ i, retention i) *
-          (Measure.pi rho).real
-            (A ∩ harperShiftedPairPathCoreSet delta h phi) := by
-      exact mul_le_mul_of_nonneg_left hphase hretentionProd
-    _ ≤ (∏ i, retention i) *
-          (Measure.pi rho).real
-            (⋃ z ∈ active,
-              harperShiftedPairPathCoreCell delta h phi z) := by
-      exact mul_le_mul_of_nonneg_left hselected hretentionProd
-    _ ≤ (∏ i, loss i) *
-          (Measure.pi nu).real
-            (⋃ z ∈ active,
-              harperShiftedPairPathFullCell delta h phi z) := by
-      simpa only [rho, nu, delta, h, retention, loss] using hcompare
-    _ ≤ (∏ i, loss i) * (Measure.pi nu).real G := by
-      exact mul_le_mul_of_nonneg_left
-        (measureReal_mono hfull (measure_ne_top _ _)) hlossProd
-
-/-- Unconditional separated-height comparison for the interior linear
-guard.  All shifted-lattice products and geometric side conditions have been
-discharged into the absolute factor `4 * exp 4`. -/
-theorem exists_harperScheduledTwoHeightInteriorGuard_le_gaussianLinearGuard :
-    ∃ J : Nat, ∀ shell start n y : Nat,
-      J + (shell + 1) ≤ start →
-      Problem520.harperBlockEndpoint (start + n) ≤ y →
-        ∀ t ∈ harperLowerVerticalBand,
-          ∀ s ∈ harperLowerVerticalBand,
-            (1 / 2 : Real) ^ (shell + 1) < |t - s| →
-              (Measure.pi (fun i : Fin n ↦
-                harperTwoHeightPrimeBlockVectorLaw y
-                  (Problem520.harperScheduledPrimeBlock y
-                    (start + i.val)) t s)).real
-                  (harperPairedInteriorLinearGuardPathEvent n) ≤
-                4 * Real.exp 4 *
-                  (Measure.pi (fun i : Fin n ↦
-                    harperTwoHeightGaussianLaw y
-                      (Problem520.harperScheduledPrimeBlock y
-                        (start + i.val)) t s)).real
-                    (harperPairedLinearGuardPathEvent n) := by
-  obtain ⟨Jpath, hpath⟩ :=
-    exists_harperScheduledTwoHeightRelativeShiftedPath_le
-  let J := max 30 Jpath
-  refine ⟨J, ?_⟩
-  intro shell start n y hstart hy t ht s hs hsep
-  have hstartThirty : 30 ≤ start := by
-    dsimp only [J] at hstart
-    omega
-  have hstartPath : Jpath + (shell + 1) ≤ start := by
-    dsimp only [J] at hstart
-    omega
-  let delta : Fin n → Real := fun i ↦
-    Problem520.harperScheduledRelativeIntervalWidth (start + i.val)
-  let h : Fin n → Real := fun i ↦
-    harperScheduledBivariateExpansionRadius (start + i.val)
-  let period : Fin n → Real := fun i ↦
-    harperShiftedLatticePeriod (delta i) (h i)
-  let R : Fin n → Real := fun i ↦
-    128 * (((i.val + 1 : Nat) : Real))
-  have hdelta (i : Fin n) : 0 ≤ delta i :=
-    (Problem520.harperScheduledRelativeIntervalWidth_pos _).le
-  have hh (i : Fin n) : 0 ≤ h i :=
-    (harperScheduledBivariateExpansionRadius_pos _).le
-  have hperiodPos (i : Fin n) : 0 < period i := by
-    dsimp only [period, delta, h, harperShiftedLatticePeriod]
-    exact add_pos_of_pos_of_nonneg
-      (Problem520.harperScheduledRelativeIntervalWidth_pos _)
-      (mul_nonneg (by norm_num)
-        (harperScheduledBivariateExpansionRadius_pos _).le)
-  have hbounded :
-      ∀ x ∈ harperPairedInteriorLinearGuardPathEvent n, ∀ i,
-        (x i).1 ∈ Icc (-(R i)) (R i) ∧
-          (x i).2 ∈ Icc (-(R i)) (R i) := by
-    intro x hx i
-    have hxLinear :=
-      harperPairedInteriorLinearGuardPathEvent_subset_linearGuard n hx
-    have hxPair :
-        (fun i ↦ (x i).1) ∈ harperLinearGuardPathEvent n ∧
-          (fun i ↦ (x i).2) ∈ harperLinearGuardPathEvent n := by
-      simpa only [harperPairedLinearGuardPathEvent,
-        Set.mem_preimage, Set.mem_prod, harperPairPathUnzipCLM_apply]
-        using hxLinear
-    have hfirst := abs_coordinate_le_of_linear_partialSum_guard
-      (fun i ↦ (x i).1)
-      (fun k ↦ (Problem520.mem_harperPartialSumBarrierSet.mp hxPair.1 k).1)
-      (fun k ↦ (Problem520.mem_harperPartialSumBarrierSet.mp hxPair.1 k).2) i
-    have hsecond := abs_coordinate_le_of_linear_partialSum_guard
-      (fun i ↦ (x i).2)
-      (fun k ↦ (Problem520.mem_harperPartialSumBarrierSet.mp hxPair.2 k).1)
-      (fun k ↦ (Problem520.mem_harperPartialSumBarrierSet.mp hxPair.2 k).2) i
-    exact ⟨abs_le.mp hfirst, abs_le.mp hsecond⟩
-  have hgeometry :
-      ∀ phi : Fin n → UnitAddCircle × UnitAddCircle,
-        ∃ active : Finset (Fin n → Int × Int),
-          harperPairedInteriorLinearGuardPathEvent n ∩
-              harperShiftedPairPathCoreSet delta h phi ⊆
-            ⋃ z ∈ active,
-              harperShiftedPairPathCoreCell delta h phi z ∧
-          (∀ z ∈ active, ∀ i,
-            let j := start + i.val
-            let delta :=
-              Problem520.harperScheduledRelativeIntervalWidth j
-            let h := harperScheduledBivariateExpansionRadius j
-            let a := ((z i).1 : Real) +
-              harperUnitPhaseRepresentative (phi i).1
-            let b := ((z i).2 : Real) +
-              harperUnitPhaseRepresentative (phi i).2
-            |a * harperShiftedLatticePeriod delta h| +
-                |b * harperShiftedLatticePeriod delta h| + 3 ≤
-              (1 / 16 : Real) *
-                Real.sqrt (((2 ^ j : Nat) : Real))) ∧
-          (⋃ z ∈ active,
-              harperShiftedPairPathFullCell delta h phi z) ⊆
-            harperPairedLinearGuardPathEvent n := by
-    intro phi
-    obtain ⟨active, hcover, hmeets⟩ :=
-      exists_finite_shiftedPairPathCoreCell_cover_of_bounded
-        (harperPairedInteriorLinearGuardPathEvent n) delta h R phi
-        (fun i ↦ by simpa only [period] using hperiodPos i) hbounded
-    refine ⟨active, hcover, ?_, ?_⟩
-    · simpa only [delta, h] using
-        harperScheduled_activeInteriorCells_moderate
-          hstartThirty phi active (by simpa only [delta, h] using hmeets)
-    · apply (iUnion_fullCells_subset_coordinateNeighborhood_of_meets
-        (harperPairedInteriorLinearGuardPathEvent n) delta h phi active
-        hdelta hh hmeets).trans
-      apply coordinateNeighborhood_interiorGuard_subset_linearGuard period
-      · intro i
-        dsimp only [period]
-        exact (hperiodPos i).le
-      · dsimp only [period, delta, h]
-        exact sum_harperScheduled_shiftedLatticePeriod_le_one
-          (by omega : 6 ≤ start)
-  have hraw := hpath shell start n y hstartPath hy t ht s hs hsep
-    (harperPairedInteriorLinearGuardPathEvent n)
-    (harperPairedLinearGuardPathEvent n)
-    (measurableSet_harperPairedInteriorLinearGuardPathEvent n)
-    (by simpa only [delta, h] using hgeometry)
-  apply le_four_mul_exp_four_of_harperScheduled_products
-    (start := start) (n := n) (by omega : 6 ≤ start)
-    measureReal_nonneg measureReal_nonneg
-  simpa only using hraw
-
-/-- The completed separated-height `C/n` theorem for the actual scheduled
-two-height Rademacher path, on the one-unit interior guard. -/
-theorem exists_harperScheduledTwoHeightInteriorGuard_probability_le :
-    ∃ C > 0, ∃ J : Nat, ∀ shell n y : Nat, 0 < n →
-      Problem520.harperBlockEndpoint (J + (shell + 1) + n) ≤ y →
-        ∀ t ∈ harperLowerVerticalBand,
-          ∀ s ∈ harperLowerVerticalBand,
-            (1 / 2 : Real) ^ (shell + 1) < |t - s| →
-              (Measure.pi (fun i : Fin n ↦
-                harperTwoHeightPrimeBlockVectorLaw y
-                  (Problem520.harperScheduledPrimeBlock y
-                    (J + (shell + 1) + i.val)) t s)).real
-                  (harperPairedInteriorLinearGuardPathEvent n) ≤
-                C * (n : Real)⁻¹ := by
-  obtain ⟨Jactual, hactual⟩ :=
-    exists_harperScheduledTwoHeightInteriorGuard_le_gaussianLinearGuard
-  obtain ⟨L, hL, Jgaussian, hgaussian⟩ :=
-    exists_harperScheduledCorrelatedGaussian_linearGuard_probability_le
-  let J := max Jactual Jgaussian
-  let C := 4 * Real.exp 4 * (12288 * (512 * L + 3))
-  have hC : 0 < C := by
-    dsimp only [C]
-    positivity
-  refine ⟨C, hC, J, ?_⟩
-  intro shell n y hn hy t ht s hs hsep
-  let start := J + (shell + 1)
-  have hactualStart : Jactual + (shell + 1) ≤ start := by
-    dsimp only [start, J]
-    omega
-  have hactualBound := hactual shell start n y hactualStart hy
-    t ht s hs hsep
-  let r := shell + (J - Jgaussian)
-  have hJgaussian : Jgaussian ≤ J := by
-    dsimp only [J]
-    exact le_max_right _ _
-  have hstartEq : Jgaussian + (r + 1) = start := by
-    dsimp only [r, start]
-    omega
-  have hshellLe : shell + 1 ≤ r + 1 := by
-    dsimp only [r]
-    omega
-  have hsepGaussian :
-      (1 / 2 : Real) ^ (r + 1) < |t - s| := by
-    exact (pow_le_pow_of_le_one (by norm_num) (by norm_num) hshellLe).trans_lt
-      hsep
-  have hgaussianBound := hgaussian r n y hn (by
-    simpa only [hstartEq] using hy) t ht s hs hsepGaussian
-  rw [hstartEq] at hgaussianBound
-  change
-    (Measure.pi (fun i : Fin n ↦
-      harperTwoHeightPrimeBlockVectorLaw y
-        (Problem520.harperScheduledPrimeBlock y (start + i.val)) t s)).real
-        (harperPairedInteriorLinearGuardPathEvent n) ≤ C * (n : Real)⁻¹
-  calc
-    (Measure.pi (fun i : Fin n ↦
-        harperTwoHeightPrimeBlockVectorLaw y
-          (Problem520.harperScheduledPrimeBlock y (start + i.val)) t s)).real
-          (harperPairedInteriorLinearGuardPathEvent n) ≤
-        4 * Real.exp 4 *
-          (Measure.pi (fun i : Fin n ↦
-            harperTwoHeightGaussianLaw y
-              (Problem520.harperScheduledPrimeBlock y (start + i.val)) t s)).real
-            (harperPairedLinearGuardPathEvent n) := hactualBound
-    _ ≤ 4 * Real.exp 4 *
-        ((12288 * (512 * L + 3)) * (n : Real)⁻¹) := by
-      gcongr
-    _ = C * (n : Real)⁻¹ := by
-      dsimp only [C]
-      ring
-
 end
 
 end Problem1144
 end Erdos
-
-#print axioms Erdos.Problem1144.volume_harperUnitIocArc
-#print axioms Erdos.Problem1144.volume_harperUnitCorePhaseSet
-#print axioms Erdos.Problem1144.measureReal_pi_harperUnitCorePhaseSet
-#print axioms Erdos.Problem1144.exists_phase_measure_capture_ge_product
-#print axioms Erdos.Problem1144.mem_harperNormalizedCoreUnion_iff
-#print axioms Erdos.Problem1144.mem_harperShiftedCoreUnion_iff
-#print axioms Erdos.Problem1144.exists_finite_shiftedPairPathCoreCell_cover_of_bounded
-#print axioms Erdos.Problem1144.pairwiseDisjoint_harperShiftedFullCell
-#print axioms Erdos.Problem1144.pairwiseDisjoint_harperShiftedPairPathFullCell
-#print axioms Erdos.Problem1144.exists_pairPhase_measure_shiftedPathCoreSet_ge
-#print axioms Erdos.Problem1144.exists_pairPhase_measureReal_shiftedPathCoreSet_ge
-#print axioms Erdos.Problem1144.measureReal_biUnion_shiftedPairPathCoreCell_le_prod_mul_fullCell
-#print axioms Erdos.Problem1144.one_half_le_prod_harperScheduled_coreFractions
-#print axioms Erdos.Problem1144.one_half_le_prod_harperScheduled_retentions
-#print axioms Erdos.Problem1144.prod_harperScheduled_twoHeightLoss_le_exp_four
-#print axioms Erdos.Problem1144.exists_harperScheduledTwoHeightRelativeShiftedPairCell_le
-#print axioms Erdos.Problem1144.exists_harperScheduledTwoHeightRelativeShiftedFiniteUnion_le
-#print axioms Erdos.Problem1144.exists_harperScheduledTwoHeightRelativeShiftedPath_le
-#print axioms Erdos.Problem1144.exists_harperScheduledTwoHeightInteriorGuard_le_gaussianLinearGuard
-#print axioms Erdos.Problem1144.exists_harperScheduledTwoHeightInteriorGuard_probability_le

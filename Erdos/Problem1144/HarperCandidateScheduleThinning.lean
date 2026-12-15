@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperCandidateGaussianAssembly
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+module
+
+public import Erdos.Problem1144.HarperCandidateGaussianAssembly
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter MeasureTheory
 open scoped Topology
@@ -54,33 +58,5 @@ theorem candidateScheduleM_div_rpow_tendsto {κ a : ℝ} (hκ : 0 < κ) (ha : a 
   change (⌊L T⌋₊ : ℝ) / L T * (L T / T ^ a) = _
   rw [div_mul_div_cancel₀ hLT.ne']
   rfl
-
-/-- The actual retained-set factory leaves a polynomially large thinner
-family for every sublinear degree bound. The result holds for every old
-field and threshold, including the literal scheduled old-negative selector. -/
-theorem candidateSchedule_retained_card_div_degree_ge_rpow
-    {κ ρ a γ : ℝ} (hκ : 0 < κ) (hρ : 0 < ρ) (hρ1 : ρ ≤ 1)
-    (ha : 0 ≤ a) (haγ : a + γ < 1) :
-    ∀ᶠ T : ℝ in atTop,
-      ∀ (A : Omega → Fin (candidateScheduleM κ T) → ℝ) (b : ℝ) (ω : Omega) (d : ℕ),
-      (d : ℝ) ≤ T ^ a →
-      T ^ γ ≤ (candidateRetainedIndices A b ρ ω).card / (d + 1 : ℝ) := by
-  have hM := ((candidateScheduleM_div_rpow_tendsto hκ haγ).const_mul_atTop hρ).eventually_ge_atTop 2
-  filter_upwards [hM, eventually_ge_atTop (1 : ℝ)] with T hM hT1
-  intro A b ω d hd
-  have hT : 0 < T := by linarith
-  have hTa : 1 ≤ T ^ a := Real.one_le_rpow hT1 ha
-  have hdeg : (d : ℝ) + 1 ≤ 2 * T ^ a := by linarith
-  have hsize : 2 * T ^ (a + γ) ≤ ρ * (candidateScheduleM κ T : ℝ) := by
-    rw [← mul_div_assoc] at hM
-    exact (le_div_iff₀ (Real.rpow_pos_of_pos hT _)).mp hM
-  have hret := candidateRetainedIndices_card_lower A b ρ hρ1 ω
-  simp only [Fintype.card_fin] at hret
-  apply (le_div_iff₀ (by positivity : (0 : ℝ) < d + 1)).mpr
-  calc
-    _ ≤ T ^ γ * (2 * T ^ a) :=
-      mul_le_mul_of_nonneg_left hdeg (Real.rpow_pos_of_pos hT _).le
-    _ = 2 * T ^ (a + γ) := by rw [Real.rpow_add hT]; ring
-    _ ≤ _ := hsize.trans hret
 
 end Erdos.Problem1144

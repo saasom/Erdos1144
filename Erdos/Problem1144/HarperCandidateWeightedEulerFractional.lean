@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperCandidateWeightedEulerRatio
-import Erdos.Problem520.HarperFixedFractionalMoment
+module
+
+public import Erdos.Problem1144.HarperCandidateWeightedEulerRatio
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators
@@ -63,7 +67,7 @@ private theorem coordinate_real_quarter {p : ℕ} (hp : p.Prime)
   have hr0 := harperRankinEulerRadius_nonneg p a
   have hr1 := (radius_lt_one hp ha).le
   have hb : 0 ≤ 1 + (if b then 1 else -1) * harperRankinEulerRadius p a := by
-    cases b <;> simp only [Bool.false_eq_true, if_false, if_true] <;> linarith
+    cases b <;> simp only [Bool.false_eq_true, ite_false, ite_true] <;> linarith
   have heq : harperRankinCoordinateFactor p a 0 b =
       (1 + (if b then 1 else -1) * harperRankinEulerRadius p a) ^ 2 := by
     simp [harperRankinCoordinateFactor, harperRankinEulerFactor, Problem520.ε]
@@ -78,8 +82,8 @@ theorem candidate_integral_shifted_euler_quarter_prime {p : ℕ}
       (Real.sqrt (1 - harperRankinEulerRadius p a) +
         Real.sqrt (1 + harperRankinEulerRadius p a)) / 2 := by
   rw [Problem520.integral_coin_bool]
-  simp only [coordinate_real_quarter hp ha, Bool.false_eq_true, if_false,
-    if_true, neg_one_mul, one_mul, ← sub_eq_add_neg]
+  simp only [coordinate_real_quarter hp ha, Bool.false_eq_true, ite_false,
+    ite_true, neg_one_mul, one_mul, ← sub_eq_add_neg]
 
 /-- Actual fair squarefree Euler damping, uniform over all nonnegative shifts. -/
 theorem candidate_integral_shifted_euler_quarter_le_exp (y : ℕ)
@@ -94,7 +98,7 @@ theorem candidate_integral_shifted_euler_quarter_le_exp (y : ℕ)
       g (Problem520.harperPrimeRestriction y ω) =
         harperRankinEulerDensity y a ω 0 ^ (1 / 4 : ℝ) := by
     dsimp [g]
-    rw [Real.finset_prod_rpow _ _ (fun p _ ↦
+    rw [Real.finsetProd_rpow _ _ (fun p _ ↦
       harperRankinEulerFactor_nonneg (fun _ ↦ ω p.1) p.1 a 0)]
     change harperRankinCubeDensity y a 0 (Problem520.harperPrimeRestriction y ω) ^
       (1 / 4 : ℝ) = _
@@ -110,7 +114,7 @@ theorem candidate_integral_shifted_euler_quarter_le_exp (y : ℕ)
   calc
     _ ≤ ∏ p : Problem520.HarperPrimeIndex y,
         Real.exp (-harperRankinEulerRadius p.1 a ^ 2 / 8) := by
-      apply Finset.prod_le_prod
+      apply Finset.prod_le_prod₀
       · intro p _
         exact integral_nonneg fun b ↦ Real.rpow_nonneg
           (harperRankinEulerFactor_nonneg (fun _ ↦ b) p.1 a 0) _

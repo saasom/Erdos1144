@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperTwoHeightGaussianLaw
-import Mathlib.MeasureTheory.Integral.Prod
+module
+
+public import Erdos.Problem1144.HarperTwoHeightGaussianLaw
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal NNReal
@@ -36,19 +40,6 @@ noncomputable def harperFejerTranslatedIntervalIntegrand
   Complex.exp (((v * x : Real) : Complex) * Complex.I) *
     harperFejerIntervalMultiplier T a b v
 
-theorem measurable_harperFejerTranslatedIntervalIntegrand
-    (T a b x : Real) :
-    Measurable (harperFejerTranslatedIntervalIntegrand T a b x) := by
-  exact (Complex.measurable_exp.comp (by fun_prop)).mul
-    (measurable_harperFejerIntervalMultiplier T a b)
-
-theorem norm_harperFejerTranslatedIntervalIntegrand_le
-    (T a b x v : Real) :
-    ‖harperFejerTranslatedIntervalIntegrand T a b x v‖ ≤ |b - a| := by
-  unfold harperFejerTranslatedIntervalIntegrand
-  rw [norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul]
-  exact norm_harperFejerIntervalMultiplier_le T a b v
-
 /-- A translated Fejer-smoothed interval mass is the compactly supported
 Fourier integral with the static interval multiplier. -/
 theorem cdf_harperFejerMeasureScaled_translatedInterval_eq_fourier
@@ -63,10 +54,10 @@ theorem cdf_harperFejerMeasureScaled_translatedInterval_eq_fourier
   congr 1
   apply integral_congr_ae
   filter_upwards [ae_restrict_of_ae (volume.ae_ne 0)] with v hv
-  rw [if_neg hv]
+  rw [ite_eq_right hv]
   unfold harperFejerTranslatedIntervalIntegrand
     harperFejerIntervalMultiplier
-  rw [if_neg hv]
+  rw [ite_eq_right hv]
   have hbphase :
       Complex.exp (((-v * (b - x) : Real) : Complex) * Complex.I) =
         Complex.exp (((v * x : Real) : Complex) * Complex.I) *
@@ -147,7 +138,7 @@ theorem cdf_harperFejerMeasureScaled_translatedRectangle_eq_fourier
         ∫ z in Icc (-T) T ×ˢ Icc (-T) T,
           f z.1 * g z.2 := by
       congr 1
-      simpa only [Measure.volume_eq_prod] using
+      simpa only [Measure.volume_eq_prod] using!
         (setIntegral_prod_mul (μ := volume) (ν := volume)
           f g (Icc (-T) T) (Icc (-T) T)).symm
     _ = q ^ (2 : Nat) *
@@ -220,7 +211,7 @@ theorem integrable_harperBivariateSpatialRectangleIntegrand
   let box : Set (Real × Real) := Icc (-T) T ×ˢ Icc (-T) T
   have hbox : volume box < ∞ :=
     (isCompact_Icc.prod isCompact_Icc).measure_lt_top
-  letI : IsFiniteMeasure (volume.restrict box) := ⟨by
+  let : IsFiniteMeasure (volume.restrict box) := ⟨by
     rw [Measure.restrict_apply_univ]
     exact hbox⟩
   let M : Real := |b - a| * |d - c|
@@ -236,7 +227,7 @@ theorem integrable_harperBivariateSpatialRectangleIntegrand
   filter_upwards with q
   have hbound := norm_harperBivariateSpatialRectangleIntegrand_le
     T a b c d q.1 q.2
-  simpa only [M] using hbound
+  simpa only [M] using! hbound
 
 /-- Exact Fourier formula for one bivariate probability law. -/
 theorem harperBivariateSmoothRectangle_eq_fourier
@@ -287,7 +278,7 @@ theorem harperBivariateSmoothRectangle_eq_fourier
     _ = ∫ x, q ^ (2 : Nat) * ∫ z in box, F x z ∂volume ∂mu := by
       apply integral_congr_ae
       filter_upwards with x
-      simpa only [q, box, F] using
+      simpa only [q, box, F] using!
         cdf_harperFejerMeasureScaled_translatedRectangle_eq_fourier
           hT a b c d x
     _ = q ^ (2 : Nat) *
@@ -377,45 +368,6 @@ theorem harperBivariateFejerRectangleIdentity_of_pos
       ring
     _ = _ := by rfl
 
-/-- The exact identity needed by the scheduled Rademacher/Gaussian pair. -/
-theorem harperScheduledTwoHeightFejerRectangleIdentity
-    (y j : Nat) (t s : Real) {T : Real} (hT : 0 < T) :
-    HarperBivariateFejerRectangleIdentity
-      (harperTwoHeightPrimeBlockVectorLaw y
-        (Problem520.harperScheduledPrimeBlock y j) t s)
-      (harperTwoHeightGaussianLaw y
-        (Problem520.harperScheduledPrimeBlock y j) t s) T :=
-  harperBivariateFejerRectangleIdentity_of_pos _ _ hT
-
-/-- Fully unconditional scheduled two-height smoothed rectangle comparison:
-the actual Rademacher law, covariance-matched Gaussian law, and exact Fejer
-inversion are all instantiated. -/
-theorem abs_harperScheduledTwoHeightSmoothRectangle_sub_gaussianLaw_le_unconditional
-    (y j : Nat) (t s T a b c d : Real)
-    (hT : 0 < T)
-    (hfrequency :
-      4 * T ≤ Real.sqrt (Problem520.harperBlockEndpoint j : Real)) :
-    |harperBivariateSmoothRectangle
-          (Problem520.harperFejerMeasureScaled T)
-          (harperTwoHeightPrimeBlockVectorLaw y
-            (Problem520.harperScheduledPrimeBlock y j) t s) a b c d -
-        harperBivariateSmoothRectangle
-          (Problem520.harperFejerMeasureScaled T)
-          (harperTwoHeightGaussianLaw y
-            (Problem520.harperScheduledPrimeBlock y j) t s) a b c d| ≤
-      (2 * Real.pi)⁻¹ ^ (2 : Nat) * |b - a| * |d - c| *
-        (Real.sqrt (Problem520.harperBlockEndpoint j : Real))⁻¹ *
-          (512 * T ^ (5 : Nat) + 128 * T ^ (6 : Nat)) := by
-  exact abs_harperScheduledTwoHeightSmoothRectangle_sub_gaussianLaw_le
-    y j t s T a b c d hT.le hfrequency
-    (harperScheduledTwoHeightFejerRectangleIdentity y j t s hT)
-
 end
 end Problem1144
 end Erdos
-
-#print axioms Erdos.Problem1144.cdf_harperFejerMeasureScaled_translatedInterval_eq_fourier
-#print axioms Erdos.Problem1144.cdf_harperFejerMeasureScaled_translatedRectangle_eq_fourier
-#print axioms Erdos.Problem1144.harperBivariateSmoothRectangle_eq_fourier
-#print axioms Erdos.Problem1144.harperBivariateFejerRectangleIdentity_of_pos
-#print axioms Erdos.Problem1144.abs_harperScheduledTwoHeightSmoothRectangle_sub_gaussianLaw_le_unconditional

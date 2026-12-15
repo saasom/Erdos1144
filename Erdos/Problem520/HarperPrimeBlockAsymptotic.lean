@@ -1,5 +1,10 @@
-import Erdos.Problem520.HarperPrimeBlockWindow
-import Mathlib.Analysis.Complex.ExponentialBounds
+module
+
+public import Erdos.Problem520.HarperPrimeBlockWindow
+public import Mathlib.Analysis.Complex.ExponentialBounds
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Set Function Filter Finset MeasureTheory Topology
 open scoped BigOperators Interval
@@ -32,10 +37,10 @@ theorem hasDerivAt_reciprocalPrimeKernel
     HasDerivAt reciprocalPrimeKernel (reciprocalPrimeKernelDeriv x) x := by
   have hprod : HasDerivAt (fun y : ℝ ↦ y * Real.log y)
       (Real.log x + 1) x := by
-    simpa [hx] using (hasDerivAt_id x).mul (Real.hasDerivAt_log hx)
+    simpa [hx] using! (hasDerivAt_id x).mul (Real.hasDerivAt_log hx)
   have hinv := hprod.inv (mul_ne_zero hx hlog)
   unfold reciprocalPrimeKernel reciprocalPrimeKernelDeriv
-  convert hinv using 1
+  convert! hinv using 1
   field_simp
 
 theorem deriv_reciprocalPrimeKernel
@@ -55,7 +60,7 @@ theorem integral_reciprocalPrimeKernel
     intro x hx
     apply ContinuousAt.continuousWithinAt
     have hxIcc : x ∈ Set.Icc A B := by
-      simpa [Set.uIcc_of_le hAB] using hx
+      simpa [Set.uIcc_of_le hAB] using! hx
     have hx1 : 1 < x := hA.trans_le hxIcc.1
     have hx0 : x ≠ 0 := ne_of_gt (zero_lt_one.trans hx1)
     have hlogx : Real.log x ≠ 0 := (Real.log_pos hx1).ne'
@@ -68,12 +73,12 @@ theorem integral_reciprocalPrimeKernel
     (f' := reciprocalPrimeKernel)
     (fun x hx ↦ by
       have hxIcc : x ∈ Set.Icc A B := by
-        simpa [Set.uIcc_of_le hAB] using hx
+        simpa [Set.uIcc_of_le hAB] using! hx
       have hx1 : 1 < x := hA.trans_le hxIcc.1
       have hx0 : x ≠ 0 := ne_of_gt (zero_lt_one.trans hx1)
       have hlogx : Real.log x ≠ 0 := (Real.log_pos hx1).ne'
       unfold reciprocalPrimeKernel
-      convert (Real.hasDerivAt_log hx0).log hlogx using 1 <;> field_simp)
+      convert! (Real.hasDerivAt_log hx0).log hlogx using 1; field_simp)
     hint
   exact hfund
 
@@ -134,6 +139,7 @@ theorem freshReciprocalSum_eq_thetaError_abel
     have hbase := integrableOn_mul_sum_Icc (m := 0) primeLogCoeff
       (show (0 : ℝ) ≤ A by positivity) hfint
     exact hbase.congr_fun (fun x hx ↦ by
+      dsimp only
       rw [hderivEq x hx, sum_primeLogCoeff_Icc]) measurableSet_Icc
   have hxInt : IntegrableOn
       (fun x : ℝ ↦ reciprocalPrimeKernelDeriv x * x)
@@ -189,7 +195,7 @@ theorem freshReciprocalSum_eq_thetaError_abel
           lt_of_lt_of_le (lt_min hAreal hBreal) hx.1)))
       (fun x _ ↦ hasDerivAt_id x)
       hDinterval continuousOn_const.intervalIntegrable
-    simpa only [mul_one] using hibp'
+    simpa only [mul_one] using! hibp'
   have hsplit :
       (∫ x in (A : ℝ)..B,
           reciprocalPrimeKernelDeriv x * Chebyshev.theta x) =
@@ -211,7 +217,7 @@ theorem freshReciprocalSum_eq_thetaError_abel
     change deriv reciprocalPrimeKernel x * Chebyshev.theta x =
       reciprocalPrimeKernelDeriv x * Chebyshev.theta x
     rw [hderivEq x (by
-      simpa [Set.uIcc_of_le hABreal] using hx)]
+      simpa [Set.uIcc_of_le hABreal] using! hx)]
   have hmain := integral_reciprocalPrimeKernel hAreal hABreal
   have hsum : freshReciprocalSum A B =
       ∑ n ∈ Finset.Ioc A B,
@@ -221,7 +227,7 @@ theorem freshReciprocalSum_eq_thetaError_abel
     apply Finset.sum_congr rfl
     intro n hn
     by_cases hp : n.Prime
-    · simp only [hp, if_true, primeLogCoeff, reciprocalPrimeKernel]
+    · simp only [hp, ite_true, primeLogCoeff, reciprocalPrimeKernel]
       have hnPos : (0 : ℝ) < n := by exact_mod_cast hp.pos
       have hlog : Real.log (n : ℝ) ≠ 0 := (Real.log_pos <| by
         exact_mod_cast hp.one_lt).ne'
@@ -274,11 +280,11 @@ theorem hasDerivAt_reciprocalPrimeErrorPrimitive
   have hloglog : HasDerivAt (fun y : ℝ ↦ Real.log (Real.log y))
       (reciprocalPrimeKernel x) x := by
     unfold reciprocalPrimeKernel
-    convert (Real.hasDerivAt_log hx0).log hlog using 1
+    convert! (Real.hasDerivAt_log hx0).log hlog using 1
     field_simp
   have hinv := hasDerivAt_invLog hx0 hlog
   unfold reciprocalPrimeErrorPrimitive
-  convert hloglog.sub hinv using 1
+  convert! hloglog.sub hinv using 1
   unfold reciprocalPrimeKernel reciprocalPrimeKernelDeriv invLogDeriv
   field_simp
   ring
@@ -331,10 +337,10 @@ theorem reciprocalPrimeKernelDeriv_nonpos
     add_nonneg hlogpos.le (by norm_num)
   have hden : 0 ≤ x ^ 2 * Real.log x ^ 2 :=
     mul_nonneg (sq_nonneg x) (sq_nonneg (Real.log x))
-  simpa only [neg_div] using neg_nonpos.mpr (div_nonneg hnum hden)
+  simpa only [neg_div] using! neg_nonpos.mpr (div_nonneg hnum hden)
 
 theorem abs_reciprocalPrimeKernel_mul_thetaError_le
-    {x delta : ℝ} (hx : 1 < x) (hdelta : 0 ≤ delta)
+    {x delta : ℝ} (hx : 1 < x) (_hdelta : 0 ≤ delta)
     (herror : |thetaError x| ≤ delta * x) :
     |reciprocalPrimeKernel x * thetaError x| ≤ delta * invLog x := by
   have hxpos : 0 < x := zero_lt_one.trans hx
@@ -429,7 +435,7 @@ theorem abs_freshReciprocalSum_square_sub_log_two_le_of_thetaError
         (μ := volume) hAB
         (Filter.Eventually.of_forall fun x ↦ by
           intro hx
-          simpa only [Real.norm_eq_abs] using hpoint x hx)
+          simpa only [Real.norm_eq_abs] using! hpoint x hx)
         hmajorInt
     rw [intervalIntegral.integral_const_mul,
       integral_neg_reciprocalPrimeKernelDeriv_mul_id_square hA] at hnorm
@@ -501,7 +507,7 @@ theorem tendsto_square_primeReciprocalBlock_log_two :
       hNe.trans (by exact_mod_cast hANe)
     have hlogA : (1 : ℝ) ≤ Real.log (A : ℝ) := by
       have := Real.log_le_log (Real.exp_pos 1) hexpA
-      simpa using this
+      simpa using! this
     have hdeltaNonneg : 0 ≤ delta A := by
       dsimp [delta]
       unfold mediumThetaBlockDelta
@@ -517,10 +523,10 @@ theorem tendsto_square_primeReciprocalBlock_log_two :
       norm_nonneg (freshReciprocalSum A (A ^ 2) - Real.log 2))
     (by
       filter_upwards [hbound] with A hA
-      simpa only [Real.norm_eq_abs] using hA)
+      simpa only [Real.norm_eq_abs] using! hA)
   have hfour : Tendsto (fun _ : ℕ ↦ (4 : ℝ)) atTop (nhds 4) :=
     tendsto_const_nhds
-  convert hfour.mul hdelta using 1 <;> norm_num
+  convert! hfour.mul hdelta using 1; norm_num
 
 /-- The reciprocal mass of every sufficiently late scheduled block is
 uniformly close to `log 2`, independently of the ambient cutoff containing
@@ -545,7 +551,7 @@ theorem exists_eventually_harperScheduledPrimeBlock_inv_close_log_two
       |freshReciprocalSum (harperBlockEndpoint j)
           (harperBlockEndpoint j ^ 2) - Real.log 2| < ε := by
     have hlt := (tendsto_order.mp hnorm).2 ε hε
-    simpa only [Real.norm_eq_abs] using hlt
+    simpa only [Real.norm_eq_abs] using! hlt
   obtain ⟨J, hJ⟩ := Filter.eventually_atTop.1 hevent
   refine ⟨J, ?_⟩
   intro j hj y hy
@@ -657,7 +663,7 @@ theorem exists_eventually_harperScheduledVarianceBiasLoss_lt
   have hsix : Tendsto
       (fun j : ℕ ↦ 6 * (harperBlockEndpoint j : ℝ)⁻¹)
       atTop (𝓝 0) := by
-    convert hsixConst.mul hinv using 1 <;> norm_num
+    convert! hsixConst.mul hinv using 1; norm_num
   have hevent : ∀ᶠ j : ℕ in atTop,
       6 * (harperBlockEndpoint j : ℝ)⁻¹ < ε :=
     (tendsto_order.mp hsix).2 ε hε
@@ -679,87 +685,6 @@ theorem exists_eventually_harperScheduledVarianceBiasLoss_lt
       mul_le_mul_of_nonneg_left (hmass j hjmass y hy).2 (by positivity)
     _ = 6 * (harperBlockEndpoint j : ℝ)⁻¹ := by ring
     _ < ε := hsmall j hjsmall
-
-/-- On every fixed noncentral frequency window, the scheduled diagonal
-variance converges uniformly to the fixed value `(log 2) / 2`. -/
-theorem exists_eventually_harperScheduledDiagonalVariance_close
-    (M : ℕ) {ε : ℝ} (hε : 0 < ε) :
-    ∃ J : ℕ, ∀ j : ℕ, J ≤ j → ∀ y : ℕ,
-      harperBlockEndpoint (j + 1) ≤ y →
-        ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M →
-          |harperLinearBlockVariance y
-              (harperScheduledPrimeBlock y j) t t - Real.log 2 / 2| < ε := by
-  have hhalf : 0 < ε / 2 := by positivity
-  obtain ⟨Jmass, hmass⟩ :=
-    exists_eventually_harperScheduledPrimeBlock_inv_close_log_two hhalf
-  obtain ⟨Josc, hosc⟩ :=
-    exists_eventually_harperScheduledPrimeOscillation_le M hhalf
-  obtain ⟨Jloss, hloss⟩ :=
-    exists_eventually_harperScheduledVarianceBiasLoss_lt hhalf
-  refine ⟨max Jmass (max Josc Jloss), ?_⟩
-  intro j hj y hy t htLower htUpper
-  have hjmass : Jmass ≤ j :=
-    (le_max_left Jmass (max Josc Jloss)).trans hj
-  have hjosc : Josc ≤ j :=
-    (le_max_left Josc Jloss).trans
-      ((le_max_right Jmass (max Josc Jloss)).trans hj)
-  have hjloss : Jloss ≤ j :=
-    (le_max_right Josc Jloss).trans
-      ((le_max_right Jmass (max Josc Jloss)).trans hj)
-  let reciprocalMass : ℝ :=
-    ∑ p ∈ harperScheduledPrimeBlock y j, (p.1 : ℝ)⁻¹
-  let oscillatoryMass : ℝ :=
-    ∑ p ∈ harperScheduledPrimeBlock y j,
-      Real.cos ((2 * t) * Real.log (p.1 : ℝ)) / p.1
-  let biasLoss : ℝ := harperScheduledVarianceBiasLoss y j t
-  have hmassj : |reciprocalMass - Real.log 2| < ε / 2 := by
-    exact hmass j hjmass y hy
-  have habsTwo : |2 * t| = 2 * |t| := by
-    rw [abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
-  have htauLower : 2 ≤ |2 * t| := by rw [habsTwo]; linarith
-  have htauUpper : |2 * t| ≤ 2 * M := by
-    rw [habsTwo]
-    exact mul_le_mul_of_nonneg_left htUpper (by norm_num)
-  have hoscj : |oscillatoryMass| ≤ ε / 2 := by
-    exact hosc j hjosc y hy (2 * t) htauLower htauUpper
-  have hlossj : biasLoss < ε / 2 := by
-    exact hloss j hjloss y hy t
-  have hlossNonneg : 0 ≤ biasLoss := by
-    exact harperScheduledVarianceBiasLoss_nonneg y j t
-  have hvarianceIdentity :
-      harperLinearBlockVariance y
-          (harperScheduledPrimeBlock y j) t t =
-        (1 / 2 : ℝ) * (reciprocalMass + oscillatoryMass) - biasLoss := by
-    rw [harperScheduledDiagonalVariance_eq_cosineMass_sub_biasLoss,
-      sum_harperScheduledPrimeBlock_cos_sq_div]
-  rw [hvarianceIdentity, abs_lt]
-  have hmassLower := neg_lt_of_abs_lt hmassj
-  have hmassUpper := lt_of_abs_lt hmassj
-  have hoscLower := neg_le_of_abs_le hoscj
-  have hoscUpper := le_of_abs_le hoscj
-  constructor <;> nlinarith
-
-/-- A convenient fully numerical consequence of the sharp variance limit.
-The interval is deliberately generous for later Gaussian-comparison use. -/
-theorem exists_eventually_harperScheduledDiagonalVariance_third_threeEighths
-    (M : ℕ) :
-    ∃ J : ℕ, ∀ j : ℕ, J ≤ j → ∀ y : ℕ,
-      harperBlockEndpoint (j + 1) ≤ y →
-        ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M →
-          (1 / 3 : ℝ) <
-              harperLinearBlockVariance y
-                (harperScheduledPrimeBlock y j) t t ∧
-            harperLinearBlockVariance y
-                (harperScheduledPrimeBlock y j) t t < 3 / 8 := by
-  obtain ⟨J, hJ⟩ :=
-    exists_eventually_harperScheduledDiagonalVariance_close M
-      (by norm_num : (0 : ℝ) < 1 / 100)
-  refine ⟨J, ?_⟩
-  intro j hj y hy t htLower htUpper
-  have hclose := hJ j hj y hy t htLower htUpper
-  have hlower := neg_lt_of_abs_lt hclose
-  have hupper := lt_of_abs_lt hclose
-  constructor <;> nlinarith [Real.log_two_gt_d9, Real.log_two_lt_d9]
 
 end Problem520
 end Erdos

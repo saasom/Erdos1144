@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateEnergyReverseUniform
-import Erdos.Problem1144.HarperCandidateEnergyNormalizerGraph
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyReverseUniform
+public import Erdos.Problem1144.HarperCandidateEnergyNormalizerGraph
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators Topology ENNReal NNReal
@@ -74,7 +79,7 @@ theorem candidate_exists_uniform_start_rankinLogBallot_product_lower
       apply (Problem520.monotone_harperBlockEndpoint ?_).trans hy
       dsimp only [gap]
       omega
-    simpa only [variance, coe_harperRankinLinearBlockVarianceNNReal] using
+    simpa only [variance, coe_harperRankinLinearBlockVarianceNNReal] using!
       hvar 1 (start + (i : ℕ)) y (by omega) hfar t htLower htUpper
   have hlower : ∀ i, (1 / 4 : NNReal) ≤ variance i := by
     intro i
@@ -88,7 +93,7 @@ theorem candidate_exists_uniform_start_rankinLogBallot_product_lower
             (-2 - harper1144GaussianLogFenceCertificateBudget) /
           (4 * Real.sqrt (n : ℝ)) ≤
         Q.real (harper1144GaussianLogBallotCoreEvent n) := by
-    simpa only [Q] using
+    simpa only [Q] using!
       exp_neg_certificateBudget_div_sqrt_le_gaussianLogBallotCore
         n hn variance hlower hupper
   have hinter :
@@ -121,7 +126,7 @@ theorem candidate_exists_uniform_start_rankinLogBallot_product_lower
             (harper1144LogBallotLowerBarrier start n)
             (harper1144LogBallotUpperBarrier n)) := by
     simpa only [Q, variance, harperRankinGaussianBlockLaw,
-      harper1144ContractedGaussianLogBallotEvent] using hmain
+      harper1144ContractedGaussianLogBallotEvent] using! hmain
   calc
     (3 / 16 : ℝ) *
           Real.exp
@@ -216,7 +221,7 @@ theorem candidate_exists_uniform_start_rankinLogBallot_criticalScale
         norm_num
   have hinv : (2 * Real.sqrt L)⁻¹ ≤
       (Real.sqrt (n : ℝ))⁻¹ := by
-    simpa only [one_div] using
+    simpa only [one_div] using!
       one_div_le_one_div_of_le (Real.sqrt_pos.2 hnR) hsqrt
   have hcritical : harperInitialCriticalScale y / 2 ≤
       (Real.sqrt (n : ℝ))⁻¹ := by

@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateTranslationPrimeBins
-import Erdos.Problem1144.HarperCandidateCovariance
-import Mathlib.Order.Interval.Set.Union
+module
+
+public import Erdos.Problem1144.HarperCandidateTranslationPrimeBins
+public import Erdos.Problem1144.HarperCandidateCovariance
+public import Mathlib.Order.Interval.Set.Union
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped BigOperators
@@ -53,7 +58,7 @@ theorem candidateWholeLogBin_union {T h : ℝ} (hh : 0 ≤ h) (n : ℕ) :
     · exact le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg j) hh)
     · have hm := mul_le_mul_of_nonneg_right hjn hh
       linarith
-  · simpa only [candidateWholeLogBin, Nat.cast_zero, zero_mul, add_zero] using
+  · simpa only [candidateWholeLogBin, Nat.cast_zero, zero_mul, add_zero] using!
       Ioc_subset_biUnion_Ioc n (fun j ↦ T + (j : ℝ) * h)
 
 theorem candidateWholeLogBin_volume {T h : ℝ} (hh : 0 ≤ h) (j : ℕ) :
@@ -68,7 +73,7 @@ theorem candidate_ceil_bin_coverage {D h : ℝ} (hD : 0 ≤ D) (hh : 0 < h) :
   · exact (div_le_iff₀ hh).mp (Nat.le_ceil (D / h))
   · have he := Nat.ceil_lt_add_one (div_nonneg hD hh.le)
     have hm := mul_lt_mul_of_pos_right he hh
-    simpa only [add_mul, div_mul_cancel₀ D hh.ne', one_mul] using hm
+    simpa only [add_mul, div_mul_cancel₀ D hh.ne', one_mul] using! hm
 
 /-- The candidate's full-bin count reaches `β*T` and has a polynomially
 bounded total width on every scale `T ≥ 1` with `h ≤ 1`. -/
@@ -117,7 +122,7 @@ theorem candidateLogPrimeBin_union {T h : ℝ} (hh : 0 ≤ h) (n : ℕ) :
     have hp' := candidate_mem_logPrimeBin_log_bounds hp
     have hmem : Real.log (p : ℝ) ∈ ⋃ j ∈ Finset.range n, candidateWholeLogBin T h j := by
       exact mem_iUnion.mpr ⟨j, mem_iUnion.mpr ⟨hj,
-        by simpa only [candidateWholeLogBin_eq] using hp'.2⟩⟩
+        by simpa only [candidateWholeLogBin_eq] using! hp'.2⟩⟩
     rw [candidateWholeLogBin_union hh n] at hmem
     exact ⟨hp'.1, hmem⟩
   · rintro ⟨hpP, hpL, hpR⟩
@@ -128,11 +133,6 @@ theorem candidateLogPrimeBin_union {T h : ℝ} (hh : 0 ≤ h) (n : ℕ) :
     obtain ⟨hj, hpj⟩ := mem_iUnion.mp hmem
     rw [candidateWholeLogBin_eq] at hpj
     exact ⟨j, hj, candidate_mem_logPrimeBin_iff.mpr ⟨hpP, hpj⟩⟩
-
-/-- Every left endpoint of the upward-rounded partition precedes the target. -/
-theorem candidate_ceil_bin_left_lt {D h : ℝ} (hh : 0 < h) {j : ℕ}
-    (hj : j < ⌈D / h⌉₊) : (j : ℝ) * h < D := by
-  exact (lt_div_iff₀ hh).mp (Nat.lt_ceil.mp hj)
 
 /-- A literal finite step kernel, extended by zero outside its bins. -/
 noncomputable def candidateWholeBinStep (T h : ℝ) (n : ℕ) (b : ℕ → ℝ) (x : ℝ) : ℝ :=
@@ -146,7 +146,7 @@ theorem measurable_candidateWholeBinStep (T h : ℝ) (n : ℕ) (b : ℕ → ℝ)
 
 theorem candidate_integrable_wholeBinStep (T h : ℝ) (n : ℕ) (b : ℕ → ℝ) :
     Integrable (candidateWholeBinStep T h n b) := by
-  apply integrable_finset_sum
+  apply integrable_finsetSum
   intro j _
   apply (integrable_indicator_iff (measurableSet_candidateWholeLogBin T h j)).mpr
   exact integrableOn_const (by simp [candidateWholeLogBin])
@@ -182,7 +182,7 @@ theorem candidateWholeBinStep_mul {T h : ℝ} (hh : 0 ≤ h) (n : ℕ) (b c : �
 theorem candidate_integral_wholeBinStep {T h : ℝ} (hh : 0 ≤ h) (n : ℕ) (b : ℕ → ℝ) :
     (∫ x, candidateWholeBinStep T h n b x) = ∑ j ∈ Finset.range n, h * b j := by
   unfold candidateWholeBinStep
-  rw [integral_finset_sum]
+  rw [integral_finsetSum]
   · apply Finset.sum_congr rfl
     intro j _
     rw [integral_indicator_const _ (measurableSet_candidateWholeLogBin T h j),
@@ -204,13 +204,13 @@ theorem candidate_integral_wholeBinStep_mul {T h : ℝ} (hh : 0 ≤ h)
     (∫ x, candidateWholeBinStep T h n b x * candidateWholeBinStep T h n c x) =
       ∑ j ∈ Finset.range n, h * b j * c j := by
   simp_rw [candidateWholeBinStep_mul hh]
-  simpa only [mul_assoc] using candidate_integral_wholeBinStep hh n (fun j ↦ b j * c j)
+  simpa only [mul_assoc] using! candidate_integral_wholeBinStep hh n (fun j ↦ b j * c j)
 
 theorem candidate_memLp_wholeBinStep_two {T h : ℝ} (hh : 0 ≤ h) (n : ℕ) (b : ℕ → ℝ) :
     MemLp (candidateWholeBinStep T h n b) 2 volume := by
   apply (memLp_two_iff_integrable_sq
     (measurable_candidateWholeBinStep T h n b).aestronglyMeasurable).mpr
-  simpa only [pow_two] using candidate_integrable_wholeBinStep_mul hh n b b
+  simpa only [pow_two] using! candidate_integrable_wholeBinStep_mul hh n b b
 
 /-- Gram identification for any finite family of literal white step kernels.
 The coefficient at index `j` is evaluated at that bin's right endpoint by

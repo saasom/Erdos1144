@@ -1,4 +1,9 @@
-import Erdos.Problem520.HarperScheduledSummableErrors
+module
+
+public import Erdos.Problem520.HarperScheduledSummableErrors
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter Set MeasureTheory ProbabilityTheory
 open scoped Topology BigOperators
@@ -7,7 +12,7 @@ namespace Erdos.Problem1144
 open Erdos.Problem520
 noncomputable section
 
-private theorem exists_log_blockEndpoint_gt (T : ℝ) :
+theorem exists_log_blockEndpoint_gt (T : ℝ) :
     ∃ j : ℕ, T < Real.log (harperBlockEndpoint j : ℝ) := by
   have h := Real.tendsto_log_atTop.comp
     (tendsto_natCast_atTop_atTop.comp strictMono_harperBlockEndpoint.tendsto_atTop)

@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateTranslationSquarefree
-import Erdos.Problem1144.HarperCandidateTranslationPrimeBins
+module
+
+public import Erdos.Problem1144.HarperCandidateTranslationSquarefree
+public import Erdos.Problem1144.HarperCandidateTranslationPrimeBins
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped BigOperators Topology
@@ -53,7 +58,7 @@ theorem candidateSquarefreeWhiteStepSecondMoment_le_bin
     (hTz.trans hx.1) hx.2 (by linarith [hx.1] : (z + h) - x ≤ h)
     (le_refl (t - (z + h))) (by linarith [hx.2] : t - (z + h) ≤ t - x)
     (by linarith [hx.1] : t - x ≤ t - z) htL hL
-  simpa only [show (t - z) - (t - (z + h)) = h by ring] using he
+  simpa only [show (t - z) - (t - (z + h)) = h by ring] using! he
 
 theorem candidate_integrableOn_squarefreeWhiteStepSecondMoment
     {t T z h L : ℝ} (hT : 0 < T) (hTz : T ≤ z) (hh : 0 ≤ h)
@@ -84,7 +89,7 @@ theorem candidate_integral_squarefreeWhiteStepSecondMoment_le_bin
       filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
       exact candidateSquarefreeWhiteStepSecondMoment_le_bin hT hTz hh htL hL ⟨hx.1.le, hx.2⟩)
   simpa only [integral_const, smul_eq_mul, measureReal_restrict_apply_univ,
-    Real.volume_real_Ioc_of_le (by linarith : z ≤ z + h), add_sub_cancel_left] using hi
+    Real.volume_real_Ioc_of_le (by linarith : z ≤ z + h), add_sub_cancel_left] using! hi
 
 /-- The literal white-noise coefficient step error over all complete bins.
 Its leading term is `O(h L²/T)` when `n*h = O(L)`. -/
@@ -126,7 +131,7 @@ theorem candidate_sum_integral_squarefreeWhiteStepSecondMoment_le
   have hd := candidate_sum_logWindowSecondMoment_le_mesh hh hL hcover
   have hd' : h * (∑ j ∈ Finset.range n, F j) ≤
       h * (1 + (n : ℝ) * h * Real.exp h) * (1 + L) := by
-    simpa only [Nat.cast_one, one_mul] using hd
+    simpa only [Nat.cast_one, one_mul] using! hd
   have hsum := Finset.sum_le_sum (s := Finset.range n) (fun j _ ↦ hbin j)
   have heq : (∑ j ∈ Finset.range n, h * ((4 / T) * I j + R)) =
       (4 / T) * (h * ∑ j ∈ Finset.range n, F j) + R * ((n : ℝ) * h) := by
@@ -183,7 +188,7 @@ theorem candidate_integral_sum_squarefreeWhiteStepSquare_le
   have htj (j : ℕ) : t - (T + (j : ℝ) * h) ≤ L := by
     have hj := hTj j
     linarith
-  rw [integral_finset_sum]
+  rw [integral_finsetSum]
   · simp_rw [candidate_integral_squarefreeWhiteStepSquare_swap hT (hTj _) hh (htj _) hL]
     exact candidate_sum_integral_squarefreeWhiteStepSecondMoment_le hT hh htL hL
   · intro j _
@@ -197,19 +202,11 @@ noncomputable def candidateSquarefreePrimeStepEnergy (ω : Omega) (t T h : ℝ) 
         harperCandidateSquarefreeLogProcess ω (t - (T + (j : ℝ) * h + h)) /
           Real.sqrt (T + (j : ℝ) * h + h)) ^ 2
 
-theorem candidateSquarefreePrimeStepEnergy_nonneg (ω : Omega) (t T h : ℝ) (n : ℕ) :
-    0 ≤ candidateSquarefreePrimeStepEnergy ω t T h n := by
-  apply Finset.sum_nonneg
-  intro j _
-  apply Finset.sum_nonneg
-  intro p hp
-  exact mul_nonneg (candidate_logPrimeBin_weight_nonneg hp) (sq_nonneg _)
-
 theorem candidate_integrable_squarefreePrimeStepEnergy (t T h : ℝ) (n : ℕ) :
     Integrable (fun ω ↦ candidateSquarefreePrimeStepEnergy ω t T h n) mu := by
-  apply integrable_finset_sum
+  apply integrable_finsetSum
   intro j _
-  apply integrable_finset_sum
+  apply integrable_finsetSum
   intro p _
   exact (candidate_integrable_squarefreeLogCoefficient_difference_sq
     (Real.log (p : ℝ)) (T + (j : ℝ) * h + h)
@@ -224,15 +221,15 @@ theorem candidate_integral_squarefreePrimeStepEnergy_eq_sum (t T h : ℝ) (n : �
               harperCandidateSquarefreeLogProcess ω (t - (T + (j : ℝ) * h + h)) /
                 Real.sqrt (T + (j : ℝ) * h + h)) ^ 2 ∂mu) := by
   unfold candidateSquarefreePrimeStepEnergy
-  rw [integral_finset_sum]
+  rw [integral_finsetSum]
   · apply Finset.sum_congr rfl
     intro j _
-    rw [integral_finset_sum]
+    rw [integral_finsetSum]
     · simp_rw [integral_const_mul]
     · intro p _
       exact (candidate_integrable_squarefreeLogCoefficient_difference_sq _ _ _ _).const_mul _
   · intro j _
-    exact integrable_finset_sum _ fun p _ ↦
+    exact integrable_finsetSum _ fun p _ ↦
       (candidate_integrable_squarefreeLogCoefficient_difference_sq _ _ _ _).const_mul _
 
 /-- Finite-scale replacement bound for the actual primes in every bin. -/
@@ -329,7 +326,7 @@ theorem candidate_eventually_scaled_squarefreePrimeStepEnergy_lt
   let C := 2 * ((D + 2) * (4 * (D + 1) * Real.exp 1 + 3 * D))
   have hC : 0 ≤ C := by dsimp only [C]; positivity
   have hrate : Tendsto (fun T : ℝ ↦ C * (T ^ (q + 2) * Real.exp (-(T ^ ν))))
-      atTop (𝓝 0) := by simpa using (candidate_tendsto_rpow_mul_mesh (q + 2) hν).const_mul C
+      atTop (𝓝 0) := by simpa using! (candidate_tendsto_rpow_mul_mesh (q + 2) hν).const_mul C
   have hpnt := candidate_eventually_log_prime_bin_relative_error (D + 1) 0 hνPNT
     (by norm_num : (0 : ℝ) < 1)
   filter_upwards [eventually_ge_atTop (1 : ℝ),
@@ -347,7 +344,7 @@ theorem candidate_eventually_scaled_squarefreePrimeStepEnergy_lt
     have hjh := mul_le_mul_of_nonneg_right hjR hh.le
     have hm := hpntT (T + (j : ℝ) * h)
       ⟨le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg j) hh.le), by linarith⟩
-    simpa only [Real.rpow_zero, one_mul] using hm.le
+    simpa only [Real.rpow_zero, one_mul] using! hm.le
   have hfinite := candidate_integral_squarefreePrimeStepEnergy_le (t := t) (T := T) (h := h)
     (L := D * T + 1) (n := n) hT0 hh (by positivity) (by linarith) herr
   have hpoly := candidate_whiteStep_bound_le_polynomial hT hh.le hh1 hD
@@ -378,7 +375,7 @@ theorem candidate_eventually_scaled_squarefreeWhiteStepSquare_lt
   let C := (D + 2) * (4 * (D + 1) * Real.exp 1 + 3 * D)
   have hC : 0 ≤ C := by dsimp only [C]; positivity
   have hrate : Tendsto (fun T : ℝ ↦ C * (T ^ (q + 2) * Real.exp (-(T ^ ν))))
-      atTop (𝓝 0) := by simpa using (candidate_tendsto_rpow_mul_mesh (q + 2) hν).const_mul C
+      atTop (𝓝 0) := by simpa using! (candidate_tendsto_rpow_mul_mesh (q + 2) hν).const_mul C
   filter_upwards [eventually_ge_atTop (1 : ℝ), (tendsto_order.mp hrate).2 ε hε] with T hT hrateT
   intro t n ht hn
   let h := Real.exp (-(T ^ ν))

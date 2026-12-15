@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceGapProduct
-import Mathlib.Logic.Equiv.Fin.Basic
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceGapProduct
+public import Mathlib.Logic.Equiv.Fin.Basic
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset Set MeasureTheory
 open scoped BigOperators Classical
@@ -164,7 +169,7 @@ theorem candidate_exists_ordered_gap_product_moment_bound :
     dsimp only [m]
     rw [Fintype.card_option, Fintype.card_coe]
     have hs := Finset.card_filter_le (Finset.univ : Finset (Fin n)) (fun i => j i < stop)
-    simpa [s] using Nat.add_le_add_right hs 1
+    simpa [s] using! Nat.add_le_add_right hs 1
   have hfactor : D ^ m * Real.exp ((4 * Real.log 4 + 8 / 3) * m +
       32 * m * Real.log ((m : ℝ) + 1) + 2 * C * (m : ℝ) ^ 2 *
         Problem520.invLog (Problem520.harperBlockEndpoint start) ^ 2) ≤
@@ -235,7 +240,7 @@ theorem candidate_exists_ordered_strong_gap_product_moment_bound :
   dsimp only at h
   apply h.trans
   apply mul_le_mul_of_nonneg_left
-  · apply Finset.prod_le_prod
+  · apply Finset.prod_le_prod₀
     · intro i _
       exact mul_nonneg (mul_nonneg
         ((Problem520.one_le_log_harperBlockEndpoint stop).trans' (by norm_num))
@@ -285,7 +290,7 @@ theorem candidate_gap_screen_subset_prefixEvent
   change Problem520.harperEulerDensity (Problem520.harperBlockEndpoint (j i)) ω (t i.castSucc) ≤
     (Real.log (Problem520.harperBlockEndpoint (j i) : ℝ) * candidateCovariancePrefixSaving a W (j i)) ^ 2
   unfold candidateCovariancePrefixSaving
-  split_ifs with hi <;> simpa only [hi, if_true, if_false, div_eq_mul_inv] using h
+  split_ifs with hi <;> simpa only [hi, ite_true, ite_false, div_eq_mul_inv] using! h
 
 private theorem integrable_mixed_density {ι : Type*} [Fintype ι]
     (y : ℕ) (t : ι → ℝ) :
@@ -297,7 +302,7 @@ private theorem integrable_mixed_density {ι : Type*} [Fintype ι]
   filter_upwards [] with ω
   rw [Real.norm_eq_abs, abs_of_nonneg (prod_nonneg fun i _ =>
     Problem520.harperEulerDensity_nonneg y ω (t i))]
-  simpa using Finset.prod_le_prod (s := univ)
+  simpa using! Finset.prod_le_prod₀ (s := univ)
     (g := fun _ : ι => Problem520.harperEulerDensityUniformBound y)
     (fun i _ => Problem520.harperEulerDensity_nonneg y ω (t i))
     (fun i _ => Problem520.harperEulerDensity_le_uniformBound y ω (t i))

@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateStationaryWhiteComparison
-import Erdos.Problem1144.HarperCandidateStationaryGaussianTails
-import Erdos.Problem1144.HarperCandidateWhiteCrossingProbability
+module
+
+public import Erdos.Problem1144.HarperCandidateStationaryWhiteComparison
+public import Erdos.Problem1144.HarperCandidateStationaryGaussianTails
+public import Erdos.Problem1144.HarperCandidateWhiteCrossingProbability
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Filter
 open scoped Topology

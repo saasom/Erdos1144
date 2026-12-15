@@ -1,8 +1,13 @@
-import Erdos.Problem1144.HarperCandidateGaussianWhiteGridLower
-import Erdos.Problem1144.HarperCandidateWhiteCrossingProbability
-import Erdos.Problem1144.HarperCandidateStationaryWhiteComparison
-import Erdos.Problem1144.HarperCandidateStationaryThreshold
-import Erdos.Problem1144.HarperCandidateScheduleWhiteTimeLogs
+module
+
+public import Erdos.Problem1144.HarperCandidateGaussianWhiteGridLower
+public import Erdos.Problem1144.HarperCandidateWhiteCrossingProbability
+public import Erdos.Problem1144.HarperCandidateStationaryWhiteComparison
+public import Erdos.Problem1144.HarperCandidateStationaryThreshold
+public import Erdos.Problem1144.HarperCandidateScheduleWhiteTimeLogs
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter MeasureTheory Set
 open scoped Topology

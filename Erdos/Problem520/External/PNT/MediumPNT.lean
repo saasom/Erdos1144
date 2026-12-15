@@ -1,24 +1,23 @@
-import Erdos.Problem520.External.Architect
-import Erdos.Problem520.External.PNT.MellinCalculus
-import Erdos.Problem520.External.PNT.ZetaBounds
-import Erdos.Problem520.External.PNT.ZetaConj
-import Erdos.Problem520.External.PNT.SmoothExistence
-import Mathlib.Algebra.Group.Support
-import Mathlib.Analysis.MellinInversion
-import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.NumberTheory.Chebyshev
+module
 
-set_option lang.lemmaCmd true
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem520.External.PNT.MellinCalculus
+public import Erdos.Problem520.External.PNT.ZetaBounds
+public import Erdos.Problem520.External.PNT.ZetaConj
+public import Erdos.Problem520.External.PNT.SmoothExistence
+public import Mathlib.Algebra.Group.Support
+public import Mathlib.Analysis.MellinInversion
+public import Mathlib.Analysis.Real.Pi.Bounds
+public import Mathlib.NumberTheory.Chebyshev
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Set Function Filter Complex Real
 
 open ArithmeticFunction (vonMangoldt)
 open scoped Chebyshev
-
-blueprint_comment /--
-The approach here is completely standard. We follow the use of
-$\mathcal{M}(\widetilde{1_{\epsilon}})$ as in [Kontorovich 2015].
--/
 
 local notation (name := mellintransform2) "𝓜" => mellin
 
@@ -36,31 +35,9 @@ theorem psi_eq_sum_range (x : ℝ) :
 
 end Chebyshev
 
-@[blueprint "ChebyshevPsi"
-  (title := "ChebyshevPsi")
-  (statement := /--
-  The (second) Chebyshev Psi function is defined as
-  $$
-  \psi(x) := \sum_{n \le x} \Lambda(n),
-  $$
-  where $\Lambda(n)$ is the von Mangoldt function.
-  -/)
-  (latexEnv := "definition")]
 noncomputable abbrev ChebyshevPsi (x : ℝ) : ℝ :=
   Chebyshev.psi x
 
-blueprint_comment /--
-It has already been established that zeta doesn't vanish on the 1 line, and has a pole at $s=1$
-of order 1.
-We also have the following.
--/
-
-@[blueprint "LogDerivativeDirichlet"
-  (title := "LogDerivativeDirichlet")
-  (statement := /--
-  We have that, for $\Re(s)>1$,
-  $$-\frac{\zeta'(s)}{\zeta(s)} = \sum_{n=1}^\infty \frac{\Lambda(n)}{n^s}. $$-/)
-  (proof := /-- Already in Mathlib. -/)]
 theorem LogDerivativeDirichlet (s : ℂ) (hs : 1 < s.re) :
     - deriv riemannZeta s / riemannZeta s = ∑' n, Λ n / (n : ℂ) ^ s := by
   rw [← ArithmeticFunction.LSeries_vonMangoldt_eq_deriv_riemannZeta_div hs]
@@ -69,30 +46,14 @@ theorem LogDerivativeDirichlet (s : ℂ) (hs : 1 < s.re) :
   · simp
   · have := ArithmeticFunction.LSeriesSummable_vonMangoldt hs
     dsimp [LSeriesSummable] at this
-    convert this; rename ℕ => n
+    convert! this; rename ℕ => n
     by_cases h : n = 0 <;> simp [LSeries.term, h]
-
-blueprint_comment /--
-
-The main object of study is the following inverse Mellin-type transform, which will turn out to
-be a smoothed Chebyshev function.
--/
 
 noncomputable abbrev SmoothedChebyshevIntegrand
     (SmoothingF : ℝ → ℝ) (ε : ℝ) (X : ℝ) : ℂ → ℂ :=
   fun s ↦ (- deriv riemannZeta s) / riemannZeta s *
     𝓜 (fun x ↦ (Smooth1 SmoothingF ε x : ℂ)) s * (X : ℂ) ^ s
 
-@[blueprint
-  (title := "SmoothedChebyshev")
-  (statement := /--
-  Fix $\epsilon>0$, and a bumpfunction supported in $[1/2,2]$. Then we define the smoothed
-  Chebyshev function $\psi_{\epsilon}$ from $\mathbb{R}_{>0}$ to $\mathbb{C}$ by
-  $$\psi_{\epsilon}(X) = \frac{1}{2\pi i}\int_{(\sigma)}\frac{-\zeta'(s)}{\zeta(s)}
-  \mathcal{M}(\widetilde{1_{\epsilon}})(s)
-  X^{s}ds,$$
-  where we'll take $\sigma = 1 + 1 / \log X$.
-  -/)]
 noncomputable def SmoothedChebyshev (SmoothingF : ℝ → ℝ) (ε : ℝ) (X : ℝ) : ℂ :=
   VerticalIntegral' (SmoothedChebyshevIntegrand SmoothingF ε X) ((1 : ℝ) + (Real.log X)⁻¹)
 
@@ -124,22 +85,6 @@ lemma smoothedChebyshevIntegrand_conj
 
 open MeasureTheory
 
-@[blueprint
-  (title := "SmoothedChebyshevDirichlet-aux-integrable")
-  (statement := /--
-  Fix a nonnegative, continuously differentiable function $F$ on $\mathbb{R}$ with support in
-  $[1/2,2]$, and total mass one, $\int_{(0,\infty)} F(x)/x dx = 1$. Then for any $\epsilon>0$,
-  and $\sigma\in (1, 2]$, the function
-  $$
-  x \mapsto\mathcal{M}(\widetilde{1_{\epsilon}})(\sigma + ix)
-  $$
-  is integrable on $\mathbb{R}$.
-  -/)
-  (proof := /--
-  By Lemma \ref{MellinOfSmooth1b} the integrand is $O(1/t^2)$ as $t\rightarrow \infty$ and hence
-  the function is integrable.
-  -/)
-  (latexEnv := "lemma")]
 lemma SmoothedChebyshevDirichlet_aux_integrable {SmoothingF : ℝ → ℝ}
     (diffSmoothingF : ContDiff ℝ 1 SmoothingF)
     (SmoothingFpos : ∀ x > 0, 0 ≤ SmoothingF x)
@@ -161,7 +106,7 @@ lemma SmoothedChebyshevDirichlet_aux_integrable {SmoothingF : ℝ → ℝ}
   · filter_upwards [] with t
     calc
       _≤ c / ε * 1 / (σ^2 + t^2) := by
-        convert hc (σ / 2) (by linarith) (σ + t * I) (by simp only [add_re, ofReal_re, mul_re,
+        convert! hc (σ / 2) (by linarith) (σ + t * I) (by simp only [add_re, ofReal_re, mul_re,
           I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self, add_zero, half_le_self_iff]; linarith)
           (by simp only [add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one,
             sub_self, add_zero]; linarith) ε εpos  ε_lt_one using 1
@@ -175,19 +120,7 @@ lemma SmoothedChebyshevDirichlet_aux_integrable {SmoothingF : ℝ → ℝ}
 attribute [fun_prop] Continuous.const_cpow
 
 set_option backward.isDefEq.respectTransparency false in
-@[blueprint
-  (title := "SmoothedChebyshevDirichlet-aux-tsum-integral")
-  (statement := /--
-  Fix a nonnegative, continuously differentiable function $F$ on $\mathbb{R}$ with support in
-  $[1/2,2]$, and total mass one, $\int_{(0,\infty)} F(x)/x dx = 1$. Then for any $\epsilon>0$ and
-  $\sigma\in(1,2]$, the function
-  $x \mapsto \sum_{n=1}^\infty \frac{\Lambda(n)}{n^{\sigma+it}}
-  \mathcal{M}(\widetilde{1_{\epsilon}})(\sigma+it) x^{\sigma+it}$ is equal to
-  $\sum_{n=1}^\infty \int_{(0,\infty)} \frac{\Lambda(n)}{n^{\sigma+it}}
-  \mathcal{M}(\widetilde{1_{\epsilon}})(\sigma+it) x^{\sigma+it}$.
-  -/)
-  (proof := /-- Interchange of summation and integration. -/)
-  (latexEnv := "lemma")]
+
 lemma SmoothedChebyshevDirichlet_aux_tsum_integral {SmoothingF : ℝ → ℝ}
     (diffSmoothingF : ContDiff ℝ 1 SmoothingF)
     (SmoothingFpos : ∀ x > 0, 0 ≤ SmoothingF x)
@@ -211,7 +144,7 @@ lemma SmoothedChebyshevDirichlet_aux_tsum_integral {SmoothingF : ℝ → ℝ}
       exact (Smooth1MellinDifferentiable diffSmoothingF suppSmoothingF ⟨εpos, ε_lt_one⟩
         SmoothingFpos mass_one hz).continuousAt
     · fun_prop
-    · simp only [mapsTo_univ_iff, mem_setOf_eq, add_re, ofReal_re, mul_re, I_re, mul_zero,
+    · simp only [mapsTo_univ_iff, mem_ofPred_eq, add_re, ofReal_re, mul_re, I_re, mul_zero,
         ofReal_im, I_im, mul_one, sub_self, add_zero, forall_const]; linarith
 
   have abs_two : ∀ a : ℝ, ∀ i : ℕ, ‖(i : ℂ) ^ ((σ : ℂ) + ↑a * I)‖₊ = i ^ σ := by
@@ -227,7 +160,7 @@ lemma SmoothedChebyshevDirichlet_aux_tsum_integral {SmoothingF : ℝ → ℝ}
   · have x_neq_zero : X ≠ 0 := by linarith
     intro i
     by_cases i_eq_zero : i = 0
-    · simpa [i_eq_zero] using aestronglyMeasurable_const
+    · simpa [i_eq_zero] using! aestronglyMeasurable_const
     · apply Continuous.aestronglyMeasurable
       fun_prop (disch := simp[i_eq_zero, x_neq_zero])
   · rw [← lt_top_iff_ne_top]
@@ -249,7 +182,7 @@ lemma SmoothedChebyshevDirichlet_aux_tsum_integral {SmoothingF : ℝ → ℝ}
     apply WithTop.mul_lt_top
     · rw [WithTop.lt_top_iff_ne_top, ENNReal.tsum_coe_ne_top_iff_summable_coe]
       push_cast
-      convert (ArithmeticFunction.LSeriesSummable_vonMangoldt (s := σ)
+      convert! (ArithmeticFunction.LSeriesSummable_vonMangoldt (s := σ)
         (by simp only [ofReal_re]; linarith)).norm
       rw [LSeries.term_def]
       split_ifs with h <;> simp[h]
@@ -259,27 +192,7 @@ lemma SmoothedChebyshevDirichlet_aux_tsum_integral {SmoothingF : ℝ → ℝ}
             mass_one εpos ε_lt_one σ_gt σ_le |>.hasFiniteIntegral
 
 set_option backward.isDefEq.respectTransparency false in
-@[blueprint
-  (title := "SmoothedChebyshevDirichlet")
-  (statement := /--
-  We have that
-  $$\psi_{\epsilon}(X) = \sum_{n=1}^\infty \Lambda(n)\widetilde{1_{\epsilon}}(n/X).$$
-  -/)
-  (proof := /--
-  We have that
-  $$\psi_{\epsilon}(X) = \frac{1}{2\pi i}\int_{(2)}\sum_{n=1}^\infty \frac{\Lambda(n)}{n^s}
-  \mathcal{M}(\widetilde{1_{\epsilon}})(s)
-  X^{s}ds.$$
-  We have enough decay (thanks to quadratic decay of $\mathcal{M}(\widetilde{1_{\epsilon}})$) to
-  justify the interchange of summation and integration. We then get
-  $$\psi_{\epsilon}(X) =
-  \sum_{n=1}^\infty \Lambda(n)\frac{1}{2\pi i}\int_{(2)}
-  \mathcal{M}(\widetilde{1_{\epsilon}})(s)
-  (n/X)^{-s}
-  ds
-  $$
-  and apply the Mellin inversion formula.
-  -/)]
+
 theorem SmoothedChebyshevDirichlet {SmoothingF : ℝ → ℝ}
     (diffSmoothingF : ContDiff ℝ 1 SmoothingF)
     (SmoothingFpos : ∀ x > 0, 0 ≤ SmoothingF x)
@@ -356,13 +269,13 @@ theorem SmoothedChebyshevDirichlet {SmoothingF : ℝ → ℝ}
     by_cases n_zero : n = 0
     · simp [n_zero]
     have n_pos : 0 < n := by
-      simpa only [n_zero, gt_iff_lt, false_or] using (Nat.eq_zero_or_pos n)
+      simpa only [n_zero, gt_iff_lt, false_or] using! (Nat.eq_zero_or_pos n)
     congr
     have := mellinInv_mellin_eq σ (f := fun x ↦ (Smooth1 SmoothingF ε x : ℂ)) (x := n / X)
       ?_ ?_ ?_ ?_
     · beta_reduce at this
       dsimp [mellinInv, VerticalIntegral] at this
-      convert this using 4
+      convert! this using 4
       · norm_cast
       · rw [mul_comm]
         norm_cast
@@ -377,10 +290,6 @@ theorem SmoothedChebyshevDirichlet {SmoothingF : ℝ → ℝ}
     · refine ContinuousAt.comp (g := ofReal) RCLike.continuous_ofReal.continuousAt ?_
       exact Smooth1ContinuousAt diffSmoothingF SmoothingFpos suppSmoothingF
         εpos (by positivity)
-
-blueprint_comment /--
-The smoothed Chebyshev function is close to the actual Chebyshev function.
--/
 
 --open scoped ArithmeticFunction in
 theorem SmoothedChebyshevClose_aux {Smooth1 : (ℝ → ℝ) → ℝ → ℝ → ℝ} (SmoothingF : ℝ → ℝ)
@@ -409,7 +318,7 @@ theorem SmoothedChebyshevClose_aux {Smooth1 : (ℝ → ℝ) → ℝ → ℝ → 
     simp only [Nat.ceil_pos, n₀]
     subst C_eq
     simp_all only [mem_Ioo, and_imp, ge_iff_le, implies_true, mul_pos_iff_of_pos_left, sub_pos]
-    exact mul_lt_one_of_nonneg_of_lt_one_left c₁_pos.le c₁_lt ε_lt_one.le
+    exact (mul_le_of_le_one_right c₁_pos.le ε_lt_one.le).trans_lt c₁_lt
 
   have n₀_inside_le_X : X * (1 - c₁ * ε) ≤ X := by
     nth_rewrite 2 [← mul_one X]
@@ -475,7 +384,7 @@ theorem SmoothedChebyshevClose_aux {Smooth1 : (ℝ → ℝ) → ℝ → ℝ → 
       · congr! 1
         norm_cast
         omega
-    · convert sumΛn₀ ((n₁ - n₀) + n₀) using 4
+    · convert! sumΛn₀ ((n₁ - n₀) + n₀) using 4
       · omega
       · congr! 1
         norm_cast
@@ -494,8 +403,8 @@ theorem SmoothedChebyshevClose_aux {Smooth1 : (ℝ → ℝ) → ℝ → ℝ → 
       exact Summable.tsum_eq_zero_add (sumΛn₀ n₁)
     rw[this]
     apply add_eq_left.mpr
-    convert tsum_zero with n
-    convert mul_zero _
+    convert! tsum_zero with n
+    convert! mul_zero _
     apply smoothIs0
     rw[← mul_le_mul_iff_left₀ X_pos]
     rw [(by field_simp : ↑(n + 1 + n₁) / X * X = ↑(n + 1 + n₁)),
@@ -525,7 +434,7 @@ theorem SmoothedChebyshevClose_aux {Smooth1 : (ℝ → ℝ) → ℝ → ℝ → 
     intro n hn
     obtain rfl|n_zero := eq_or_ne n 0
     · simp only [ArithmeticFunction.map_zero, CharP.cast_eq_zero, zero_div, zero_mul]
-    · convert mul_one _
+    · convert! mul_one _
       apply smoothIs1 n (Nat.zero_lt_of_ne_zero n_zero) ?_
       simp only [Finset.mem_range, n₀] at hn
       exact Nat.lt_ceil.mp hn |>.le]
@@ -686,25 +595,6 @@ theorem SmoothedChebyshevClose_aux {Smooth1 : (ℝ → ℝ) → ℝ → ℝ → 
       rw [C_eq]
       ring
 
-@[blueprint
-  (title := "SmoothedChebyshevClose")
-  (statement := /--
-  We have that
-  $$\psi_{\epsilon}(X) = \psi(X) + O(\epsilon X \log X).$$
-  -/)
-  (proof := /--
-  Take the difference. By Lemma \ref{Smooth1Properties_above} and \ref{Smooth1Properties_below},
-  the sums agree except when $1-c \epsilon \leq n/X \leq 1+c \epsilon$. This is an interval of
-  length $\ll \epsilon X$, and the summands are bounded by $\Lambda(n) \ll \log X$.
-
-  %[No longer relevant, as we will do better than any power of log savings...: This is not enough,
-  %as it loses a log! (Which is fine if our target is the strong PNT, with
-  %exp-root-log savings, but not here with the ``softer'' approach.) So we will need something like
-  %the Selberg sieve (already in Mathlib? Or close?) to conclude that the number of primes in this
-  %interval is $\ll \epsilon X / \log X + 1$.
-  %(The number of prime powers is $\ll X^{1/2}$.)
-  %And multiplying that by $\Lambda (n) \ll \log X$ gives the desired bound.]
-  -/)]
 theorem SmoothedChebyshevClose {SmoothingF : ℝ → ℝ}
     (diffSmoothingF : ContDiff ℝ 1 SmoothingF)
     (suppSmoothingF : Function.support SmoothingF ⊆ Icc (1 / 2) 2)
@@ -800,192 +690,46 @@ theorem SmoothedChebyshevClose {SmoothingF : ℝ → ℝ}
   rw [SmoothedChebyshevDirichlet diffSmoothingF SmoothingFnonneg suppSmoothingF
     mass_one (by linarith) εpos ε_lt_one]
 
-  convert SmoothedChebyshevClose_aux SmoothingF c₁ c₁_pos c₁_lt c₂ c₂_pos c₂_lt hc₂ C C_eq ε
+  convert! SmoothedChebyshevClose_aux SmoothingF c₁ c₁_pos c₁_lt c₂ c₂_pos c₂_lt hc₂ C C_eq ε
     ε_pos ε_lt_one X X_pos X_gt_three X_bound_1 X_bound_2 smooth1BddAbove smooth1BddBelow
     smoothIs1 smoothIs0
 
-blueprint_comment /--
-Returning to the definition of $\psi_{\epsilon}$, fix a large $T$ to be chosen later, and set
-$\sigma_0 = 1 + 1 / log X$,
-$\sigma_1 = 1- A/ \log T^9$, and
-$\sigma_2<\sigma_1$ a constant.
-Pull
-contours (via rectangles!) to go
-from $\sigma_0-i\infty$ up to $\sigma_0-iT$, then over to $\sigma_1-iT$, up to $\sigma_1-3i$,
-over to $\sigma_2-3i$, up to $\sigma_2+3i$, back over to $\sigma_1+3i$, up to $\sigma_1+iT$,
-over to $\sigma_0+iT$, and finally up to $\sigma_0+i\infty$.
-
-In the process, we will pick up the residue at $s=1$.
-We will do this in several stages. Here the interval integrals are defined as follows:
--/
-
-@[blueprint
-  "I1"
-  (title := "I₁")
-  (statement := /--
-  $$
-  I_1(\nu, \epsilon, X, T) := \frac{1}{2\pi i} \int_{-\infty}^{-T}
-  \left(
-  \frac{-\zeta'}\zeta(\sigma_0 + t i)
-  \right)
-   \mathcal M(\widetilde 1_\epsilon)(\sigma_0 + t i)
-  X^{\sigma_0 + t i}
-  \ i \ dt
-  $$
-  -/)]
 noncomputable def I₁ (SmoothingF : ℝ → ℝ) (ε X T : ℝ) : ℂ :=
   (1 / (2 * π * I)) * (I * (∫ t : ℝ in Iic (-T),
       SmoothedChebyshevIntegrand SmoothingF ε X ((1 + (Real.log X)⁻¹) + t * I)))
 
-@[blueprint
-  "I2"
-  (title := "I₂")
-  (statement := /--
-  $$
-  I_2(\nu, \epsilon, X, T, \sigma_1) := \frac{1}{2\pi i} \int_{\sigma_1}^{\sigma_0}
-  \left(
-  \frac{-\zeta'}\zeta(\sigma - i T)
-  \right)
-    \mathcal M(\widetilde 1_\epsilon)(\sigma - i T)
-  X^{\sigma - i T} \ d\sigma
-  $$
-  -/)]
 noncomputable def I₂ (SmoothingF : ℝ → ℝ) (ε T X σ₁ : ℝ) : ℂ :=
   (1 / (2 * π * I)) * ((∫ σ in σ₁..(1 + (Real.log X)⁻¹),
     SmoothedChebyshevIntegrand SmoothingF ε X (σ - T * I)))
 
-@[blueprint
-  "I37"
-  (title := "I₃₇")
-  (statement := /--
-  $$
-  I_{37}(\nu, \epsilon, X, T, \sigma_1) := \frac{1}{2\pi i} \int_{-T}^{T}
-  \left(
-  \frac{-\zeta'}\zeta(\sigma_1 + t i)
-  \right)
-    \mathcal M(\widetilde 1_\epsilon)(\sigma_1 + t i)
-  X^{\sigma_1 + t i} \ i \ dt
-  $$
-  -/)]
 noncomputable def I₃₇ (SmoothingF : ℝ → ℝ) (ε T X σ₁ : ℝ) : ℂ :=
   (1 / (2 * π * I)) * (I * (∫ t in (-T)..T,
     SmoothedChebyshevIntegrand SmoothingF ε X (σ₁ + t * I)))
 
-@[blueprint
-  "I8"
-  (title := "I₈")
-  (statement := /--
-  $$
-  I_8(\nu, \epsilon, X, T, \sigma_1) := \frac{1}{2\pi i} \int_{\sigma_1}^{\sigma_0}
-  \left(
-  \frac{-\zeta'}\zeta(\sigma + T i)
-  \right)
-    \mathcal M(\widetilde 1_\epsilon)(\sigma + T i)
-  X^{\sigma + T i} \ d\sigma
-  $$
-  -/)]
 noncomputable def I₈ (SmoothingF : ℝ → ℝ) (ε T X σ₁ : ℝ) : ℂ :=
   (1 / (2 * π * I)) * ((∫ σ in σ₁..(1 + (Real.log X)⁻¹),
     SmoothedChebyshevIntegrand SmoothingF ε X (σ + T * I)))
 
-@[blueprint
-  "I9"
-  (title := "I₉")
-  (statement := /--
-  $$
-  I_9(\nu, \epsilon, X, T) := \frac{1}{2\pi i} \int_{T}^{\infty}
-  \left(
-  \frac{-\zeta'}\zeta(\sigma_0 + t i)
-  \right)
-    \mathcal M(\widetilde 1_\epsilon)(\sigma_0 + t i)
-  X^{\sigma_0 + t i} \ i \ dt
-  $$
-  -/)]
 noncomputable def I₉ (SmoothingF : ℝ → ℝ) (ε X T : ℝ) : ℂ :=
   (1 / (2 * π * I)) * (I * (∫ t : ℝ in Ici T,
       SmoothedChebyshevIntegrand SmoothingF ε X ((1 + (Real.log X)⁻¹) + t * I)))
 
-@[blueprint
-  "I3"
-  (title := "I₃")
-  (statement := /--
-  $$
-  I_3(\nu, \epsilon, X, T, \sigma_1) := \frac{1}{2\pi i} \int_{-T}^{-3}
-  \left(
-  \frac{-\zeta'}\zeta(\sigma_1 + t i)
-  \right)
-    \mathcal M(\widetilde 1_\epsilon)(\sigma_1 + t i)
-  X^{\sigma_1 + t i} \ i \ dt
-  $$
-  -/)]
 noncomputable def I₃ (SmoothingF : ℝ → ℝ) (ε T X σ₁ : ℝ) : ℂ :=
   (1 / (2 * π * I)) * (I * (∫ t in (-T)..(-3),
     SmoothedChebyshevIntegrand SmoothingF ε X (σ₁ + t * I)))
 
-@[blueprint
-  "I7"
-  (title := "I₇")
-  (statement := /--
-  $$
-  I_7(\nu, \epsilon, X, T, \sigma_1) := \frac{1}{2\pi i} \int_{3}^{T}
-  \left(
-  \frac{-\zeta'}\zeta(\sigma_1 + t i)
-  \right)
-    \mathcal M(\widetilde 1_\epsilon)(\sigma_1 + t i)
-  X^{\sigma_1 + t i} \ i \ dt
-  $$
-  -/)]
 noncomputable def I₇ (SmoothingF : ℝ → ℝ) (ε T X σ₁ : ℝ) : ℂ :=
   (1 / (2 * π * I)) * (I * (∫ t in (3 : ℝ)..T,
     SmoothedChebyshevIntegrand SmoothingF ε X (σ₁ + t * I)))
 
-@[blueprint
-  "I4"
-  (title := "I₄")
-  (statement := /--
-  $$
-  I_4(\nu, \epsilon, X, \sigma_1, \sigma_2) := \frac{1}{2\pi i} \int_{\sigma_2}^{\sigma_1}
-  \left(
-  \frac{-\zeta'}\zeta(\sigma - 3 i)
-  \right)
-    \mathcal M(\widetilde 1_\epsilon)(\sigma - 3 i)
-  X^{\sigma - 3 i} \ d\sigma
-  $$
-  -/)]
 noncomputable def I₄ (SmoothingF : ℝ → ℝ) (ε X σ₁ σ₂ : ℝ) : ℂ :=
   (1 / (2 * π * I)) * ((∫ σ in σ₂..σ₁,
     SmoothedChebyshevIntegrand SmoothingF ε X (σ - 3 * I)))
 
-@[blueprint
-  "I6"
-  (title := "I₆")
-  (statement := /--
-  $$
-  I_6(\nu, \epsilon, X, \sigma_1, \sigma_2) := \frac{1}{2\pi i} \int_{\sigma_2}^{\sigma_1}
-  \left(
-  \frac{-\zeta'}\zeta(\sigma + 3 i)
-  \right)
-    \mathcal M(\widetilde 1_\epsilon)(\sigma + 3 i)
-  X^{\sigma + 3 i} \ d\sigma
-  $$
-  -/)]
 noncomputable def I₆ (SmoothingF : ℝ → ℝ) (ε X σ₁ σ₂ : ℝ) : ℂ :=
   (1 / (2 * π * I)) * ((∫ σ in σ₂..σ₁,
     SmoothedChebyshevIntegrand SmoothingF ε X (σ + 3 * I)))
 
-@[blueprint
-  "I5"
-  (title := "I₅")
-  (statement := /--
-  $$
-  I_5(\nu, \epsilon, X, \sigma_2) := \frac{1}{2\pi i} \int_{-3}^{3}
-  \left(
-  \frac{-\zeta'}\zeta(\sigma_2 + t i)
-  \right)
-    \mathcal M(\widetilde 1_\epsilon)(\sigma_2 + t i)
-  X^{\sigma_2 + t i} \ i \ dt
-  $$
-  -/)]
 noncomputable def I₅ (SmoothingF : ℝ → ℝ) (ε X σ₂ : ℝ) : ℂ :=
   (1 / (2 * π * I)) *
     (I * (∫ t in (-3)..3, SmoothedChebyshevIntegrand SmoothingF ε X (σ₂ + t * I)))
@@ -993,7 +737,7 @@ noncomputable def I₅ (SmoothingF : ℝ → ℝ) (ε X σ₂ : ℝ) : ℂ :=
 theorem realDiff_of_complexDiff {f : ℂ → ℂ} (s : ℂ) (hf : DifferentiableAt ℂ f s) :
     ContinuousAt (fun (x : ℝ) ↦ f (s.re + x * I)) s.im := by
   apply ContinuousAt.comp _ (by fun_prop)
-  convert hf.continuousAt
+  convert! hf.continuousAt
   simp
 
 def LogDerivZetaHasBound (A C : ℝ) : Prop := ∀ (σ : ℝ) (t : ℝ) (_ : 3 < |t|)
@@ -1009,19 +753,7 @@ theorem dlog_riemannZeta_bdd_on_vertical_lines_explicit {σ₀ : ℝ} (σ₀_gt 
   fun _ ↦ dlog_riemannZeta_bdd_on_vertical_lines_generalized _ _ _ σ₀_gt <| le_refl _
 
 -- TODO : Move elsewhere (should be in Mathlib!) NOT NEEDED
-@[blueprint
-  (title := "dlog-riemannZeta-bdd-on-vertical-lines")
-  (statement := /--
-  For $\sigma_0 > 1$, there exists a constant $C > 0$ such that
-  $$
-  \forall t \in \R, \quad
-  \left\| \frac{\zeta'(\sigma_0 + t i)}{\zeta(\sigma_0 + t i)} \right\| \leq C.
-  $$
-  -/)
-  (proof := /--
-  Write as Dirichlet series and estimate trivially using Theorem \ref{LogDerivativeDirichlet}.
-  -/)
-  (latexEnv := "lemma")]
+
 theorem dlog_riemannZeta_bdd_on_vertical_lines {σ₀ : ℝ} (σ₀_gt : 1 < σ₀) :
     ∃ c > 0, ∀(t : ℝ), ‖ζ' (σ₀ + t * I) / ζ (σ₀ + t * I)‖ ≤ c := by
   refine ⟨1 + ‖(ζ' σ₀ / ζ σ₀)‖, (by positivity), fun t ↦ ?_⟩
@@ -1029,22 +761,6 @@ theorem dlog_riemannZeta_bdd_on_vertical_lines {σ₀ : ℝ} (σ₀_gt : 1 < σ�
   rw [neg_div, norm_neg] at this
   exact le_trans this (lt_one_add _).le
 
-@[blueprint
-  (title := "SmoothedChebyshevPull1-aux-integrable")
-  (statement := /--
-  The integrand $$\zeta'(s)/\zeta(s)\mathcal{M}(\widetilde{1_{\epsilon}})(s)X^{s}$$
-  is integrable on the contour $\sigma_0 + t i$ for $t \in \R$ and $\sigma_0 > 1$.
-  -/)
-  (proof := /--
-  The $\zeta'(s)/\zeta(s)$ term is bounded, as is $X^s$, and the smoothing function
-  $\mathcal{M}(\widetilde{1_{\epsilon}})(s)$
-  decays like $1/|s|^2$ by Theorem \ref{MellinOfSmooth1b}.
-  Actually, we already know that
-  $\mathcal{M}(\widetilde{1_{\epsilon}})(s)$
-  is integrable from Theorem \ref{SmoothedChebyshevDirichlet_aux_integrable},
-  so we should just need to bound the rest.
-  -/)
-  (latexEnv := "lemma")]
 theorem SmoothedChebyshevPull1_aux_integrable {SmoothingF : ℝ → ℝ} {ε : ℝ} (ε_pos : 0 < ε)
     (ε_lt_one : ε < 1)
     {X : ℝ} (X_gt : 3 < X)
@@ -1064,7 +780,7 @@ theorem SmoothedChebyshevPull1_aux_integrable {SmoothingF : ℝ → ℝ} {ε : �
     intro t
     simp only [Complex.norm_mul, c]
     gcongr
-    · convert hC t using 1
+    · convert! hC t using 1
       simp
     · rw [Complex.norm_cpow_eq_rpow_re_of_nonneg]
       · simp
@@ -1072,7 +788,7 @@ theorem SmoothedChebyshevPull1_aux_integrable {SmoothingF : ℝ → ℝ} {ε : �
       · simp only [add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self,
           add_zero, ne_eq]
         linarith
-  convert (SmoothedChebyshevDirichlet_aux_integrable ContDiffSmoothingF SmoothingFnonneg
+  convert! (SmoothedChebyshevDirichlet_aux_integrable ContDiffSmoothingF SmoothingFnonneg
     suppSmoothingF mass_one ε_pos ε_lt_one σ₀_gt σ₀_le_2).bdd_mul
       (c := c) ?_ (ae_of_all _ this) using 2
   · unfold SmoothedChebyshevIntegrand
@@ -1098,8 +814,8 @@ theorem SmoothedChebyshevPull1_aux_integrable {SmoothingF : ℝ → ℝ} {ε : �
       · apply ContinuousAt.neg
         have : DifferentiableAt ℂ (fun s ↦ deriv riemannZeta s) s :=
           differentiableAt_deriv_riemannZeta s_ne_one
-        convert realDiff_of_complexDiff (s := σ₀ + (t : ℂ) * I) this <;> simp
-      · convert realDiff_of_complexDiff (s := σ₀ + (t : ℂ) * I) diffζ <;> simp
+        convert! realDiff_of_complexDiff (s := σ₀ + (t : ℂ) * I) this <;> simp
+      · convert! realDiff_of_complexDiff (s := σ₀ + (t : ℂ) * I) diffζ <;> simp
       · apply riemannZeta_ne_zero_of_one_lt_re
         simp [σ₀_gt]
     · apply ContinuousAt.comp _ (by fun_prop)
@@ -1107,11 +823,6 @@ theorem SmoothedChebyshevPull1_aux_integrable {SmoothingF : ℝ → ℝ} {ε : �
       norm_cast
       linarith
 
-@[blueprint
-  (title := "BddAboveOnRect")
-  (statement := /-- Let $g : \C \to \C$ be a holomorphic function on a rectangle, then $g$ is bounded above on the rectangle. -/)
-  (proof := /-- Use the compactness of the rectangle and the fact that holomorphic functions are continuous. -/)
-  (latexEnv := "lemma")]
 lemma BddAboveOnRect {g : ℂ → ℂ} {z w : ℂ} (holoOn : HolomorphicOn g (z.Rectangle w)) :
     BddAbove (norm ∘ g '' (z.Rectangle w)) := by
   have compact_rect : IsCompact (z.Rectangle w) := by
@@ -1119,18 +830,6 @@ lemma BddAboveOnRect {g : ℂ → ℂ} {z w : ℂ} (holoOn : HolomorphicOn g (z.
   refine IsCompact.bddAbove_image compact_rect ?_
   apply holoOn.continuousOn.norm
 
-@[blueprint
-  (title := "SmoothedChebyshevPull1")
-  (statement := /--
-  We have that
-  $$\psi_{\epsilon}(X) =
-  \mathcal{M}(\widetilde{1_{\epsilon}})(1)
-  X^{1} +
-  I_1 - I_2 +I_{37} + I_8 + I_9
-  .
-  $$
-  -/)
-  (proof := /-- Pull rectangle contours and evaluate the pole at $s=1$. -/)]
 theorem SmoothedChebyshevPull1 {SmoothingF : ℝ → ℝ} {ε : ℝ} (ε_pos : 0 < ε)
     (ε_lt_one : ε < 1)
     (X : ℝ) (X_gt : 3 < X)
@@ -1243,7 +942,7 @@ theorem SmoothedChebyshevPull1 {SmoothingF : ℝ → ℝ} {ε : ℝ} (ε_pos : 0
           rw [this]
           apply DifferentiableOn.neg
           apply holoOn.mono
-          apply diff_subset_diff_left
+          apply sdiff_subset_sdiff_left
           apply reProdIm_subset_iff'.mpr
           left
           simp only [sub_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self,
@@ -1297,7 +996,7 @@ theorem SmoothedChebyshevPull1 {SmoothingF : ℝ → ℝ} {ε : ℝ} (ε_pos : 0
       have f_near_p : (f - fun (z : ℂ) => 1 * (z - 1)⁻¹) =O[nhdsWithin 1 {1}ᶜ] (1 : ℂ → ℂ) := by
         simp only [one_mul, f]
         exact riemannZetaLogDerivResidueBigO
-      convert ResidueMult g_holc pInRectangleInterior f_near_p using 1
+      convert! ResidueMult g_holc pInRectangleInterior f_near_p using 1
       ext
       simp [f, g]
       ring
@@ -1352,7 +1051,7 @@ theorem SmoothedChebyshevPull2_aux1 {T σ₁ : ℝ} (σ₁lt : σ₁ < 1)
   apply ContinuousOn.neg
   apply holoOn.continuousOn.comp (by fun_prop)
   intro t ht
-  simp only [mem_diff, mem_singleton_iff]
+  simp only [Set.mem_sdiff, mem_singleton_iff]
   constructor
   · apply mem_reProdIm.mpr
     simp only [add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self,
@@ -1363,22 +1062,6 @@ theorem SmoothedChebyshevPull2_aux1 {T σ₁ : ℝ} (σ₁lt : σ₁ < 1)
     simp at h
     linarith
 
-blueprint_comment /--
-Next pull contours to another box.
--/
-
-@[blueprint
-  (title := "SmoothedChebyshevPull2")
-  (statement := /--
-  We have that
-  $$
-  I_{37} =
-  I_3 - I_4 + I_5 + I_6 + I_7
-  .
-  $$
-  -/)
-  (proof := /-- Mimic the proof of Lemma \ref{SmoothedChebyshevPull1}. -/)
-  (latexEnv := "lemma")]
 theorem SmoothedChebyshevPull2 {SmoothingF : ℝ → ℝ} {ε : ℝ} (ε_pos : 0 < ε) (ε_lt_one : ε < 1)
     (X : ℝ) (_ : 3 < X)
     {T : ℝ} (T_pos : 3 < T) {σ₁ σ₂ : ℝ}
@@ -1480,7 +1163,7 @@ theorem SmoothedChebyshevPull2 {SmoothingF : ℝ → ℝ} {ε : ℝ} (ε_pos : 0
           intro t t_mem
           have := Smooth1MellinDifferentiable diff_SmoothingF suppSmoothingF ⟨ε_pos, ε_lt_one⟩
             SmoothingFnonneg mass_one (s := ↑σ₁ + ↑t * I) (by simpa)
-          simpa using realDiff_of_complexDiff _ this
+          simpa using! realDiff_of_complexDiff _ this
       · apply continuousOn_of_forall_continuousAt
         intro t t_mem
         apply ContinuousAt.comp
@@ -1565,22 +1248,6 @@ theorem SmoothedChebyshevPull2 {SmoothingF : ℝ → ℝ} {ε : ℝ} (ε_pos : 0
     + I₇ SmoothingF ε T X σ₁ := by
       ring
 
-blueprint_comment /--
-We insert this information in $\psi_{\epsilon}$. We add and subtract the integral over the box
-$[1-\delta,2] \times_{ℂ} [-T,T]$, which we evaluate as follows
--/
-@[blueprint
-  (title := "ZetaBoxEval")
-  (statement := /--
-  For all $\epsilon > 0$ sufficiently close to $0$, the rectangle integral over $[1-\delta,2] \times_{ℂ} [-T,T]$ of the integrand in
-  $\psi_{\epsilon}$ is
-  $$
-  \frac{X^{1}}{1}\mathcal{M}(\widetilde{1_{\epsilon}})(1)
-  = X(1+O(\epsilon))
-  ,$$
-  where the implicit constant is independent of $X$.
-  -/)
-  (proof := /-- Unfold the definitions and apply Lemma \ref{MellinOfSmooth1c}. -/)]
 theorem ZetaBoxEval {SmoothingF : ℝ → ℝ}
     (suppSmoothingF : Function.support SmoothingF ⊆ Icc (1 / 2) 2)
     (mass_one : ∫ x in Ioi 0, SmoothingF x / x = 1)
@@ -1640,7 +1307,7 @@ theorem ae_volume_of_contains_compl_singleton_zero
   -- So volume(sᶜ) = 0
   have h_compl_zero : volume sᶜ = 0 := by
     rw [h_zero_null] at h_compl_measure
-    exact le_antisymm h_compl_measure (zero_le _)
+    exact le_antisymm h_compl_measure bot_le
 
   -- A set is in ae.sets iff its complement has measure zero
   rwa [mem_ae_iff]
@@ -1674,14 +1341,14 @@ theorem integral_evaluation (x : ℝ) (T : ℝ) (T_large : 3 < T) :
     refine mem_inf_of_left ?_
     · refine Filter.mem_sets.mp ?_
       · have U :  {x_1 : ℝ | x_1 ≠ 0} ⊆ {x_1 : ℝ | (‖x + x_1 * I‖ ^ 2)⁻¹ ≤ (x_1 ^ 2)⁻¹}  := by
-          rw [Set.setOf_subset_setOf]
+          rw [Set.ofPred_subset_ofPred]
           intro t hyp_t
           exact T0 x t hyp_t
         have U1 : {x_1 : ℝ | x_1 ≠ 0} = (univ \ {0}) := by
           apply Set.ext
           intro x
-          simp_all only [ne_eq, setOf_subset_setOf, not_false_eq_true, implies_true,
-            mem_setOf_eq, mem_diff, mem_univ, mem_singleton_iff, true_and]
+          simp_all only [ne_eq, ofPred_subset_ofPred, not_false_eq_true, implies_true,
+            mem_ofPred_eq, Set.mem_sdiff, mem_univ, mem_singleton_iff, true_and]
 
         rw [U1] at U
         exact ae_volume_of_contains_compl_singleton_zero _ U
@@ -1717,26 +1384,6 @@ theorem integral_evaluation (x : ℝ) (T : ℝ) (T_large : 3 < T) :
       ring_nf
       rw [rpow_neg_one]
 
-blueprint_comment /--
-It remains to estimate all of the integrals.
--/
-
-blueprint_comment /--
-This auxiliary lemma is useful for what follows.
--/
-@[blueprint
-  (title := "IBound-aux1")
-  (statement := /--
-  Given a natural number $k$ and a real number $X_0 > 0$, there exists $C \geq 1$ so that for all $X \geq X_0$,
-  $$
-  \log^k X \le C \cdot X.
-  $$
-  -/)
-  (proof := /--
-  We use the fact that $\log^k X / X$ goes to $0$ as $X \to \infty$.
-  Then we use the extreme value theorem to find a constant $C$ that works for all $X \geq X_0$.
-  -/)
-  (latexEnv := "lemma")]
 lemma IBound_aux1 (X₀ : ℝ) (X₀pos : X₀ > 0) (k : ℕ) : ∃ C ≥ 1, ∀ X ≥ X₀, Real.log X ^ k ≤ C * X := by
   -- When X is large, the ratio goes to 0.
   have ⟨M, hM⟩ := Filter.eventually_atTop.mp (isLittleO_log_rpow_rpow_atTop k zero_lt_one).eventuallyLE
@@ -1768,62 +1415,6 @@ lemma IBound_aux1 (X₀ : ℝ) (X₀pos : X₀ > 0) (k : ℕ) : ∃ C ≥ 1, ∀
         rw[mul_le_mul_iff_left₀ Xpos]
         exact le_max_right C₁ 1
 
-@[blueprint
-  (title := "I1Bound")
-  (statement := /--
-  We have that
-  $$
-  \left|I_{1}(\nu, \epsilon, X, T)\
-  \right| \ll \frac{X}{\epsilon T}
-  .
-  $$
-  Same with $I_9$.
-  -/)
-  (proof := /--
-    Unfold the definitions and apply the triangle inequality.
-  $$
-  \left|I_{1}(\nu, \epsilon, X, T)\right| =
-  \left|
-  \frac{1}{2\pi i} \int_{-\infty}^{-T}
-  \left(
-  \frac{-\zeta'}\zeta(\sigma_0 + t i)
-  \right)
-   \mathcal M(\widetilde 1_\epsilon)(\sigma_0 + t i)
-  X^{\sigma_0 + t i}
-  \ i \ dt
-  \right|
-  $$
-  By Theorem \ref{dlog_riemannZeta_bdd_on_vertical_lines} (once fixed!!),
-  $\zeta'/\zeta (\sigma_0 + t i)$ is bounded by $\zeta'/\zeta(\sigma_0)$, and
-  Theorem \ref{riemannZetaLogDerivResidue} gives $\ll 1/(\sigma_0-1)$ for the latter. This gives:
-  $$
-  \leq
-  \frac{1}{2\pi}
-  \left|
-   \int_{-\infty}^{-T}
-  C \log X\cdot
-   \frac{C'}{\epsilon|\sigma_0 + t i|^2}
-  X^{\sigma_0}
-  \ dt
-  \right|
-  ,
-  $$
-  where we used Theorem \ref{MellinOfSmooth1b}.
-  Continuing the calculation, we have
-  $$
-  \leq
-  \log X \cdot
-  C'' \frac{X^{\sigma_0}}{\epsilon}
-  \int_{-\infty}^{-T}
-  \frac{1}{t^2}
-  \ dt
-  \ \leq \
-  C''' \frac{X\log X}{\epsilon T}
-  ,
-  $$
-  where we used that $\sigma_0=1+1/\log X$, and $X^{\sigma_0} = X\cdot X^{1/\log X}=e \cdot X$.
-  -/)
-  (latexEnv := "lemma")]
 theorem I1Bound
     {SmoothingF : ℝ → ℝ}
     (suppSmoothingF : Function.support SmoothingF ⊆ Icc (1 / 2) 2) (ContDiffSmoothingF : ContDiff ℝ 1 SmoothingF)
@@ -2171,42 +1762,6 @@ lemma one_add_inv_log {X : ℝ} (X_ge : 3 ≤ X) : (1 + (Real.log X)⁻¹) < 2 :
   refine (add_lt_add_iff_left 1).mpr ?_
   refine inv_lt_one_of_one_lt₀ (logt_gt_one X_ge)
 
-@[blueprint
-  (title := "I2Bound")
-  (statement := /--
-  Assuming a bound of the form of Lemma \ref{LogDerivZetaBndUnif} we have that
-  $$
-  \left|I_{2}(\nu, \epsilon, X, T)\right| \ll \frac{X}{\epsilon T}
-  .
-  $$
-  -/)
-  (proof := /--
-  Unfold the definitions and apply the triangle inequality.
-  $$
-  \left|I_{2}(\nu, \epsilon, X, T, \sigma_1)\right| =
-  \left|\frac{1}{2\pi i} \int_{\sigma_1}^{\sigma_0}
-  \left(\frac{-\zeta'}\zeta(\sigma - T i) \right) \cdot
-  \mathcal M(\widetilde 1_\epsilon)(\sigma - T i) \cdot
-  X^{\sigma - T i}
-   \ d\sigma
-  \right|
-  $$
-  $$\leq
-  \frac{1}{2\pi}
-  \int_{\sigma_1}^{\sigma_0}
-  C \cdot \log T ^ 9
-  \frac{C'}{\epsilon|\sigma - T i|^2}
-  X^{\sigma_0}
-   \ d\sigma
-   \leq
-  C'' \cdot \frac{X\log T^9}{\epsilon T^2}
-  ,
-  $$
-  where we used Theorems \ref{MellinOfSmooth1b}, the hypothesised bound on zeta and the fact that
-  $X^\sigma \le X^{\sigma_0} = X\cdot X^{1/\log X}=e \cdot X$.
-  Since $T>3$, we have $\log T^9 \leq C''' T$.
-  -/)
-  (latexEnv := "lemma")]
 lemma I2Bound {SmoothingF : ℝ → ℝ}
     (suppSmoothingF : Function.support SmoothingF ⊆ Icc (1 / 2) 2)
     (ContDiffSmoothingF : ContDiff ℝ 1 SmoothingF)
@@ -2266,9 +1821,9 @@ lemma I2Bound {SmoothingF : ℝ → ℝ}
           SmoothedChebyshevIntegrand SmoothingF ε X (↑σ - ↑T * I)‖ ≤
           C' * X / (ε * T) * |1 + (Real.log X)⁻¹ - σ₁| := by
         refine intervalIntegral.norm_integral_le_of_norm_le_const ?_
-        convert this using 3
-        apply uIoc_of_le
-        exact interval_length_nonneg
+        rw [uIoc_of_le interval_length_nonneg]
+        exact this
+
       _ ≤ C' * X / (ε * T) * 2 := by
         apply mul_le_mul_of_nonneg_left
         · rw[abs_of_nonneg (sub_nonneg.mpr interval_length_nonneg)]
@@ -2353,17 +1908,6 @@ lemma I2Bound {SmoothingF : ℝ → ℝ}
         _ = C' * X / (ε * T) := by
           field_simp
 
-@[blueprint
-  (title := "I8I2")
-  (statement := /--
-  Symmetry between $I_2$ and $I_8$:
-  $$
-  I_8(\nu, \epsilon, X, T) = -\overline{I_2(\nu, \epsilon, X, T)}
-  .
-  $$
-  -/)
-  (proof := /-- This is a direct consequence of the definitions of $I_2$ and $I_8$. -/)
-  (latexEnv := "lemma")]
 lemma I8I2 {SmoothingF : ℝ → ℝ}
     {X ε T σ₁ : ℝ} (T_gt : 3 < T) :
     I₈ SmoothingF ε X T σ₁ = -conj (I₂ SmoothingF ε X T σ₁) := by
@@ -2379,19 +1923,6 @@ lemma I8I2 {SmoothingF : ℝ → ℝ}
     · simp only [map_sub, conj_ofReal, map_mul, conj_I, mul_neg, sub_neg_eq_add]
     · exact lt_trans (by norm_num) T_gt
 
-@[blueprint
-  (title := "I8Bound")
-  (statement := /--
-  We have that
-  $$
-  \left|I_{8}(\nu, \epsilon, X, T)\right| \ll \frac{X}{\epsilon T}
-  .
-  $$
-  -/)
-  (proof := /--
-  We deduce this from the corresponding bound for $I_2$, using the symmetry between $I_2$ and $I_8$.
-  -/)
-  (latexEnv := "lemma")]
 lemma I8Bound {SmoothingF : ℝ → ℝ}
     (suppSmoothingF : Function.support SmoothingF ⊆ Icc (1 / 2) 2)
     (ContDiffSmoothingF : ContDiff ℝ 1 SmoothingF)
@@ -2410,16 +1941,6 @@ lemma I8Bound {SmoothingF : ℝ → ℝ}
   rw[I8I2 hX, norm_neg, norm_conj]
   exact i2Bound
 
-@[blueprint
-  (title := "log-pow-over-xsq-integral-bounded")
-  (statement := /--
-  For every $n$ there is some absolute constant $C>0$ such that
-  $$
-  \int_3^T \frac{(\log x)^9}{x^2}dx < C
-  $$
-  -/)
-  (proof := /-- Induct on n and just integrate by parts. -/)
-  (latexEnv := "lemma")]
 lemma log_pow_over_xsq_integral_bounded :
   ∀ n : ℕ, ∃ C : ℝ, 0 < C ∧ ∀ T >3, ∫ x in Ioo 3 T, (Real.log x)^n / x^2 < C := by
   have log3gt1: 1 < Real.log 3 := logt_gt_one le_rfl
@@ -2450,7 +1971,7 @@ lemma log_pow_over_xsq_integral_bounded :
         apply intervalIntegral.integral_congr
         intro x hx
         simp
-        rfl
+
       rw [change_int_power, integral]
       have : T ^ (-1 : ℤ) > 0 := by
         refine zpow_pos ?_ (-1)
@@ -2529,7 +2050,7 @@ lemma log_pow_over_xsq_integral_bounded :
         have fun2 : (↑d + 1) * Real.log x ^ d / x =  (↑d + 1) * Real.log x ^ d * x⁻¹:= by
           exact rfl
         rw [fun2]
-        convert deriv2 using 1
+        convert! deriv2 using 1
         rw [Nat.add_sub_cancel,
           Nat.cast_add, Nat.cast_one]
 
@@ -2550,7 +2071,7 @@ lemma log_pow_over_xsq_integral_bounded :
         have fun2 : -(x ^ 2)⁻¹ = - 1 / x ^ 2 := by
           field_simp
         rw [fun2] at deriv1
-        convert HasDerivAt.neg deriv1 using 1
+        convert! HasDerivAt.neg deriv1 using 1
         · ext x
           rw [neg_eq_neg_one_mul]
           field_simp
@@ -2671,40 +2192,7 @@ lemma log_pow_over_xsq_integral_bounded :
 
 set_option maxHeartbeats 400000 in
 -- Slow
-@[blueprint
-  (title := "I3Bound")
-  (statement := /--
-  Assuming a bound of the form of Lemma \ref{LogDerivZetaBndUnif} we have that
-  $$
-  \left|I_{3}(\nu, \epsilon, X, T)\right| \ll \frac{X}{\epsilon}\, X^{-\frac{A}{(\log T)^9}}
-  .
-  $$
-  Same with $I_7$.
-  -/)
-  (proof := /--
-  Unfold the definitions and apply the triangle inequality.
-  $$
-  \left|I_{3}(\nu, \epsilon, X, T, \sigma_1)\right| =
-  \left|\frac{1}{2\pi i} \int_{-T}^3
-  \left(\frac{-\zeta'}\zeta(\sigma_1 + t i) \right)
-  \mathcal M(\widetilde 1_\epsilon)(\sigma_1 + t i)
-  X^{\sigma_1 + t i}
-  \ i \ dt
-  \right|
-  $$
-  $$\leq
-  \frac{1}{2\pi}
-  \int_{-T}^3
-  C \cdot \log t ^ 9
-  \frac{C'}{\epsilon|\sigma_1 + t i|^2}
-  X^{\sigma_1}
-   \ dt
-  ,
-  $$
-  where we used Theorems \ref{MellinOfSmooth1b} and the hypothesised bound on zeta.
-  Now we estimate $X^{\sigma_1} = X \cdot X^{-A/ \log T^9}$, and the integral is absolutely bounded.
-  -/)
-  (latexEnv := "lemma")]
+
 theorem I3Bound {SmoothingF : ℝ → ℝ}
     (suppSmoothingF : Function.support SmoothingF ⊆ Icc (1 / 2) 2)
     (ContDiffSmoothingF : ContDiff ℝ 1 SmoothingF)
@@ -2733,8 +2221,9 @@ theorem I3Bound {SmoothingF : ℝ → ℝ}
     have : |t| = -t := by
       refine abs_of_neg ?_
       exact ht.2.trans (by norm_num)
-    rw [← Set.neg_mem_Ioo_iff, mem_Ioo] at ht
-    rwa [this]
+    rw [Set.mem_Ioo] at ht
+    rw [this]
+    constructor <;> linarith [ht.1, ht.2]
 
   have logt9gt1_bounds :
       ∀ t, t ∈ Set.Icc (-T) (-3) → Real.log |t| ^ 9 > 1 := by
@@ -3005,25 +2494,6 @@ lemma I7Bound {SmoothingF : ℝ → ℝ}
   intro σ₁
   rwa [I7I3 (by linarith), norm_conj]
 
-@[blueprint
-  (title := "I4Bound")
-  (statement := /--
-  We have that
-  $$
-  \left|I_{4}(\nu, \epsilon, X, \sigma_1, \sigma_2)\right| \ll \frac{X}{\epsilon}\,
-   X^{-\frac{A}{(\log T)^9}}
-  .
-  $$
-  Same with $I_6$.
-  -/)
-  (proof := /--
-  The analysis of $I_4$ is similar to that of $I_2$, (in Lemma \ref{I2Bound}) but even easier.
-  Let $C$ be the sup of $-\zeta'/\zeta$ on the curve $\sigma_2 + 3 i$ to $1+ 3i$ (this curve is compact, and away from the pole at $s=1$).
-  Apply Theorem \ref{MellinOfSmooth1b} to get the bound $1/(\epsilon |s|^2)$, which is bounded by $C'/\epsilon$.
-  And $X^s$ is bounded by $X^{\sigma_1} = X \cdot X^{-A/ \log T^9}$.
-  Putting these together gives the result.
-  -/)
-  (latexEnv := "lemma")]
 lemma I4Bound {SmoothingF : ℝ → ℝ}
     (suppSmoothingF : Function.support SmoothingF ⊆ Icc (1 / 2) 2)
     (ContDiffSmoothingF : ContDiff ℝ 1 SmoothingF)
@@ -3064,7 +2534,7 @@ lemma I4Bound {SmoothingF : ℝ → ℝ}
       apply h_logDeriv_holo.continuousOn.comp' (by fun_prop)
       unfold MapsTo
       intro x xInIcc
-      simp only [neg_le_self_iff, Nat.ofNat_nonneg, uIcc_of_le, mem_diff, mem_singleton_iff]
+      simp only [neg_le_self_iff, Nat.ofNat_nonneg, uIcc_of_le, Set.mem_sdiff, mem_singleton_iff]
       have : ¬↑σ₂ + ↑x * (1 - ↑σ₂) - 3 * I = 1 := by
         by_contra h
         rw[Complex.ext_iff, sub_re, add_re, sub_im, add_im] at h
@@ -3147,7 +2617,7 @@ lemma I4Bound {SmoothingF : ℝ → ℝ}
     · exact mul_nonneg (by exact CPrimeNonneg) (by exact Dpos.le)
     · rw[inv_nonneg]
       norm_cast
-      convert sInfPos.le using 5
+      convert! sInfPos.le using 5
       norm_cast
   use CNonneg
 
@@ -3427,20 +2897,6 @@ lemma I6Bound {SmoothingF : ℝ → ℝ}
   intro σ₁
   rwa [I6I4 (by linarith), norm_neg, norm_conj]
 
-@[blueprint
-  (title := "I5Bound")
-  (statement := /--
-  We have that
-  $$
-  \left|I_{5}(\nu, \epsilon, X, \sigma_2)\right| \ll \frac{X^{\sigma_2}}{\epsilon}.
-  $$
-  -/)
-  (proof := /--
-  Here $\zeta'/\zeta$ is absolutely bounded on the compact interval $\sigma_2 + i [-3,3]$, and
-  $X^s$ is bounded by $X^{\sigma_2}$. Using Theorem \ref{MellinOfSmooth1b} gives the bound $1/(\epsilon |s|^2)$, which is bounded by $C'/\epsilon$.
-  Putting these together gives the result.
-  -/)
-  (latexEnv := "lemma")]
 lemma I5Bound {SmoothingF : ℝ → ℝ}
     (suppSmoothingF : Function.support SmoothingF ⊆ Icc (1 / 2) 2)
     (ContDiffSmoothingF : ContDiff ℝ 1 SmoothingF)
@@ -3458,7 +2914,7 @@ lemma I5Bound {SmoothingF : ℝ → ℝ}
       Nat.ofNat_nonneg, uIcc_of_le]
     intro z hyp_z
     simp only [mem_reProdIm, mem_singleton_iff, mem_Icc] at hyp_z
-    simp only [mem_diff, mem_reProdIm, mem_Icc, mem_singleton_iff]
+    simp only [Set.mem_sdiff, mem_reProdIm, mem_Icc, mem_singleton_iff]
     constructor
     · constructor
       · rw [hyp_z.1]
@@ -3608,7 +3064,7 @@ lemma LogDerivZetaBoundedAndHolo : ∃ A C : ℝ, 0 < C ∧ A ∈ Ioc 0 (1 / 2) 
   · intro T hT
     apply (holo _ hT).mono
     intro s hs
-    simp only [mem_diff, mem_singleton_iff, mem_reProdIm] at hs ⊢
+    simp only [Set.mem_sdiff, mem_singleton_iff, mem_reProdIm] at hs ⊢
     refine ⟨?_, hs.2⟩
     refine ⟨?_, hs.1.2⟩
     refine ⟨?_, hs.1.1.2⟩
@@ -3630,7 +3086,7 @@ lemma MellinOfSmooth1cExplicit {ν : ℝ → ℝ} (diffν : ContDiff ℝ 1 ν)
   rcases hc with ⟨ε₀, ε₀pos, h⟩
   refine ⟨ε₀, c, ε₀pos, cpos, fun ε hε ↦ ?_⟩
   specialize h hε
-  rw [mem_setOf_eq, id_eq, norm_of_nonneg hε.1.le] at h
+  rw [mem_ofPred_eq, id_eq, norm_of_nonneg hε.1.le] at h
   exact h
 
 open Filter Topology
@@ -3673,7 +3129,7 @@ lemma x_ε_to_inf (c : ℝ) {B : ℝ} (B_le : B < 1) : Tendsto
     have coeff_to_one : Tendsto (fun x ↦ 1 - c * Real.log x ^ (B - 1)) atTop (𝓝 1) := by
       specialize coeff_to_zero B_le
       apply Tendsto.const_mul c at coeff_to_zero
-      convert (tendsto_const_nhds (x := (1 : ℝ)) (f := (atTop : Filter ℝ))).sub coeff_to_zero
+      convert! (tendsto_const_nhds (x := (1 : ℝ)) (f := (atTop : Filter ℝ))).sub coeff_to_zero
       ring
 
     have eventually_factored : ∀ᶠ x in atTop, Real.log x - c * Real.log x ^ B =
@@ -3696,20 +3152,10 @@ lemma x_ε_to_inf (c : ℝ) {B : ℝ} (B_le : B < 1) : Tendsto
   rw [tendsto_congr' (x_εx_eq c B)]
   exact tendsto_exp_atTop.comp (log_sub_log_pow_inf c B_le)
 
-blueprint_comment /--
-\section{MediumPNT}
-
--/
 set_option maxHeartbeats 400000 in
 -- Slow
 /-- *** Prime Number Theorem (Medium Strength) *** The `ChebyshevPsi` function is asymptotic to `x`. -/
-@[blueprint
-  (title := "MediumPNT")
-  (statement := /--
-    We have
-  $$ \sum_{n \leq x} \Lambda(n) = x + O(x \exp(-c(\log x)^{1/10})).$$
-  -/)
-  (proof := /-- Evaluate the integrals. -/)]
+
 theorem MediumPNT : ∃ c > 0,
     (ψ - id) =O[atTop]
       fun (x : ℝ) ↦ x * Real.exp (-c * (Real.log x) ^ ((1 : ℝ) / 10)) := by
@@ -3731,7 +3177,7 @@ theorem MediumPNT : ∃ c > 0,
   have holo2 : HolomorphicOn (fun s ↦ ζ' s / ζ s) (uIcc σ₂ 2 ×ℂ uIcc (-3) 3 \ {1}) := by
     apply holo2'.mono
     intro s hs
-    simp only [neg_le_self_iff, Nat.ofNat_nonneg, uIcc_of_le, mem_diff, mem_reProdIm, mem_Icc,
+    simp only [neg_le_self_iff, Nat.ofNat_nonneg, uIcc_of_le, Set.mem_sdiff, mem_reProdIm, mem_Icc,
       mem_singleton_iff] at hs ⊢
     refine ⟨?_, hs.2⟩
     refine ⟨?_, hs.1.2⟩
@@ -3831,7 +3277,7 @@ theorem MediumPNT : ∃ c > 0,
     have := tendsto_inv_atTop_zero.comp ((tendsto_rpow_atTop (by norm_num : (0 : ℝ) < 9)).comp
       (tendsto_log_atTop.comp Tx_to_inf))
     have := Tendsto.const_mul (b := A) this
-    convert (tendsto_const_nhds (x := (1 : ℝ))).sub this using 2
+    convert! (tendsto_const_nhds (x := (1 : ℝ))).sub this using 2
     · simp only [rpow_ofNat, comp_apply, div_eq_mul_inv]
     · simp
 
@@ -3851,7 +3297,7 @@ theorem MediumPNT : ∃ c > 0,
           const1 * (Real.log x) ^ const2 := by
         have := tendsto_log_atTop.eventually this
         filter_upwards [this, eventually_gt_atTop 10] with x hx x_gt
-        convert hx using 1
+        convert! hx using 1
         · rw [Real.norm_of_nonneg]
           exact Real.log_nonneg (logt_gt_one (by linarith)).le
         · congr! 1
@@ -4049,7 +3495,7 @@ theorem MediumPNT : ∃ c > 0,
       Real.log x - const3 * Real.log x ^ pow1 - (const1 * Real.log x + const2 * Real.log x ^ pow1)
       = (1 - const1) * Real.log x - (const2 + const3) * Real.log x ^ pow1 := by ring
     rw [this]
-    convert hx using 1
+    convert! hx using 1
     ring_nf
     congr! 1
     · have : Real.log x * const2 * Real.log x ^ (-1 + pow1)
@@ -4080,13 +3526,13 @@ theorem MediumPNT : ∃ c > 0,
       (A ^ ((1 : ℝ) / 10) / 4) (by norm_num : (1 : ℝ) / 10 < 1)] with x x_gt hx
     rw [mul_le_mul_iff_right₀ c₅pos]
     apply Real.exp_monotone
-    convert hx
+    convert! hx
 
   have event_4 : ∀ᶠ (x : ℝ) in atTop, c₅ * x ^ σ₂ / (εx x) ≤
       c₅ * x * rexp (-c * Real.log x ^ ((1 : ℝ) / 10)) := by
     unfold εx c_εx c
     filter_upwards [event_4_aux, eventually_gt_atTop 0] with x hx xpos
-    convert hx using 1
+    convert! hx using 1
     · rw [← mul_div]
       congr! 1
       rw [div_eq_mul_inv, ← Real.exp_neg]
@@ -4244,7 +3690,7 @@ theorem MediumPNT : ∃ c > 0,
                   + c₈ * X / (ε * T)
                   + c₉ * X * Real.log X / (ε * T)) := by
       gcongr
-      convert h_close using 1
+      convert! h_close using 1
       rw [← norm_neg]
       congr
       ring
@@ -4281,6 +3727,3 @@ theorem MediumPNT : ∃ c > 0,
       rw [Real.norm_of_nonneg]
       · rw [← mul_assoc]
       · positivity
-
-#print axioms MediumPNT
-

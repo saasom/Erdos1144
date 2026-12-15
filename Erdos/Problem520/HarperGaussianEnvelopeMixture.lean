@@ -1,5 +1,10 @@
-import Erdos.Problem520.HarperGlobalSlicing
-import Erdos.Problem520.HarperScheduledRelativeProduct
+module
+
+public import Erdos.Problem520.HarperGlobalSlicing
+public import Erdos.Problem520.HarperScheduledRelativeProduct
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal NNReal
@@ -81,12 +86,12 @@ theorem coe_sum_harperGaussianEnvelopeWeight_le_exp
   calc
     (∏ i : Fin n, (((1 + 2 * w i) : ℝ≥0) : ℝ)) ≤
         ∏ i : Fin n, Real.exp (2 * (w i : ℝ)) := by
-      apply Finset.prod_le_prod
+      apply Finset.prod_le_prod₀
       · intro i _hi
         positivity
       · intro i _hi
         simpa only [NNReal.coe_add, NNReal.coe_one, NNReal.coe_mul,
-          NNReal.coe_ofNat, add_comm] using
+          NNReal.coe_ofNat, add_comm] using!
             Real.add_one_le_exp (2 * (w i : ℝ))
     _ = Real.exp (2 * ∑ i : Fin n, (w i : ℝ)) := by
       rw [Finset.mul_sum, Real.exp_sum]
@@ -181,7 +186,7 @@ theorem harperGaussianEnvelopeVariance_mem
       harperGaussianEnvelopeVariance variance s i ≤ 1 := by
   by_cases hi : i ∈ s
   · simp [harperGaussianEnvelopeVariance, hi]
-  · rw [harperGaussianEnvelopeVariance, if_neg hi]
+  · rw [harperGaussianEnvelopeVariance, ite_eq_right hi]
     exact ⟨hlower i, hupper i⟩
 
 /-- The mass of a coordinate cell under one component is the product of its
@@ -288,7 +293,7 @@ theorem measureReal_pi_coordinateCell_le_harperGaussianEnvelopeMixture
         (harperCoordinateIocCell a delta) := by
   rw [measureReal_pi_harperCoordinateIocCell,
     ← prod_gaussianEnvelope_coordinateMass_eq_mixture variance w a delta]
-  exact Finset.prod_le_prod
+  exact Finset.prod_le_prod₀
     (fun i _hi ↦ measureReal_nonneg) (fun i _hi ↦ hcoord i)
 
 /-- Global path-event comparison obtained from the two-Gaussian coordinate
@@ -319,14 +324,14 @@ theorem measureReal_pi_barrier_le_expandedBarrier_gaussianEnvelope
       (Measure.pi rho).real (harperLatticeIocCell delta z) ≤
         (harperGaussianEnvelopeMixture variance w).real
           (harperLatticeIocCell delta z) := by
-    simpa only [harperLatticeIocCell] using
+    simpa only [harperLatticeIocCell] using!
       measureReal_pi_coordinateCell_le_harperGaussianEnvelopeMixture
         rho variance w (fun i ↦ (z i : ℝ) * delta i) delta (hcoord z)
-  simpa only [one_mul] using
+  simpa only [one_mul] using!
     measureReal_barrier_le_expandedBarrier_of_latticeCell
       (Measure.pi rho) (harperGaussianEnvelopeMixture variance w) 1
       (by norm_num) (delta := delta) (lower := lower) (upper := upper)
-      hdelta (fun z ↦ by simpa only [one_mul] using hcell z)
+      hdelta (fun z ↦ by simpa only [one_mul] using! hcell z)
 
 end Problem520
 end Erdos

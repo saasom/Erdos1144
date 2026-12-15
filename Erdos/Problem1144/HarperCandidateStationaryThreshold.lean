@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateScheduleThinning
+module
+
+public import Erdos.Problem1144.HarperCandidateScheduleThinning
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter
 open scoped Topology

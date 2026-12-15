@@ -1,4 +1,11 @@
-import Erdos.Problem1144.HarperCandidateCovarianceArithmeticMoments
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateCovarianceArithmeticMoments
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set
 open scoped BigOperators
@@ -27,7 +34,7 @@ private theorem sqrt_factor_le_exp (ω : Problem520.Omega) {p : ℕ}
         (2 / 3 : ℝ) * (Real.sqrt (p : ℝ))⁻¹ ^ 3 := by
     rw [Real.log_sqrt (Problem520.harperEulerFactor_pos ω hp t).le]
     linarith
-  simpa only [Real.exp_log (Real.sqrt_pos.mpr (Problem520.harperEulerFactor_pos ω hp t))] using
+  simpa only [Real.exp_log (Real.sqrt_pos.mpr (Problem520.harperEulerFactor_pos ω hp t))] using!
     Real.exp_le_exp.mpr hlog
 
 /-- Fair one-prime half-density moment with the exact quadratic exponent
@@ -50,7 +57,7 @@ theorem candidate_integral_coin_halfDensityPair_le {p : ℕ}
     have h := mul_le_mul (sqrt_factor_le_exp (fun _ => b) hp hp4 t)
       (sqrt_factor_le_exp (fun _ => b) hp hp4 v) (Real.sqrt_nonneg _) (Real.exp_pos _).le
     rw [← Real.exp_add] at h
-    convert h using 1
+    convert! h using 1
     congr 1
     dsimp only [L, B]
     ring
@@ -61,7 +68,7 @@ theorem candidate_integral_coin_halfDensityPair_le {p : ℕ}
     rw [Problem520.integral_coin_bool]
     have hf := hprod false
     have ht := hprod true
-    simp only [Problem520.ε, Bool.false_eq_true, if_false, if_true,
+    simp only [Problem520.ε, Bool.false_eq_true, ite_false, ite_true,
       neg_one_mul, one_mul] at hf ht
     calc
       _ ≤ (Real.exp (-L + B) + Real.exp (L + B)) / 2 := by linarith
@@ -96,7 +103,7 @@ private theorem pair_prime_exponent_ge_neg_one {p : ℕ} (hp : p.Prime) (t v : �
 private theorem sqrt_coordinateFactor_le_two {p : ℕ} (hp : p.Prime) (t : ℝ) (b : Bool) :
     Real.sqrt (Problem520.harperCoordinateFactor p t b) ≤ 2 := by
   have hp1 : (1 : ℝ) ≤ p := by exact_mod_cast hp.one_le
-  have hs1 : (1 : ℝ) ≤ Real.sqrt p := Real.le_sqrt_of_sq_le (by simpa using hp1)
+  have hs1 : (1 : ℝ) ≤ Real.sqrt p := Real.le_sqrt_of_sq_le (by simpa using! hp1)
   have hinv : (p : ℝ)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hp1
   have hdiv : (2 : ℝ) / Real.sqrt p ≤ 2 :=
     (div_le_iff₀ (Real.sqrt_pos.2 (by exact_mod_cast hp.pos))).2 (by linarith)
@@ -110,7 +117,7 @@ private theorem coin_pair_all_primes {p : ℕ} (hp : p.Prime) (t v : ℝ) :
       Real.exp (candidateHalfDensityPairPrimeExponent p t v +
         (if p < 4 then (4 : ℝ) else 0) + (4 / 3 : ℝ) * (Real.sqrt (p : ℝ))⁻¹ ^ 3) := by
   by_cases hp4 : 4 ≤ p
-  · simpa only [if_neg (not_lt.mpr hp4), add_zero] using
+  · simpa only [ite_eq_right (not_lt.mpr hp4), add_zero] using!
       candidate_integral_coin_halfDensityPair_le hp hp4 t v
   · have hp4' : p < 4 := by omega
     have havg : (∫ b, Real.sqrt (Problem520.harperCoordinateFactor p t b) *
@@ -123,7 +130,7 @@ private theorem coin_pair_all_primes {p : ℕ} (hp : p.Prime) (t v : ℝ) :
           (by norm_num)
       linarith [hb false, hb true]
     apply havg.trans
-    rw [if_pos hp4']
+    rw [ite_eq_left hp4']
     have hlog : Real.log 4 ≤ (3 : ℝ) := by
       have h := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 4)
       linarith
@@ -131,7 +138,7 @@ private theorem coin_pair_all_primes {p : ℕ} (hp : p.Prime) (t v : ℝ) :
         (4 / 3 : ℝ) * (Real.sqrt (p : ℝ))⁻¹ ^ 3 := by
       have hc : 0 ≤ (4 / 3 : ℝ) * (Real.sqrt (p : ℝ))⁻¹ ^ 3 := by positivity
       linarith [pair_prime_exponent_ge_neg_one hp t v]
-    simpa only [Real.exp_log (by norm_num : (0 : ℝ) < 4)] using Real.exp_le_exp.mpr he
+    simpa only [Real.exp_log (by norm_num : (0 : ℝ) < 4)] using! Real.exp_le_exp.mpr he
 
 /-- Exact independence for the literal two-height Euler moduli. -/
 theorem candidate_integral_halfDensityPair_eq_prime_product (Y : ℕ) (t v : ℝ) :
@@ -186,7 +193,7 @@ theorem candidate_exists_halfDensity_pair_moment_le :
         Real.exp (candidateHalfDensityPairPrimeExponent p.1 t v +
           (if p.1 < 4 then (4 : ℝ) else 0) +
           (4 / 3 : ℝ) * (Real.sqrt (p.1 : ℝ))⁻¹ ^ 3) := by
-      exact Finset.prod_le_prod
+      exact Finset.prod_le_prod₀
         (fun p _ => integral_nonneg (fun b => mul_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)))
         (fun p _ => coin_pair_all_primes (Nat.prime_of_mem_primesBelow p.2) t v)
     _ = Real.exp ((∑ p ∈ P, candidateHalfDensityPairPrimeExponent p t v) +

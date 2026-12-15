@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceGapExpectation
-import Erdos.Problem1144.HarperCandidateCovarianceGapResonance
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceGapExpectation
+public import Erdos.Problem1144.HarperCandidateCovarianceGapResonance
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Finset Set
 open scoped BigOperators
@@ -33,7 +38,7 @@ theorem candidate_measurable_gapProductProfile (start stop a : ℕ) (W : ℝ) (n
 /-- The actual gap profile is nonnegative everywhere. -/
 theorem candidate_gapProductProfile_nonneg (start stop a : ℕ) (W : ℝ) (n : ℕ)
     (g : Fin (n + 1) → ℝ) : 0 ≤ candidateCovarianceGapProductProfile start stop a W n g :=
-  Finset.prod_nonneg fun i hi => mul_nonneg (candidate_gapEnvelope_nonneg start stop _) (sq_nonneg _)
+  Finset.prod_nonneg fun _i _hi => mul_nonneg (candidate_gapEnvelope_nonneg start stop _) (sq_nonneg _)
 
 private theorem saving_sq_bound (a : ℕ) (W g : ℝ) :
     candidateCovarianceGapSaving a W g ^ 2 ≤ max ((W ^ 1000)⁻¹ ^ 2) ((W ^ 6) ^ 2) := by
@@ -51,7 +56,7 @@ theorem candidate_integrableOn_gapProductProfile (start stop a : ℕ) (W M : ℝ
     max ((W ^ 1000)⁻¹ ^ 2) ((W ^ 6) ^ 2)
   have hb (g : Fin (n + 1) → ℝ) : candidateCovarianceGapProductProfile start stop a W n g ≤ K ^ n := by
     calc
-      _ ≤ ∏ _i : Fin n, K := Finset.prod_le_prod
+      _ ≤ ∏ _i : Fin n, K := Finset.prod_le_prod₀
         (fun i hi => mul_nonneg (candidate_gapEnvelope_nonneg start stop _) (sq_nonneg _))
         (fun i hi => mul_le_mul (candidate_gapEnvelope_le_top start stop _)
           (saving_sq_bound a W _) (sq_nonneg _)
@@ -69,9 +74,9 @@ theorem candidate_integrableOn_gapProductProfile (start stop a : ℕ) (W M : ℝ
 theorem candidate_inverse_product_cauchy_le (n : ℕ) (t : Fin n → ℝ) :
     1 / (∏ i, ((1 / 2 : ℝ) ^ 2 + (t i) ^ 2)) ≤ (4 : ℝ) ^ n := by
   calc
-    _ = ∏ i, (1 / ((1 / 2 : ℝ) ^ 2 + (t i) ^ 2)) := by simp [Finset.prod_div_distrib]
+    _ = ∏ i, (1 / ((1 / 2 : ℝ) ^ 2 + (t i) ^ 2)) := by simp
     _ ≤ ∏ _i : Fin n, (4 : ℝ) := by
-      apply Finset.prod_le_prod
+      apply Finset.prod_le_prod₀
       · intro i hi
         positivity
       · intro i hi
@@ -159,7 +164,7 @@ theorem candidate_exists_ordered_screened_euler_le_gap_integral :
             (∏ i : Fin n, L * candidateCovarianceGapEnvelope start stop (t i.succ - t i.castSucc) *
               candidateCovarianceGapSaving a W (t i.succ - t i.castSucc) ^ 2) at hm
         rw [hprod] at hm
-        convert hm using 1 <;> dsimp only [B] <;> rw [pow_succ] <;> ring
+        convert! hm using 1; dsimp only [B]; rw [pow_succ]; ring
       have hden : 0 ≤ ∏ i, ((1 / 2 : ℝ) ^ 2 + (t i) ^ 2) := by positivity
       calc
         e t ≤ (B * P (candidateGapCoordinates (n + 1) t)) /
@@ -179,7 +184,7 @@ theorem candidate_exists_ordered_screened_euler_le_gap_integral :
     inter_eq_left.mpr (region_subset_orderedBox M σ z δ)
   rw [integral_indicator hR, Measure.restrict_restrict hR, hsub, integral_const_mul] at hg
   rw [candidate_integral_ordered_screened_euler_eq_height_expectation]
-  convert hg using 1 <;> dsimp only [K, B, L, Y, R, e, A, P, s] <;> ring
+  convert! hg using 1; dsimp only [K, B, L, Y, R, e, A, P, s]; ring
 
 end
 end Erdos.Problem1144

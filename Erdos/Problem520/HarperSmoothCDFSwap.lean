@@ -1,5 +1,9 @@
-import Erdos.Problem520.HarperEsseen
-import Mathlib.MeasureTheory.Integral.Prod
+module
+
+public import Erdos.Problem520.HarperEsseen
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
 
@@ -38,12 +42,12 @@ theorem harperSmooth_cdf_eq_integral_cdf_sub
     · have hz' : z + y ≤ x := by
         have : z ≤ x - y := hz
         linarith
-      rw [Set.indicator_of_mem hz, if_pos hz']
+      rw [Set.indicator_of_mem hz, ite_eq_left hz']
       simp
     · have hz' : ¬ z + y ≤ x := by
-        have : x - y < z := by simpa only [mem_Iic, not_le] using hz
+        have : x - y < z := by simpa only [mem_Iic, not_le] using! hz
         linarith
-      rw [Set.indicator_of_notMem hz, if_neg hz']
+      rw [Set.indicator_of_notMem hz, ite_eq_right hz']
   have hright (z : ℝ) : (∫ y, H y z ∂kappa) = cdf kappa (x - z) := by
     rw [cdf_eq_real, ← integral_indicator_one measurableSet_Iic]
     apply integral_congr_ae
@@ -53,12 +57,12 @@ theorem harperSmooth_cdf_eq_integral_cdf_sub
     · have hy' : z + y ≤ x := by
         have : y ≤ x - z := hy
         linarith
-      rw [Set.indicator_of_mem hy, if_pos hy']
+      rw [Set.indicator_of_mem hy, ite_eq_left hy']
       simp
     · have hy' : ¬ z + y ≤ x := by
-        have : x - z < y := by simpa only [mem_Iic, not_le] using hy
+        have : x - z < y := by simpa only [mem_Iic, not_le] using! hy
         linarith
-      rw [Set.indicator_of_notMem hy, if_neg hy']
+      rw [Set.indicator_of_notMem hy, ite_eq_right hy']
   unfold harperSmooth
   calc
     (∫ y, cdf mu (x - y) ∂kappa) =

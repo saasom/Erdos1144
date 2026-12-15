@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovariancePerronError
-import Erdos.Problem1144.HarperCandidateTranslationWhiteKernel
+module
+
+public import Erdos.Problem1144.HarperCandidateCovariancePerronError
+public import Erdos.Problem1144.HarperCandidateTranslationWhiteKernel
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set FourierTransform
 open scoped Topology
@@ -13,7 +18,7 @@ theorem candidate_criticalEuler_conj (Y : ℕ) (ω : Omega) (τ : ℝ) :
     starRingEnd ℂ (candidateEulerAngularApprox Y 0 ω τ) =
       candidateEulerAngularApprox Y 0 ω (-τ) := by
   simp only [candidateEulerAngularApprox, harperRankinDirichletPolynomial, map_div₀,
-    map_sum, map_mul, map_add, map_inv₀, map_ofNat, Complex.conj_ofReal,
+    map_sum, map_mul, map_add, Complex.conj_ofReal,
     Complex.conj_I, ← Complex.exp_conj, Complex.ofReal_mul, Complex.ofReal_neg,
     map_neg, neg_neg, neg_mul, mul_neg, zero_add, mul_zero]
 
@@ -73,7 +78,7 @@ theorem candidate_finiteEuler_bandInverse_ofReal_re (Y : ℕ) (ω : Omega) (H u 
   apply Complex.ext
   · rfl
   · simp only [Complex.ofReal_im]
-    simpa only [Complex.conj_im] using (show
+    simpa only [Complex.conj_im] using! (show
       (candidateCovarianceBandInverse (candidateEulerAngularApprox Y 0 ω) H u).im = 0 by
         simp only [Complex.conj_im] at hi
         linarith).symm
@@ -150,7 +155,7 @@ theorem candidate_eulerBandWhiteKernel_error_eq (Y : ℕ) (ω : Omega)
             exact this hrT
           have hneg : ¬0 ≤ u - r := by linarith
           simp only [candidateSquarefreeWhiteKernel, indicator_of_mem (show r ∈ Ioi T from hrT),
-            harperCandidateSquarefreeLogProcess, if_neg hneg, zero_div]
+            harperCandidateSquarefreeLogProcess, ite_eq_right hneg, zero_div]
         · simp [candidateSquarefreeWhiteKernel, hrT]
       simp [candidateEulerBandWhiteKernel, hr, ha]
   simp_rw [he]
@@ -165,72 +170,6 @@ theorem candidate_integrable_eulerBandWhiteKernel_error (Y : ℕ) {H T : ℝ}
       candidateSquarefreeWhiteKernel ω u T r) ^ 2) mu := by
   simp_rw [candidate_eulerBandWhiteKernel_error_eq Y _ H B u hT hu]
   exact candidate_integrable_whiteEulerCutoffError Y hH hT B u hY
-
-/-- The actual Gaussian kernel distance has the fully proved arithmetic
-bound, with the exact spectral and logarithmic-time normalizations. -/
-theorem candidate_integral_eulerBandWhiteKernel_error_le (Y : ℕ) {H T : ℝ}
-    (hH : 0 < H) (hT : 0 < T) (B u : ℝ) (hu : u ≤ B)
-    (hY : ⌊Real.exp (u - T)⌋₊ ≤ Y) :
-    (∫ ω, (∫ r, (candidateEulerBandWhiteKernel Y ω H T B u r -
-      candidateSquarefreeWhiteKernel ω u T r) ^ 2) ∂mu) ≤
-      harperRankinPrimeEnergyNormalizer Y 0 / (Real.pi * T * H) := by
-  simp_rw [candidate_eulerBandWhiteKernel_error_eq Y _ H B u hT hu]
-  exact candidate_integral_whiteEulerCutoffError_le Y hH hT B u hY
-
-/-- At `Y=floor(exp T)`, the literal real Gaussian kernels have expected
-squared distance `O(1/H)`, uniformly over the entire common time window. -/
-theorem candidate_exists_eulerBandWhiteKernel_error_bound :
-    ∃ C : ℝ, 0 < C ∧ ∀ (T H B u : ℝ), Real.log 2 ≤ T → 0 < H →
-      u ≤ 2 * T → u ≤ B →
-      (∫ ω, (∫ r, (candidateEulerBandWhiteKernel ⌊Real.exp T⌋₊ ω H T B u r -
-        candidateSquarefreeWhiteKernel ω u T r) ^ 2) ∂mu) ≤ C / H := by
-  obtain ⟨C, hC, hb⟩ := candidate_exists_exponential_whiteEulerCutoffError_bound
-  refine ⟨C, hC, ?_⟩
-  intro T H B u hTlog hH hu huB
-  have hT : 0 < T := (Real.log_pos (by norm_num : (1 : ℝ) < 2)).trans_le hTlog
-  simp_rw [candidate_eulerBandWhiteKernel_error_eq _ _ H B u hT huB]
-  exact hb T H B u hTlog hH hu
-
-/-- The real Gaussian Gram entry equals the literal finite Euler double
-integral with the exact common-window kernel and `(2π)⁻²` normalization. -/
-theorem candidate_eulerBandWhiteKernel_covariance_eq (Y : ℕ) (ω : Omega)
-    (H B u v : ℝ) {T : ℝ} (hT : 0 < T) :
-    ((∫ r, candidateEulerBandWhiteKernel Y ω H T B u r *
-      candidateEulerBandWhiteKernel Y ω H T B v r : ℝ) : ℂ) =
-    (2 * Real.pi : ℂ)⁻¹ ^ 2 * ∫ z : ℝ × ℝ,
-      candidateEulerAngularApprox Y 0 ω z.1 *
-        starRingEnd ℂ (candidateEulerAngularApprox Y 0 ω z.2) *
-        candidateCovariancePhase (u * z.1 - v * z.2) *
-        candidateCovarianceWhiteKernel T B (z.1 - z.2)
-        ∂(volume.restrict (Icc (-H) H)).prod (volume.restrict (Icc (-H) H)) := by
-  have he : ((∫ r, candidateEulerBandWhiteKernel Y ω H T B u r *
-      candidateEulerBandWhiteKernel Y ω H T B v r : ℝ) : ℂ) =
-      ∫ r in Icc T B, ((1 / r : ℝ) : ℂ) *
-        candidateCovarianceBandInverse (candidateEulerAngularApprox Y 0 ω) H (u - r) *
-        starRingEnd ℂ
-          (candidateCovarianceBandInverse (candidateEulerAngularApprox Y 0 ω) H (v - r)) := by
-    rw [← integral_complex_ofReal, integral_Icc_eq_integral_Ioc,
-      ← integral_indicator measurableSet_Ioc]
-    apply integral_congr_ae
-    exact ae_of_all _ fun r => by
-      by_cases hr : r ∈ Ioc T B
-      · have hr0 : 0 ≤ r := (hT.trans hr.1).le
-        simp only [candidateEulerBandWhiteKernel, indicator_of_mem hr]
-        have ha :
-            (candidateCovarianceBandInverse (candidateEulerAngularApprox Y 0 ω) H (u - r)).re /
-              Real.sqrt r *
-              ((candidateCovarianceBandInverse (candidateEulerAngularApprox Y 0 ω) H (v - r)).re /
-                Real.sqrt r) =
-            (1 / r) *
-              (candidateCovarianceBandInverse (candidateEulerAngularApprox Y 0 ω) H (u - r)).re *
-              (candidateCovarianceBandInverse (candidateEulerAngularApprox Y 0 ω) H (v - r)).re := by
-          rw [div_mul_div_comm, ← pow_two, Real.sq_sqrt hr0]
-          ring
-        rw [ha]
-        simp only [Complex.ofReal_mul, candidate_finiteEuler_bandInverse_ofReal_re,
-          candidate_finiteEuler_bandInverse_conj]
-      · simp [candidateEulerBandWhiteKernel, hr]
-  exact he.trans (candidate_finiteEuler_white_band_covariance_eq Y ω H u v B hT)
 
 end
 end Erdos.Problem1144

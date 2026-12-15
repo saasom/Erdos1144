@@ -1,5 +1,12 @@
-import Erdos.Problem520.HarperScheduledRelativeInterval
-import Erdos.Problem520.HarperGaussianVaryingWalk
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem520.HarperScheduledRelativeInterval
+public import Erdos.Problem520.HarperGaussianVaryingWalk
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators
@@ -86,7 +93,7 @@ theorem measureReal_pi_coordinateCell_le_prod_mul
     (∏ i : Fin n, (rho i).real (Ioc (a i) (a i + delta i))) ≤
         ∏ i : Fin n,
           C i * (nu i).real (Ioc (a i) (a i + delta i)) := by
-      exact Finset.prod_le_prod
+      exact Finset.prod_le_prod₀
         (fun i _hi ↦ measureReal_nonneg) (fun i _hi ↦ hcoord i)
     _ = (∏ i, C i) *
         ∏ i : Fin n, (nu i).real (Ioc (a i) (a i + delta i)) := by
@@ -127,17 +134,17 @@ theorem mem_harperLatticeIocCell_harperLatticeIndex
   intro i
   let q : ℝ := omega i / delta i
   have hleft : (((⌈q⌉ - 1 : ℤ) : ℝ)) < q := by
-    simpa only [Int.cast_sub, Int.cast_one] using
+    simpa only [Int.cast_sub, Int.cast_one] using!
       (Int.le_ceil_iff.mp (le_refl ⌈q⌉))
   have hright : q ≤ ((⌈q⌉ : ℤ) : ℝ) := Int.le_ceil q
   have hmulLeft := mul_lt_mul_of_pos_right hleft (hdelta i)
   have hmulRight := mul_le_mul_of_nonneg_right hright (hdelta i).le
   constructor
   · simpa only [harperLatticeIndex, q, div_mul_cancel₀ _ (hdelta i).ne']
-      using hmulLeft
+      using! hmulLeft
   · simpa only [harperLatticeIndex, q, Int.cast_sub, Int.cast_one,
       sub_mul, one_mul, sub_add_cancel, div_mul_cancel₀ _ (hdelta i).ne']
-      using hmulRight
+      using! hmulRight
 
 /-- A coordinatewise symmetric box. -/
 def harperCoordinateBox {n : ℕ} (R : Fin n → ℝ) : Set (Fin n → ℝ) :=
@@ -177,18 +184,6 @@ theorem harperLatticeIndex_mem_finset_of_mem_box
   constructor
   · exact sub_le_sub_right (Int.ceil_le_ceil hlow) 1
   · exact sub_le_sub_right (Int.ceil_le_ceil hupp) 1
-
-/-- The finite lattice family really covers the entire coordinate box. -/
-theorem harperCoordinateBox_subset_biUnion_latticeIndexFinset
-    {n : ℕ} {delta R : Fin n → ℝ} (hdelta : ∀ i, 0 < delta i) :
-    harperCoordinateBox R ⊆
-      ⋃ z ∈ harperLatticeIndexFinset delta R,
-        harperLatticeIocCell delta z := by
-  intro omega homega
-  simp only [mem_iUnion]
-  exact ⟨harperLatticeIndex delta omega,
-    harperLatticeIndex_mem_finset_of_mem_box hdelta homega,
-    mem_harperLatticeIocCell_harperLatticeIndex hdelta⟩
 
 /-- Positive-width lattice cells are pairwise disjoint. -/
 theorem pairwiseDisjoint_harperLatticeIocCell
@@ -272,12 +267,12 @@ theorem gaussianWalkTimeBarrierSurvives_of_partialSum_le
   | zero => trivial
   | succ n ih =>
       constructor
-      · simpa only [harperPathPartialSum_zero, zero_add] using h 0
+      · simpa only [harperPathPartialSum_zero, zero_add] using! h 0
       · apply ih (s := s + omega 0)
         intro k
         have hk := h k.succ
         rw [harperPathPartialSum_succ] at hk
-        simpa only [add_assoc] using hk
+        simpa only [add_assoc] using! hk
 
 /-- Two-sided deterministic partial-sum barrier. -/
 def harperPartialSumBarrierSet {n : ℕ}
@@ -311,45 +306,8 @@ theorem harperPartialSumBarrierSet_subset_gaussianWalkTimeBarrierSet
   intro omega homega
   apply gaussianWalkTimeBarrierSurvives_of_partialSum_le
   intro k
-  simpa only [zero_add] using
+  simpa only [zero_add] using!
     (mem_harperPartialSumBarrierSet.mp homega k).2
-
-/-- If the expanded upper barrier is bounded by `B`, the expanded
-two-sided event is contained in the usual flat upper-barrier survival
-event. -/
-theorem harperExpandedPartialSumBarrierSet_subset_gaussianWalkSurvivalSet
-    {n : ℕ} {lower upper delta : Fin n → ℝ} {B : ℝ}
-    (hB : ∀ k, upper k + harperCumulativeCellWidth delta k ≤ B) :
-    harperExpandedPartialSumBarrierSet lower upper delta ⊆
-      gaussianWalkSurvivalSet n B := by
-  intro omega homega
-  have htime : gaussianWalkTimeBarrierSurvives n 0
-      (fun k ↦ upper k + harperCumulativeCellWidth delta k) omega :=
-    harperPartialSumBarrierSet_subset_gaussianWalkTimeBarrierSet
-      (fun k ↦ lower k - harperCumulativeCellWidth delta k)
-      (fun k ↦ upper k + harperCumulativeCellWidth delta k) homega
-  have hflat := gaussianWalkTimeBarrierSurvives_mono n 0 hB htime
-  simpa only [sub_zero] using
-    (gaussianWalkTimeBarrierSurvives_const_iff n 0 B omega).mp hflat
-
-/-- Varying-variance Gaussian bound for an expanded lattice barrier. -/
-theorem measureReal_pi_gaussian_expandedBarrier_le
-    {n : ℕ} (hn : 0 < n) (variance : Fin n → NNReal)
-    (lower upper delta : Fin n → ℝ) {B : ℝ} (hB0 : 0 ≤ B)
-    (hB : ∀ k, upper k + harperCumulativeCellWidth delta k ≤ B)
-    (hlower : ∀ i, (1 / 3 : NNReal) ≤ variance i)
-    (hupper : ∀ i, variance i ≤ (3 / 8 : NNReal)) :
-    (Measure.pi (fun i : Fin n ↦ gaussianReal 0 (variance i))).real
-        (harperExpandedPartialSumBarrierSet lower upper delta) ≤
-      64 * (B + 2) / Real.sqrt (n : ℝ) := by
-  have hsubset :=
-    harperExpandedPartialSumBarrierSet_subset_gaussianWalkSurvivalSet
-      (lower := lower) hB
-  exact (measureReal_mono hsubset
-      (measure_ne_top
-        (Measure.pi (fun i : Fin n ↦ gaussianReal 0 (variance i))) _)).trans
-    (gaussianVarianceWalk_third_threeEighths_probability_le_fin
-      n hn variance hB0 hlower hupper)
 
 /-- Among the finitely many cells meeting the box, retain exactly those
 which also meet the target partial-sum barrier inside the box. -/
@@ -588,97 +546,6 @@ theorem measureReal_inter_barrier_box_le_expandedBarrier
         harperLatticeIocCell_intersects_barrier_of_mem_activeSlice hz)
       hcell)
 
-/-- Product-law version with hypotheses stated coordinate by coordinate.
-The multiplicative comparison constant is exactly the product of the
-coordinate constants, and no factor depending on the number of selected
-cells is introduced. -/
-theorem measureReal_pi_biUnion_harperLatticeIocCell_le_expandedBarrier
-    {n : ℕ} (rho nu : Fin n → Measure ℝ)
-    [∀ i, IsProbabilityMeasure (rho i)]
-    [∀ i, IsProbabilityMeasure (nu i)]
-    (C delta lower upper : Fin n → ℝ)
-    (hC : ∀ i, 0 ≤ C i) (hdelta : ∀ i, 0 < delta i)
-    (s : Finset (Fin n → ℤ))
-    (hintersects : ∀ z ∈ s,
-      (harperLatticeIocCell delta z ∩
-        harperPartialSumBarrierSet lower upper).Nonempty)
-    (hcoord : ∀ z ∈ s, ∀ i,
-      (rho i).real
-          (Ioc ((z i : ℝ) * delta i)
-            ((z i : ℝ) * delta i + delta i)) ≤
-        C i * (nu i).real
-          (Ioc ((z i : ℝ) * delta i)
-            ((z i : ℝ) * delta i + delta i))) :
-    (Measure.pi rho).real
-        (⋃ z ∈ s, harperLatticeIocCell delta z) ≤
-      (∏ i, C i) *
-        (Measure.pi nu).real
-          (harperExpandedPartialSumBarrierSet lower upper delta) := by
-  apply measureReal_biUnion_harperLatticeIocCell_le_expandedBarrier
-    (Measure.pi rho) (Measure.pi nu) (∏ i, C i)
-      (Finset.prod_nonneg fun i _hi ↦ hC i) s hdelta hintersects
-  intro z hz
-  simpa only [harperLatticeIocCell] using
-    measureReal_pi_coordinateCell_le_prod_mul rho nu C
-      (fun i ↦ (z i : ℝ) * delta i) delta (hcoord z hz)
-
-/-- Product-law form of the complete finite-slicing sandwich. -/
-theorem measureReal_pi_inter_barrier_box_le_expandedBarrier
-    {n : ℕ} (rho nu : Fin n → Measure ℝ)
-    [∀ i, IsProbabilityMeasure (rho i)]
-    [∀ i, IsProbabilityMeasure (nu i)]
-    (C delta R lower upper : Fin n → ℝ)
-    (hC : ∀ i, 0 ≤ C i) (hdelta : ∀ i, 0 < delta i)
-    (hcoord :
-      ∀ z ∈ harperBarrierBoxLatticeSlice delta R lower upper, ∀ i,
-        (rho i).real
-            (Ioc ((z i : ℝ) * delta i)
-              ((z i : ℝ) * delta i + delta i)) ≤
-          C i * (nu i).real
-            (Ioc ((z i : ℝ) * delta i)
-              ((z i : ℝ) * delta i + delta i))) :
-    (Measure.pi rho).real
-        (harperPartialSumBarrierSet lower upper ∩
-          harperCoordinateBox R) ≤
-      (∏ i, C i) *
-        (Measure.pi nu).real
-          (harperExpandedPartialSumBarrierSet lower upper delta) := by
-  apply measureReal_inter_barrier_box_le_expandedBarrier
-    (Measure.pi rho) (Measure.pi nu) (∏ i, C i)
-      (Finset.prod_nonneg fun i _hi ↦ hC i) hdelta
-  intro z hz
-  simpa only [harperLatticeIocCell] using
-    measureReal_pi_coordinateCell_le_prod_mul rho nu C
-      (fun i ↦ (z i : ℝ) * delta i) delta (hcoord z hz)
-
-/-- Specializing every coordinate constant to `2` exposes the exact loss
-of the current relative-interval input: it is `2^n`, not a cell-count
-factor. -/
-theorem measureReal_pi_inter_barrier_box_le_two_pow_mul_expandedBarrier
-    {n : ℕ} (rho nu : Fin n → Measure ℝ)
-    [∀ i, IsProbabilityMeasure (rho i)]
-    [∀ i, IsProbabilityMeasure (nu i)]
-    (delta R lower upper : Fin n → ℝ)
-    (hdelta : ∀ i, 0 < delta i)
-    (hcoord :
-      ∀ z ∈ harperBarrierBoxLatticeSlice delta R lower upper, ∀ i,
-        (rho i).real
-            (Ioc ((z i : ℝ) * delta i)
-              ((z i : ℝ) * delta i + delta i)) ≤
-          2 * (nu i).real
-            (Ioc ((z i : ℝ) * delta i)
-              ((z i : ℝ) * delta i + delta i))) :
-    (Measure.pi rho).real
-        (harperPartialSumBarrierSet lower upper ∩
-          harperCoordinateBox R) ≤
-      (2 : ℝ) ^ n *
-        (Measure.pi nu).real
-          (harperExpandedPartialSumBarrierSet lower upper delta) := by
-  simpa only [Fin.prod_const, Fintype.card_fin] using
-    measureReal_pi_inter_barrier_box_le_expandedBarrier rho nu
-      (fun _ ↦ (2 : ℝ)) delta R lower upper (fun _ ↦ by norm_num)
-      hdelta hcoord
-
 /-! ## Scheduled moderate-box specialization -/
 
 noncomputable def harperScheduledRelativeCellWidth
@@ -724,129 +591,6 @@ theorem abs_scheduledLatticeCell_lowerCorner_add_one_le_of_mem_activeSlice
     unfold harperScheduledModerateRadius
     linarith
   · exact hz
-
-/-- Unconditional scheduled finite slicing on the full moderate-box piece.
-The local comparison is fully proved, but multiplying its coarse constant
-`2` across `n` independent coordinates gives the displayed `2^n` loss. -/
-theorem exists_eventually_harperScheduledModerateBoxBarrierProbability_le_two_pow_mul_gaussian
-    (M : ℕ) :
-    ∃ J : ℕ, ∀ start : ℕ, J ≤ start → ∀ n y : ℕ,
-      harperBlockEndpoint (start + n) ≤ y →
-        ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M →
-          ∀ lower upper : Fin n → ℝ,
-            (Measure.pi (fun i : Fin n ↦
-              harperCenteredLinearBlockLaw y
-                (harperScheduledPrimeBlock y (start + (i : ℕ))) t t)).real
-                (harperPartialSumBarrierSet lower upper ∩
-                  harperCoordinateBox
-                    (harperScheduledModerateRadius start n)) ≤
-              (2 : ℝ) ^ n *
-                (Measure.pi (fun i : Fin n ↦
-                  harperGaussianBlockLaw y
-                    (harperScheduledPrimeBlock y
-                      (start + (i : ℕ))) t t)).real
-                    (harperExpandedPartialSumBarrierSet lower upper
-                      (harperScheduledRelativeCellWidth start n)) := by
-  obtain ⟨J, hJ⟩ :=
-    exists_eventually_harperScheduledRelativeIntervalProbability_le_two_mul_gaussian M
-  refine ⟨J, ?_⟩
-  intro start hstart n y hy t htLower htUpper lower upper
-  apply measureReal_pi_inter_barrier_box_le_two_pow_mul_expandedBarrier
-    (rho := fun i : Fin n ↦
-      harperCenteredLinearBlockLaw y
-        (harperScheduledPrimeBlock y (start + (i : ℕ))) t t)
-    (nu := fun i : Fin n ↦
-      harperGaussianBlockLaw y
-        (harperScheduledPrimeBlock y (start + (i : ℕ))) t t)
-    (delta := harperScheduledRelativeCellWidth start n)
-    (R := harperScheduledModerateRadius start n)
-    (lower := lower) (upper := upper)
-  · exact harperScheduledRelativeCellWidth_pos start n
-  · intro z hz i
-    have hindex : J ≤ start + (i : ℕ) :=
-      hstart.trans (Nat.le_add_right start i)
-    have hendpoint :
-        harperBlockEndpoint (start + (i : ℕ) + 1) ≤ y := by
-      exact (monotone_harperBlockEndpoint (by omega)).trans hy
-    have hmoderate :=
-      abs_scheduledLatticeCell_lowerCorner_add_one_le_of_mem_activeSlice
-        hz i
-    simpa only [harperScheduledRelativeCellWidth,
-      harperScheduledModerateThreshold] using
-      hJ (start + (i : ℕ)) hindex y hendpoint t htLower htUpper
-        ((z i : ℝ) *
-          harperScheduledRelativeIntervalWidth (start + (i : ℕ)))
-        hmoderate
-
-/-- The same unconditional scheduled comparison with the varying-Gaussian
-walk estimate applied to the expanded upper barrier.  This closes the
-finite geometry and Gaussian-probability parts of the route; the remaining
-quantitative defect is explicitly the leading `2^n`. -/
-theorem exists_eventually_harperScheduledModerateBoxBarrierProbability_le_two_pow_mul_walkBound
-    (M : ℕ) :
-    ∃ J : ℕ, ∀ start : ℕ, J ≤ start → ∀ n y : ℕ, 0 < n →
-      harperBlockEndpoint (start + n) ≤ y →
-        ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M →
-          ∀ B : ℝ, 0 ≤ B → ∀ lower upper : Fin n → ℝ,
-            (∀ k, upper k + harperCumulativeCellWidth
-              (harperScheduledRelativeCellWidth start n) k ≤ B) →
-            (Measure.pi (fun i : Fin n ↦
-              harperCenteredLinearBlockLaw y
-                (harperScheduledPrimeBlock y (start + (i : ℕ))) t t)).real
-                (harperPartialSumBarrierSet lower upper ∩
-                  harperCoordinateBox
-                    (harperScheduledModerateRadius start n)) ≤
-              (2 : ℝ) ^ n *
-                (64 * (B + 2) / Real.sqrt (n : ℝ)) := by
-  obtain ⟨Jslice, hJslice⟩ :=
-    exists_eventually_harperScheduledModerateBoxBarrierProbability_le_two_pow_mul_gaussian M
-  obtain ⟨Jvar, hJvar⟩ :=
-    exists_eventually_harperScheduledDiagonalVariance_third_threeEighths M
-  refine ⟨max Jslice Jvar, ?_⟩
-  intro start hstart n y hn hy t htLower htUpper B hB0 lower upper hB
-  have hstartSlice : Jslice ≤ start :=
-    (le_max_left Jslice Jvar).trans hstart
-  have hstartVar : Jvar ≤ start :=
-    (le_max_right Jslice Jvar).trans hstart
-  have hslice := hJslice start hstartSlice n y hy t htLower htUpper
-    lower upper
-  let variance : Fin n → NNReal := fun i ↦
-    harperLinearBlockVarianceNNReal y
-      (harperScheduledPrimeBlock y (start + (i : ℕ))) t t
-  have hlower : ∀ i, (1 / 3 : NNReal) ≤ variance i := by
-    intro i
-    have hindex : Jvar ≤ start + (i : ℕ) :=
-      hstartVar.trans (Nat.le_add_right start i)
-    have hendpoint :
-        harperBlockEndpoint (start + (i : ℕ) + 1) ≤ y := by
-      exact (monotone_harperBlockEndpoint (by omega)).trans hy
-    have hv :=
-      (hJvar (start + (i : ℕ)) hindex y hendpoint t
-        htLower htUpper).1.le
-    exact_mod_cast hv
-  have hupper : ∀ i, variance i ≤ (3 / 8 : NNReal) := by
-    intro i
-    have hindex : Jvar ≤ start + (i : ℕ) :=
-      hstartVar.trans (Nat.le_add_right start i)
-    have hendpoint :
-        harperBlockEndpoint (start + (i : ℕ) + 1) ≤ y := by
-      exact (monotone_harperBlockEndpoint (by omega)).trans hy
-    have hv :=
-      (hJvar (start + (i : ℕ)) hindex y hendpoint t
-        htLower htUpper).2.le
-    exact_mod_cast hv
-  have hgaussian :
-      (Measure.pi (fun i : Fin n ↦
-        harperGaussianBlockLaw y
-          (harperScheduledPrimeBlock y (start + (i : ℕ))) t t)).real
-          (harperExpandedPartialSumBarrierSet lower upper
-            (harperScheduledRelativeCellWidth start n)) ≤
-        64 * (B + 2) / Real.sqrt (n : ℝ) := by
-    simpa only [harperGaussianBlockLaw, variance] using
-      measureReal_pi_gaussian_expandedBarrier_le hn variance lower upper
-        (harperScheduledRelativeCellWidth start n) hB0 hB hlower hupper
-  exact hslice.trans
-    (mul_le_mul_of_nonneg_left hgaussian (by positivity))
 
 end Problem520
 end Erdos

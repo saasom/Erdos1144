@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceRowFourier
-import Mathlib.Algebra.Order.Round
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceRowFourier
+public import Mathlib.Algebra.Order.Round
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset Set
 open scoped BigOperators
@@ -24,7 +29,7 @@ theorem candidateIntegerDistance_le_add (x y : ℝ) :
   calc
     _ ≤ |x - round y| := round_le x (round y)
     _ ≤ |y - round y| + |x - y| := by
-      convert abs_add_le (y - (round y : ℝ)) (x - y) using 1 <;> ring
+      convert! abs_add_le (y - (round y : ℝ)) (x - y) using 1; ring
     _ = _ := rfl
 
 theorem candidateIntegerDistance_lipschitz : LipschitzWith 1 candidateIntegerDistance := by
@@ -50,7 +55,7 @@ theorem candidate_fourier_chord_ge_integerDistance (x : ℝ) :
       Real.sin_sub_int_mul_pi, abs_mul, abs_zpow, abs_neg, abs_one, one_zpow, one_mul]
   rw [he, abs_mul, abs_of_pos Real.pi_pos] at hs
   have hj : 2 * candidateIntegerDistance x ≤ |Real.sin (Real.pi * x)| := by
-    convert hs using 1
+    convert! hs using 1
     unfold candidateIntegerDistance
     field_simp
   have hc : ‖candidateCovariancePhase (2 * Real.pi * x) - 1‖ =
@@ -71,7 +76,7 @@ theorem candidate_rowFourierSum_norm_le_integerDistance (n : ℕ) (x : ℝ)
   have h := candidate_rowFourierSum_norm_le_of_chord_ge n (2 * Real.pi) x
     (show 0 < 4 * candidateIntegerDistance x by positivity)
     (candidate_fourier_chord_ge_integerDistance x)
-  convert h using 2 <;> ring
+  convert! h using 2; ring
 
 /-- Reversing the grid spacing conjugates the finite Fourier sum and hence
 does not change its norm. This matches the sign in the actual row formula. -/
@@ -140,8 +145,8 @@ theorem candidate_rowPowerFrequency_resonance_transfer {X : Type*} {k : ℕ}
   calc
     _ ≤ |candidateRowPowerFrequency c z - m| +
         |candidateRowPowerFrequency b z - candidateRowPowerFrequency c z| := by
-      convert abs_add_le (candidateRowPowerFrequency c z - (m : ℝ))
-        (candidateRowPowerFrequency b z - candidateRowPowerFrequency c z) using 1 <;> ring
+      convert! abs_add_le (candidateRowPowerFrequency c z - (m : ℝ))
+        (candidateRowPowerFrequency b z - candidateRowPowerFrequency c z) using 1; ring
     _ ≤ _ := add_le_add hm hd
 
 end

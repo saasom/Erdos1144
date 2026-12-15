@@ -1,4 +1,11 @@
-import Erdos.Problem520.HarperScheduledOffDiagonalBarrier
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem520.HarperScheduledOffDiagonalBarrier
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal NNReal
@@ -82,10 +89,6 @@ noncomputable def gaussianMovingKilledExpectation :
         gaussianMovingKilledExpectation steps f (x + step.2 - z)
         ∂gaussianReal 0 step.1
 
-@[simp] theorem gaussianMovingKilledExpectation_nil
-    (f : ℝ → ℝ) (x : ℝ) :
-    gaussianMovingKilledExpectation [] f x = f x := rfl
-
 @[simp] theorem gaussianMovingKilledExpectation_cons
     (step : GaussianMovingStep) (steps : List GaussianMovingStep)
     (f : ℝ → ℝ) (x : ℝ) :
@@ -100,7 +103,7 @@ theorem gaussianMovingKilledExpectation_append
       gaussianMovingKilledExpectation us
         (gaussianMovingKilledExpectation vs f) x := by
   induction us generalizing x with
-  | nil => simp
+  | nil => rfl
   | cons u us ih =>
       simp only [List.cons_append, gaussianMovingKilledExpectation_cons]
       apply integral_congr_ae
@@ -120,7 +123,7 @@ theorem measurableSet_gaussianMovingWalkSurvives_joint
       have htail : Measurable
           (fun p : ℝ × (Fin (step :: steps).length → ℝ) ↦
             fun i : Fin steps.length ↦ p.2 i.succ) :=
-        measurable_pi_lambda _ fun i ↦
+        Measurable.of_eval fun i ↦
           (measurable_pi_apply i.succ).comp measurable_snd
       apply MeasurableSet.inter
       · exact measurableSet_le hhead (measurable_fst.add measurable_const)
@@ -139,7 +142,7 @@ theorem measurable_gaussianMovingWalkKilledPayoff_joint
       gaussianMovingWalkKilledPayoff f steps p.1 p.2) := by
   induction steps with
   | nil =>
-      simpa only [gaussianMovingWalkKilledPayoff] using hf.comp measurable_fst
+      simpa only [gaussianMovingWalkKilledPayoff] using! hf.comp measurable_fst
   | cons step steps ih =>
       simp only [gaussianMovingWalkKilledPayoff]
       have hhead : Measurable
@@ -148,7 +151,7 @@ theorem measurable_gaussianMovingWalkKilledPayoff_joint
       have htail : Measurable
           (fun p : ℝ × (Fin (step :: steps).length → ℝ) ↦
             fun i : Fin steps.length ↦ p.2 i.succ) :=
-        measurable_pi_lambda _ fun i ↦
+        Measurable.of_eval fun i ↦
           (measurable_pi_apply i.succ).comp measurable_snd
       apply Measurable.ite
       · exact measurableSet_le hhead (measurable_fst.add measurable_const)
@@ -173,7 +176,7 @@ theorem gaussianMovingWalkKilledPayoff_eq_of_survives
   | nil => simp [gaussianMovingWalkKilledPayoff,
       gaussianMovingWalkTerminalDistance]
   | cons step steps ih =>
-      rw [gaussianMovingWalkKilledPayoff, if_pos h.1,
+      rw [gaussianMovingWalkKilledPayoff, ite_eq_left h.1,
         ih (x + step.2 - omega 0) (fun i ↦ omega i.succ) h.2]
       have hsum : (∑ i : Fin (step :: steps).length, omega i) =
           omega 0 + ∑ i : Fin steps.length, omega i.succ := by
@@ -194,10 +197,10 @@ theorem gaussianMovingWalkKilledPayoff_eq_zero_of_not_survives
   | cons step steps ih =>
       rw [gaussianMovingWalkKilledPayoff]
       by_cases hfirst : omega 0 ≤ x + step.2
-      · rw [if_pos hfirst]
+      · rw [ite_eq_left hfirst]
         exact ih (x + step.2 - omega 0) (fun i ↦ omega i.succ)
           (fun htail ↦ h ⟨hfirst, htail⟩)
-      · rw [if_neg hfirst]
+      · rw [ite_eq_right hfirst]
 
 theorem gaussianMovingWalkTerminalDistance_nonneg_of_survives
     (steps : List GaussianMovingStep) (x : ℝ)
@@ -206,7 +209,7 @@ theorem gaussianMovingWalkTerminalDistance_nonneg_of_survives
     (h : gaussianMovingWalkSurvives steps x omega) :
     0 ≤ gaussianMovingWalkTerminalDistance steps x omega := by
   induction steps generalizing x with
-  | nil => simpa [gaussianMovingWalkTerminalDistance] using hx
+  | nil => simpa [gaussianMovingWalkTerminalDistance] using! hx
   | cons step steps ih =>
       have hstep : 0 ≤ step.2 := hd step (by simp)
       have htail : ∀ u ∈ steps, 0 ≤ u.2 := by
@@ -259,7 +262,7 @@ theorem norm_gaussianMovingWalkKilledPayoff_le
 private theorem integrable_id_gaussianReal_movingVariance (v : ℝ≥0) :
     Integrable (fun z : ℝ ↦ z) (gaussianReal 0 v) :=
   memLp_one_iff_integrable.mp
-    (by simpa only [id_eq] using
+    (by simpa only [id_eq] using!
       (memLp_id_gaussianReal' (μ := 0) (v := v) 1 (by norm_num)))
 
 theorem integrable_gaussianMovingWalkKilledPayoff
@@ -278,7 +281,7 @@ theorem integrable_gaussianMovingWalkKilledPayoff
   have habs (i : Fin steps.length) :
       Integrable (fun omega : Fin steps.length → ℝ ↦ |omega i|)
         (gaussianMovingWalkMeasure steps) := by
-    simpa only [Real.norm_eq_abs] using (heval i).norm
+    simpa only [Real.norm_eq_abs] using! (heval i).norm
   have hmajorant : Integrable
       (fun omega : Fin steps.length → ℝ ↦
         A * (|x| + |(steps.map Prod.snd).sum| + ∑ i, |omega i|) + C)
@@ -321,7 +324,7 @@ theorem integral_gaussianMovingWalkKilledPayoff_eq
       have hmp : MeasurePreserving e.symm
           (gamma.prod Ptail) (gaussianMovingWalkMeasure (step :: steps)) := by
         simpa only [gamma, Ptail, gaussianMovingWalkMeasure,
-          List.length_cons, List.get_eq_getElem] using hmp0
+          List.length_cons, List.get_eq_getElem] using! hmp0
       have he_symm (p : ℝ × (Fin steps.length → ℝ)) :
           e.symm p = Fin.cons p.1 p.2 := by
         ext i
@@ -335,7 +338,7 @@ theorem integral_gaussianMovingWalkKilledPayoff_eq
             gaussianMovingWalkKilledPayoff f (step :: steps) x (e.symm p))
           (gamma.prod Ptail) := by
         exact hmp.integrable_comp_of_integrable
-          (by simpa only [List.length_cons] using
+          (by simpa only [List.length_cons] using!
             (integrable_gaussianMovingWalkKilledPayoff
               (f := f) (A := A) (C := C)
               hmeas hA hC hf (step :: steps) x))
@@ -349,10 +352,10 @@ theorem integral_gaussianMovingWalkKilledPayoff_eq
       apply integral_congr_ae
       exact Filter.Eventually.of_forall fun z ↦ by
         by_cases hz : z ≤ x + step.2
-        · simp only [hz, if_true, Set.mem_Iic, Set.indicator_of_mem]
-          simpa only [Ptail] using ih (x + step.2 - z)
+        · simp only [hz, ite_true, Set.mem_Iic, Set.indicator_of_mem]
+          simpa only [Ptail] using! ih (x + step.2 - z)
         · have hnot : z ∉ Iic (x + step.2) := hz
-          simp only [hz, if_false, integral_zero,
+          simp only [hz, ite_false, integral_zero,
             Set.indicator_of_notMem hnot]
 
 theorem measurable_gaussianMovingKilledExpectation
@@ -367,7 +370,7 @@ theorem measurable_gaussianMovingKilledExpectation
         gaussianMovingWalkKilledPayoff f steps x omega
         ∂gaussianMovingWalkMeasure steps) :=
     hjoint.stronglyMeasurable.integral_prod_right.measurable
-  convert hintMeas using 1
+  convert! hintMeas using 1
   funext x
   exact (integral_gaussianMovingWalkKilledPayoff_eq
     hmeas hA hC hf steps x).symm
@@ -436,7 +439,7 @@ noncomputable def gaussianMovingWalkAffineMoment
 private theorem norm_add_two_le (y : ℝ) :
     ‖y + 2‖ ≤ 1 * |y| + 2 := by
   rw [Real.norm_eq_abs, one_mul]
-  simpa only [abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)] using
+  simpa only [abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)] using!
     abs_add_le y 2
 
 theorem measurable_gaussianMovingWalkAffineMoment
@@ -568,7 +571,7 @@ theorem integralOn_gaussianMovingWalkSurvival_eq_killedExpectation
       gaussianMovingKilledExpectation steps f x := by
   have heq := integral_gaussianMovingWalkKilledPayoff_eq
     (f := f) hf (A := 0) (C := C) (by norm_num) hC0
-    (fun y ↦ by simpa using hC y) steps x
+    (fun y ↦ by simpa using! hC y) steps x
   rw [← heq]
   rw [← integral_indicator
     (measurableSet_gaussianMovingWalkSurvivalSet steps x)]
@@ -628,8 +631,8 @@ theorem gaussianMovingWalkSurvives_to_flat
         linarith [h.1]
       · have htail := ih (x + step.2 - omega 0)
           (fun i ↦ omega i.succ) hdtail h.2
-        convert htail using 1 <;>
-          simp only [List.map_cons, List.sum_cons] <;> ring
+        convert! htail using 1;
+          simp only [List.map_cons, List.sum_cons]; ring
 
 theorem gaussianMovingWalkSurvivalProbability_le_flat
     (steps : List GaussianMovingStep) (hne : steps ≠ [])
@@ -666,7 +669,7 @@ theorem gaussianMovingWalkSurvivalProbability_le_flat
           (x := x + (steps.map Prod.snd).sum) (by positivity)
           (fun i ↦ hlower (steps.get i) (List.get_mem steps i))
           (fun i ↦ hupper (steps.get i) (List.get_mem steps i))
-      convert hmain using 1 <;> norm_num
+      convert! hmain using 1; norm_num
 
 /-- Appending a segment can increase the killed affine moment by at most
 the total boundary increase of that segment times the preceding survival
@@ -687,10 +690,10 @@ theorem gaussianMovingWalkAffineMoment_append_le
   | nil =>
       have hmain := gaussianMovingWalkAffineMoment_le_totalIncrement
         vs hx hdv hvarv
-      convert hmain using 1 <;>
+      convert! hmain using 1;
         simp [gaussianMovingWalkAffineMoment,
           gaussianMovingWalkSurvivalProbability,
-          gaussianMovingKilledExpectation] <;> ring
+          gaussianMovingKilledExpectation]; ring
   | cons u us ih =>
       have hdu0 : 0 ≤ u.2 := hdu u (by simp)
       have hdutail : ∀ step ∈ us, 0 ≤ step.2 := by
@@ -710,10 +713,10 @@ theorem gaussianMovingWalkAffineMoment_append_le
         obtain ⟨step, hstep, rfl⟩ := List.mem_map.mp hdmem
         exact hdv step hstep
       have hdappend : ∀ step ∈ us ++ vs, 0 ≤ step.2 := by
-        simpa only [List.forall_mem_append] using ⟨hdutail, hdv⟩
+        simpa only [List.forall_mem_append] using! ⟨hdutail, hdv⟩
       have hvarappend : ∀ step ∈ us ++ vs,
           step.1 ≠ 0 ∧ Real.sqrt (step.1 : ℝ) ≤ 1 := by
-        simpa only [List.forall_mem_append] using ⟨hvarutail, hvarv⟩
+        simpa only [List.forall_mem_append] using! ⟨hvarutail, hvarv⟩
       have hleftNonneg : 0 ≤ᵐ[(gaussianReal 0 u.1).restrict (Iic X)]
           fun z ↦ gaussianMovingWalkAffineMoment (us ++ vs) (X - z) := by
         exact (ae_restrict_mem measurableSet_Iic).mono fun z hz ↦
@@ -725,7 +728,7 @@ theorem gaussianMovingWalkAffineMoment_append_le
           fun z ↦ gaussianMovingWalkAffineMoment us (X - z) +
             D * gaussianMovingWalkSurvivalProbability us (X - z) := by
         exact (ae_restrict_mem measurableSet_Iic).mono fun z hz ↦ by
-          simpa only [D] using ih (x := X - z) (sub_nonneg.mpr hz)
+          simpa only [D] using! ih (x := X - z) (sub_nonneg.mpr hz)
             hdutail hvarutail
       have hM : IntegrableOn
           (fun z ↦ gaussianMovingWalkAffineMoment us (X - z))
@@ -739,7 +742,7 @@ theorem gaussianMovingWalkAffineMoment_append_le
             have hfull' := ((integrable_const X).sub
               (integrable_id_gaussianReal_movingVariance u.1)).add
                 (integrable_const ((us.map Prod.snd).sum + 2))
-            convert hfull' using 1
+            convert! hfull' using 1
             funext z
             simp only [Pi.add_apply, Pi.sub_apply]
             ring
@@ -799,8 +802,8 @@ theorem integrable_gaussianMovingWalkTerminalDistance
       (integrable_id_gaussianReal_movingVariance (steps.get i).1)
   have hsum : Integrable (fun omega : Fin steps.length → ℝ ↦
       ∑ i, omega i) (gaussianMovingWalkMeasure steps) := by
-    simpa only [Finset.sum_apply] using
-      (integrable_finset_sum Finset.univ (fun i _hi ↦ heval i))
+    simpa only [Finset.sum_apply] using!
+      (integrable_finsetSum Finset.univ (fun i _hi ↦ heval i))
   unfold gaussianMovingWalkTerminalDistance
   exact (integrable_const (x + (steps.map Prod.snd).sum)).sub hsum
 
@@ -861,7 +864,7 @@ theorem gaussianMovingWalkSurvivalProbability_append_le_affine
           have htail := gaussianMovingWalkSurvivalProbability_le_flat
             vs hvne hterminal hdv hlower hupper
           dsimp only [c, D]
-          convert htail using 1 <;> ring
+          convert! htail using 1; ring
   calc
     (∫ omega in gaussianMovingWalkSurvivalSet us x,
         gaussianMovingWalkSurvivalProbability vs
@@ -945,7 +948,7 @@ theorem harperPositiveLogSteps_append
   rw [← List.map_append]
   have hr := List.range'_append
     (s := start) (m := m) (n := n) (step := 1)
-  simpa only [one_mul] using congrArg
+  simpa only [one_mul] using! congrArg
     (List.map (fun j ↦ (variance j, harperPositiveLogIncrement j))) hr.symm
 
 theorem sum_harperPositiveLogSteps_snd
@@ -960,7 +963,7 @@ theorem sum_harperPositiveLogSteps_snd
       simp only [List.map_cons, List.sum_cons]
       rw [ih]
       unfold harperPositiveLogIncrement
-      congr 1
+
       push_cast
       ring
 
@@ -1012,7 +1015,7 @@ theorem harperPositiveLogSteps_variance_regular
 
 private theorem real_log_two_le_one : Real.log (2 : ℝ) ≤ 1 := by
   have h := Real.log_le_sub_one_of_pos (show (0 : ℝ) < 2 by norm_num)
-  convert h using 1 <;> norm_num
+  convert! h using 1; norm_num
 
 /-- The boundary rises by at most eight across a doubling block. -/
 theorem sum_harperPositiveLogSteps_snd_doubling_le
@@ -1237,7 +1240,7 @@ theorem harperPositiveLogSteps_affineMoment_pow_two_le_sum
           us ++ vs := by
         rw [show 2 ^ (k + 1) = m + m by
           dsimp only [m]; rw [pow_succ]; omega]
-        simpa only [us, vs, zero_add] using
+        simpa only [us, vs, zero_add] using!
           harperPositiveLogSteps_append variance 0 m m
       have happ := gaussianMovingWalkAffineMoment_append_le
         us vs hx hdus hdvs hregus hregvs
@@ -1257,7 +1260,7 @@ theorem harperPositiveLogSteps_affineMoment_pow_two_le_sum
             variance hlower hupper 0 m step hstep).2)
       have hsumus : (us.map Prod.snd).sum ≤
           8 * ((k + 1 : ℕ) : ℝ) := by
-        simpa only [us, m] using
+        simpa only [us, m] using!
           sum_harperPositiveLogSteps_snd_pow_two_le variance k
       have hsqrt0 : 0 ≤ Real.sqrt ((m : ℕ) : ℝ) := Real.sqrt_nonneg _
       have hP : gaussianMovingWalkSurvivalProbability us x ≤
@@ -1394,24 +1397,24 @@ theorem harperPositiveLogSteps_probability_le
     let vs := harperPositiveLogSteps variance m ell
     have hsplit : harperPositiveLogSteps variance 0 n = us ++ vs := by
       rw [show n = m + ell by dsimp only [ell]; omega]
-      simpa only [us, vs, zero_add] using
+      simpa only [us, vs, zero_add] using!
         harperPositiveLogSteps_append variance 0 m ell
     have hdus := harperPositiveLogSteps_snd_nonneg variance 0 m
     have hdvs := harperPositiveLogSteps_snd_nonneg variance m ell
     have hbvs := harperPositiveLogSteps_variance_bounds
       variance hlower hupper m ell
     have hlast := gaussianMovingWalkSurvivalProbability_append_le_affine
-      us vs (by simpa only [vs] using hellne) hx hdus hdvs hbvs.1
+      us vs (by simpa only [vs] using! hellne) hx hdus hdvs hbvs.1
         (fun step hstep ↦
           (harperPositiveLogSteps_variance_regular
             variance hlower hupper m ell step hstep).2)
     have hM : gaussianMovingWalkAffineMoment us x ≤
         338000 * (x + 1) := by
-      simpa only [us, m] using
+      simpa only [us, m] using!
         harperPositiveLogSteps_affineMoment_pow_two_le
           variance hlower hupper hx (k - 1)
     have hD : (vs.map Prod.snd).sum ≤ 24 := by
-      simpa only [vs] using
+      simpa only [vs] using!
         sum_harperPositiveLogSteps_snd_quadruping_le
           variance m ell hell_le
     have hP0 :=
@@ -1520,18 +1523,16 @@ theorem gaussianMovingWalkSurvives_iff_absoluteBarrier
   | nil =>
       simp [gaussianMovingWalkSurvives, gaussianWalkTimeBarrierSurvives]
   | cons step steps ih =>
-      simp only [gaussianMovingWalkSurvives,
-        gaussianWalkTimeBarrierSurvives,
-        gaussianMovingWalkAbsoluteBarrier_cons_zero,
-        gaussianMovingWalkAbsoluteBarrier_cons_succ]
-      rw [ih (s + omega 0) (x + step.2 - omega 0)]
-      constructor <;> rintro ⟨hfirst, htail⟩
-      · constructor
-        · linarith
-        · convert htail using 1 <;> ring
-      · constructor
-        · linarith
-        · convert htail using 1 <;> ring
+      change (omega 0 ≤ x + step.2 ∧ gaussianMovingWalkSurvives steps
+        (x + step.2 - omega 0) (fun i => omega i.succ)) ↔
+        (s + omega 0 ≤ gaussianMovingWalkAbsoluteBarrier (step :: steps) (s + x) 0 ∧
+        gaussianWalkTimeBarrierSurvives steps.length (s + omega 0)
+          (fun i : Fin steps.length => gaussianMovingWalkAbsoluteBarrier (step :: steps) (s + x) i.succ)
+          (fun i => omega i.succ))
+      rw [ih (s + omega 0) (x + step.2 - omega 0), gaussianMovingWalkAbsoluteBarrier_cons_zero,
+        show s + omega 0 + (x + step.2 - omega 0) = s + x + step.2 by ring]
+      simp_rw [gaussianMovingWalkAbsoluteBarrier_cons_succ]
+      rw [add_assoc, add_le_add_iff_left]
 
 theorem harperPositiveLogSteps_take
     (variance : ℕ → ℝ≥0) (start length k : ℕ) (hk : k ≤ length) :
@@ -1542,9 +1543,9 @@ theorem harperPositiveLogSteps_take
         harperPositiveLogSteps variance start k ++
           harperPositiveLogSteps variance (start + k) (length - k) := by
     have happ := harperPositiveLogSteps_append variance start k (length - k)
-    simpa only [Nat.add_sub_of_le hk] using happ
+    simpa only [Nat.add_sub_of_le hk] using! happ
   rw [hsplit]
-  simpa only [harperPositiveLogSteps_length] using
+  simpa only [harperPositiveLogSteps_length] using!
     (List.take_left (l₁ := harperPositiveLogSteps variance start k)
       (l₂ := harperPositiveLogSteps variance (start + k) (length - k)))
 
@@ -1560,7 +1561,7 @@ theorem harperPositiveLogSteps_absoluteBarrier
   rw [harperPositiveLogSteps_take variance start length (i.val + 1)]
   · rw [sum_harperPositiveLogSteps_snd]
     congr 2
-  · simpa only [harperPositiveLogSteps_length, Nat.add_one_le_iff] using i.isLt
+  · simpa only [harperPositiveLogSteps_length, Nat.add_one_le_iff] using! i.isLt
 
 theorem harperPositiveLogSteps_survives_iff_timeBarrier
     (variance : ℕ → ℝ≥0) (start n : ℕ) (s x : ℝ)
@@ -1592,7 +1593,7 @@ theorem harperPositiveLogSteps_survives_iff_timeBarrier
     simp only [finCongr_symm_apply_coe]
   have heta : (fun j ↦ eta ((finCongr hlen).symm j)) = omega := by
     funext i
-    simp [eta, hlen]
+    simp [eta]
   rw [hb, heta]
 
 /-- Extend a finite variance schedule by the lower endpoint of the admissible
@@ -1603,7 +1604,7 @@ def harperExtendFinVariance {n : ℕ} (variance : Fin n → ℝ≥0) : ℕ → �
 @[simp] theorem harperExtendFinVariance_apply_fin
     {n : ℕ} (variance : Fin n → ℝ≥0) (i : Fin n) :
     harperExtendFinVariance variance i.val = variance i := by
-  simp only [harperExtendFinVariance, dif_pos i.isLt]
+  simp only [harperExtendFinVariance, dite_eq_left i.isLt]
 
 /-- Finite product-measure form of the sharp positive-log Gaussian ballot
 estimate, uniform for every variance schedule in `[1/4,1]`. -/
@@ -1621,13 +1622,13 @@ theorem gaussianVarianceWalk_quarter_one_positiveLogBarrier_probability_le_fin
   have hlowerNat : ∀ j, (1 / 4 : ℝ≥0) ≤ varianceNat j := by
     intro j
     by_cases hj : j < n
-    · simpa only [varianceNat, harperExtendFinVariance, dif_pos hj] using
+    · simpa only [varianceNat, harperExtendFinVariance, dite_eq_left hj] using!
         hlower ⟨j, hj⟩
     · simp [varianceNat, harperExtendFinVariance, hj]
   have hupperNat : ∀ j, varianceNat j ≤ (1 : ℝ≥0) := by
     intro j
     by_cases hj : j < n
-    · simpa only [varianceNat, harperExtendFinVariance, dif_pos hj] using
+    · simpa only [varianceNat, harperExtendFinVariance, dite_eq_left hj] using!
         hupper ⟨j, hj⟩
     · simp [varianceNat, harperExtendFinVariance, hj]
   have hmain := harperPositiveLogSteps_probability_le
@@ -1666,13 +1667,13 @@ theorem gaussianVarianceWalk_quarter_one_positiveLogBarrier_probability_le_fin
       gaussianMovingWalkSurvivalSet steps x := by
     ext omega
     simp only [Set.mem_preimage, gaussianWalkTimeBarrierSet,
-      gaussianMovingWalkSurvivalSet, mem_setOf_eq]
+      gaussianMovingWalkSurvivalSet, mem_ofPred_eq]
     rw [hE]
     have hbridge := harperPositiveLogSteps_survives_iff_timeBarrier
       varianceNat 0 n 0 x (fun j ↦ omega (e.symm j))
     norm_num only [Nat.cast_one, Real.log_one, sub_zero] at hbridge
     simpa only [steps, e, zero_add, Nat.zero_add,
-      Equiv.symm_apply_apply] using hbridge.symm
+      Equiv.symm_apply_apply] using! hbridge.symm
   have htransport :
       (Measure.pi (fun i : Fin n ↦ gaussianReal 0 (variance i))).real
           (gaussianWalkTimeBarrierSet n 0
@@ -1684,97 +1685,7 @@ theorem gaussianVarianceWalk_quarter_one_positiveLogBarrier_probability_le_fin
       (measurableSet_gaussianWalkTimeBarrierSet n 0 _)]
     rw [hpre, hsource]
   rw [htransport]
-  simpa only [steps] using hmain
-
-/-- Adding the same constant to the already accumulated sum and to every
-absolute barrier value does not change survival. -/
-theorem gaussianWalkTimeBarrierSurvives_add_const
-    (n : ℕ) (c s : ℝ) (b omega : Fin n → ℝ) :
-    gaussianWalkTimeBarrierSurvives n (s + c) (fun i ↦ b i + c) omega ↔
-      gaussianWalkTimeBarrierSurvives n s b omega := by
-  induction n generalizing s with
-  | zero => simp [gaussianWalkTimeBarrierSurvives]
-  | succ n ih =>
-      simp only [gaussianWalkTimeBarrierSurvives]
-      constructor <;> rintro ⟨hfirst, htail⟩
-      · constructor
-        · linarith
-        · have ht : gaussianWalkTimeBarrierSurvives n
-              ((s + omega 0) + c) (fun i ↦ b i.succ + c)
-              (fun i ↦ omega i.succ) := by
-            convert htail using 1 <;> ring
-          exact (ih (s := s + omega 0) (b := fun i ↦ b i.succ)
-            (omega := fun i ↦ omega i.succ)).mp ht
-      · constructor
-        · linarith
-        · have ht := (ih (s := s + omega 0) (b := fun i ↦ b i.succ)
-            (omega := fun i ↦ omega i.succ)).mpr htail
-          convert ht using 1 <;> ring
-
-/-- Starting the positive logarithmic schedule later only lowers its rise. -/
-theorem positiveLogDifference_start_le (start i : ℕ) :
-    Real.log ((start + i + 2 : ℕ) : ℝ) -
-        Real.log ((start + 1 : ℕ) : ℝ) ≤
-      Real.log ((i + 2 : ℕ) : ℝ) := by
-  have hs : 0 ≤ (start : ℝ) := by positivity
-  have hi : 0 ≤ (i : ℝ) := by positivity
-  have hprod : 0 ≤ (start : ℝ) * ((i : ℝ) + 1) :=
-    mul_nonneg hs (by linarith)
-  have hcast : ((start + i + 2 : ℕ) : ℝ) ≤
-      ((start + 1 : ℕ) : ℝ) * ((i + 2 : ℕ) : ℝ) := by
-    push_cast
-    nlinarith
-  have hlog := Real.log_le_log (by positivity) hcast
-  rw [Real.log_mul (by positivity) (by positivity)] at hlog
-  linarith
-
-/-- Arbitrary-start and arbitrary-base form used by scheduled mixtures.  The
-constant is independent of the schedule start. -/
-theorem gaussianVarianceWalk_quarter_one_positiveLogBarrier_probability_le_fin_start
-    (n : ℕ) (hn : 0 < n) (variance : Fin n → ℝ≥0)
-    (start : ℕ) (s : ℝ) {x : ℝ} (hx : 0 ≤ x)
-    (hlower : ∀ i, (1 / 4 : ℝ≥0) ≤ variance i)
-    (hupper : ∀ i, variance i ≤ (1 : ℝ≥0)) :
-    (Measure.pi (fun i : Fin n ↦ gaussianReal 0 (variance i))).real
-        (gaussianWalkTimeBarrierSet n s
-          (fun i ↦ s + x + 8 *
-            (Real.log ((start + i.val + 2 : ℕ) : ℝ) -
-              Real.log ((start + 1 : ℕ) : ℝ)))) ≤
-      44000000 * (x + 1) / Real.sqrt (n : ℝ) := by
-  let μ := Measure.pi (fun i : Fin n ↦ gaussianReal 0 (variance i))
-  let bstart : Fin n → ℝ := fun i ↦ s + x + 8 *
-    (Real.log ((start + i.val + 2 : ℕ) : ℝ) -
-      Real.log ((start + 1 : ℕ) : ℝ))
-  let bzeroS : Fin n → ℝ := fun i ↦
-    s + x + 8 * Real.log ((i.val + 2 : ℕ) : ℝ)
-  let bzero : Fin n → ℝ := fun i ↦
-    x + 8 * Real.log ((i.val + 2 : ℕ) : ℝ)
-  have hbarrier : ∀ i, bstart i ≤ bzeroS i := by
-    intro i
-    dsimp only [bstart, bzeroS]
-    have hlog := positiveLogDifference_start_le start i.val
-    nlinarith
-  have hsubset : gaussianWalkTimeBarrierSet n s bstart ⊆
-      gaussianWalkTimeBarrierSet n s bzeroS := by
-    intro omega homega
-    exact gaussianWalkTimeBarrierSurvives_mono n s hbarrier homega
-  have hshift : gaussianWalkTimeBarrierSet n s bzeroS =
-      gaussianWalkTimeBarrierSet n 0 bzero := by
-    ext omega
-    simp only [gaussianWalkTimeBarrierSet, mem_setOf_eq]
-    have h := gaussianWalkTimeBarrierSurvives_add_const
-      n s 0 bzero omega
-    simpa only [zero_add, add_zero, bzeroS, bzero, add_assoc, add_comm,
-      add_left_comm] using h
-  calc
-    μ.real (gaussianWalkTimeBarrierSet n s bstart) ≤
-        μ.real (gaussianWalkTimeBarrierSet n s bzeroS) := by
-      exact measureReal_mono hsubset
-        (measure_ne_top μ (gaussianWalkTimeBarrierSet n s bzeroS))
-    _ = μ.real (gaussianWalkTimeBarrierSet n 0 bzero) := by rw [hshift]
-    _ ≤ 44000000 * (x + 1) / Real.sqrt (n : ℝ) := by
-      exact gaussianVarianceWalk_quarter_one_positiveLogBarrier_probability_le_fin
-        n hn variance hx hlower hupper
+  simpa only [steps] using! hmain
 
 end
 end Problem520

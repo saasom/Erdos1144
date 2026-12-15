@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateWeightedEulerFractional
+module
+
+public import Erdos.Problem1144.HarperCandidateWeightedEulerFractional
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators
@@ -58,7 +63,7 @@ private theorem finite_integral_swap {Ω : Type*} [Fintype Ω]
     (∫ ω, (∫ t in Icc u v, f ω t) ∂P) =
       ∫ t in Icc u v, ∫ ω, f ω t ∂P := by
   simp_rw [integral_fintype (Integrable.of_finite : Integrable _ P), smul_eq_mul]
-  rw [integral_finset_sum _ (fun ω _ ↦ (hf ω).const_mul _)]
+  rw [integral_finsetSum _ (fun ω _ ↦ (hf ω).const_mul _)]
   simp_rw [integral_const_mul]
 
 private theorem finite_jensen {Ω : Type*} [Fintype Ω]
@@ -78,7 +83,7 @@ private theorem finite_eighth_moment_split {Ω : Type*} [Fintype Ω]
       (∫ ω, A ω ^ (1 / 4 : ℝ) ∂P) ^ (1 / 2 : ℝ) *
         (∫ ω, R ω ∂P) ^ (1 / 8 : ℝ) := by
   have hm (f : Ω → ℝ) : MemLp f (ENNReal.ofReal (2 : ℝ)) P :=
-    ⟨(measurable_of_finite f).aestronglyMeasurable, eLpNorm_lt_top_of_finite⟩
+    eLpNorm_lt_top_of_finite (measurable_of_finite f).aestronglyMeasurable
   have h := integral_mul_le_Lp_mul_Lq_of_nonneg
     (μ := P) (p := (2 : ℝ)) (q := (2 : ℝ))
     (Real.holderConjugate_iff.mpr (by norm_num))

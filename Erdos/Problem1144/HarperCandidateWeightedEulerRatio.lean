@@ -1,7 +1,9 @@
-import Erdos.Problem1144.HarperRankinEulerProduct
-import Erdos.Problem520.HarperFairEulerProduct
-import Erdos.Problem520.MertensProduct
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
+module
+
+public import Erdos.Problem1144.HarperRankinEulerProduct
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators
@@ -36,7 +38,7 @@ private theorem shifted_radius_sq_le_half {p : ℕ} (hp : p.Prime)
     harperRankinEulerRadius p a ^ 2 ≤ 1 / 2 := by
   refine (shifted_radius_sq_le_inv hp ha).trans ?_
   have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast hp.two_le
-  simpa using inv_anti₀ (by norm_num : (0 : ℝ) < 2) hp2
+  simpa using! inv_anti₀ (by norm_num : (0 : ℝ) < 2) hp2
 
 private theorem scalar_euler_ratio_mean {r c : ℝ}
     (hr : 0 ≤ r) (hr2 : r ^ 2 ≤ 1 / 2) :
@@ -63,9 +65,9 @@ theorem candidate_integral_shifted_euler_ratio_prime {p : ℕ}
           (1 - harperRankinEulerRadius p a ^ 2) ^ 2 := by
   rw [Problem520.integral_coin_bool]
   simp only [harperRankinCoordinateFactor, harperRankinEulerFactor_eq,
-    Problem520.ε, Bool.false_eq_true, if_false, if_true, zero_mul,
+    Problem520.ε, Bool.false_eq_true, ite_false, ite_true, zero_mul,
     Real.cos_zero, mul_one]
-  convert scalar_euler_ratio_mean
+  convert! scalar_euler_ratio_mean
     (harperRankinEulerRadius_nonneg p a) (shifted_radius_sq_le_half hp ha)
     using 1
   ring
@@ -102,9 +104,9 @@ theorem candidate_integral_shifted_euler_ratio_prime_le_exp {p : ℕ}
       _ = _ := by dsimp [θ]; ring
   calc
     _ ≤ 1 + (8 * t ^ 2 * Real.log (p : ℝ) ^ 2 / (p : ℝ)) := by
-      simpa only [add_comm] using add_le_add_left hratio 1
+      simpa only [add_comm] using! add_le_add_left hratio 1
     _ ≤ _ := by
-      simpa only [add_comm] using
+      simpa only [add_comm] using!
         (Real.add_one_le_exp (8 * t ^ 2 * Real.log (p : ℝ) ^ 2 / (p : ℝ)))
 
 /-- Literal quotient of the finite shifted squared Euler products. -/
@@ -161,7 +163,7 @@ theorem candidate_integral_shifted_euler_ratio_le_exp (y : ℕ)
   calc
     _ ≤ ∏ p ∈ (y + 1).primesBelow,
         Real.exp (8 * t ^ 2 * Real.log (p : ℝ) ^ 2 / (p : ℝ)) := by
-      apply Finset.prod_le_prod
+      apply Finset.prod_le_prod₀
       · intro p hp
         have hc : 0 ≤ 1 - Real.cos (t * Real.log (p : ℝ)) :=
           sub_nonneg.mpr (Real.cos_le_one _)
@@ -210,11 +212,11 @@ theorem candidate_integral_shifted_euler_ratio_local_le {y : ℕ}
   have hl2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
   have h2y : Real.log 2 ≤ Real.log (y : ℝ) := Real.log_le_log (by norm_num) (by exact_mod_cast hy)
   have ht2 : t ^ 2 ≤ (Real.log (y : ℝ))⁻¹ ^ 2 := by
-    simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg t) ht 2
+    simpa only [sq_abs] using! pow_le_pow_left₀ (abs_nonneg t) ht 2
   have hC : 0 ≤ Real.log 4 + 4 := by positivity
   have hlocal : t ^ 2 * Real.log (y : ℝ) ^ 2 ≤ 1 := by
     have h := mul_le_mul_of_nonneg_right ht2 (sq_nonneg (Real.log (y : ℝ)))
-    simpa [← mul_pow, hly.ne'] using h
+    simpa [← mul_pow, hly.ne'] using! h
   have hcoeff : 1 + (Real.log 4 + 4) / Real.log (y : ℝ) ≤
       1 + (Real.log 4 + 4) / Real.log 2 := by
     gcongr

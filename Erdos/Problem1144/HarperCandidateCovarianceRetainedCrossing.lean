@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateCovarianceRetainedComparison
-import Erdos.Problem1144.HarperCandidateCovarianceRetainedDegree
-import Erdos.Problem1144.HarperCandidateGaussianSelectedLower
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceRetainedComparison
+public import Erdos.Problem1144.HarperCandidateCovarianceRetainedDegree
+public import Erdos.Problem1144.HarperCandidateGaussianSelectedLower
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Matrix
 open scoped BigOperators
@@ -43,7 +48,7 @@ theorem candidate_retainedWhiteKernel_filtered_degree_le
   have hnat : ((Finset.range Ngrid).filter fun j : ℕ => θ ≤ |∫ r, f (u i) r *
       f (origin + j * (2 * Real.pi)) r|).card ≤ degree := by
     exact_mod_cast hraw.trans hb
-  simpa only [candidateWeightedGram, one_mul, f, u] using hcard.trans hnat
+  simpa only [candidateWeightedGram, one_mul, f, u] using! hcard.trans hnat
 
 /-- The actual retained Euler Gaussian law crosses with probability at least
 one quarter of any common event carrying its variance floor and row control.
@@ -81,13 +86,13 @@ theorem candidate_retainedEuler_crossing_ge_quarter_of_control
       (candidate_retainedFrequencySet_subset_band _ _ _ _ _ _ ω le_rfl) B _ hT
   let C := fun ω => candidateWeightedGram volume (fun i => f i ω) (fun _ => 1)
   have hpos (ω : Omega) : (C ω).PosSemidef := candidateWeightedGram_posSemidef _ _ _
-    (fun i j => by simpa only [one_mul] using (hf2 ω i).integrable_mul (hf2 ω j))
+    (fun i j => by simpa only [one_mul] using! (hf2 ω i).integrable_mul (hf2 ω j))
     (ae_of_all _ fun _ => Or.inl zero_le_one)
   apply candidate_integral_gaussian_selected_ge_quarter_of_bad_degree Q C
     (candidate_measurable_random_gram volume f hf) hpos J hJ G hG
     (fun _ => degree) (fun _ => v) hK (fun _ _ => hv)
   · intro ω hω i hi
-    simpa only [C, candidateWeightedGram, one_mul, ← sq, f, S] using hdiag ω hω i hi
+    simpa only [C, candidateWeightedGram, one_mul, ← sq, f, S] using! hdiag ω hω i hi
   · intro ω hω i _
     exact candidate_retainedWhiteKernel_filtered_degree_le start stop a depth M W d hT hTB hθ hθv
       Ngrid k degree hb (hcontrol ω hω) origin (J ω) i

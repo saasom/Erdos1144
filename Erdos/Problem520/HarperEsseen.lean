@@ -1,6 +1,10 @@
-import Erdos.Problem520.HarperBlockGaussian
-import Mathlib.Probability.CDF
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+module
+
+public import Erdos.Problem520.HarperBlockGaussian
+public import Mathlib.Probability.CDF
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped Interval
@@ -69,7 +73,7 @@ private theorem integrable_comp_sub_of_mem_Icc
     (hFmeas.comp (measurable_const.sub measurable_id)).aestronglyMeasurable ?_
   filter_upwards with y
   rw [Real.norm_eq_abs, abs_of_nonneg (hF (x - y)).1]
-  simpa using (hF (x - y)).2
+  simpa using! (hF (x - y)).2
 
 private theorem integrable_indicator_real
     {κ : Measure ℝ} [IsProbabilityMeasure κ]
@@ -155,7 +159,7 @@ theorem abs_sub_le_of_smooth_le
           (∫ y, F x - G x - 2 * M * δ -
               2 * B * bad.indicator (fun _ : ℝ ↦ (1 : ℝ)) y ∂κ) ≤
             ∫ y, F (z - y) - G (z - y) ∂κ := by
-        simpa only [Pi.sub_apply] using
+        simpa only [Pi.sub_apply] using!
           (integral_mono hconstInt hdiffInt hpoint)
       have hleft :
           (∫ y, F x - G x - 2 * M * δ -
@@ -164,7 +168,7 @@ theorem abs_sub_le_of_smooth_le
         have hi :
             (∫ a, bad.indicator (fun _ : ℝ ↦ (1 : ℝ)) a ∂κ) =
               κ.real bad := by
-          simpa only using (integral_indicator_one (μ := κ) hbad)
+          simpa only using! (integral_indicator_one (μ := κ) hbad)
         rw [integral_sub (integrable_const _) (hind.const_mul (2 * B)),
           integral_const, probReal_univ, one_smul,
           integral_const_mul, hi]
@@ -177,7 +181,7 @@ theorem abs_sub_le_of_smooth_le
     have hsmoothUpper :
         harperSmooth κ F z - harperSmooth κ G z ≤ ε :=
       le_trans (le_abs_self _) (hsmooth z)
-    have htail' : κ.real bad ≤ α := by simpa [bad] using htail
+    have htail' : κ.real bad ≤ α := by simpa [bad] using! htail
     calc
       F x - G x ≤ ε + 2 * M * δ + 2 * B * κ.real bad := by linarith
       _ ≤ ε + 2 * M * δ + 2 * B * α := by
@@ -232,7 +236,7 @@ theorem abs_sub_le_of_smooth_le
           (∫ y, F (z - y) - G (z - y) ∂κ) ≤
             ∫ y, F x - G x + 2 * M * δ +
               2 * B * bad.indicator (fun _ : ℝ ↦ (1 : ℝ)) y ∂κ := by
-        simpa only [Pi.sub_apply] using
+        simpa only [Pi.sub_apply] using!
           (integral_mono hdiffInt hconstInt hpoint)
       have hleft :
           (∫ y, F (z - y) - G (z - y) ∂κ) =
@@ -246,7 +250,7 @@ theorem abs_sub_le_of_smooth_le
         have hi :
             (∫ a, bad.indicator (fun _ : ℝ ↦ (1 : ℝ)) a ∂κ) =
               κ.real bad := by
-          simpa only using (integral_indicator_one (μ := κ) hbad)
+          simpa only using! (integral_indicator_one (μ := κ) hbad)
         rw [integral_add (integrable_const _) (hind.const_mul (2 * B)),
           integral_const, probReal_univ, one_smul,
           integral_const_mul, hi]
@@ -254,7 +258,7 @@ theorem abs_sub_le_of_smooth_le
     have hsmoothLower :
         -ε ≤ harperSmooth κ F z - harperSmooth κ G z :=
       (neg_le_of_abs_le (hsmooth z))
-    have htail' : κ.real bad ≤ α := by simpa [bad] using htail
+    have htail' : κ.real bad ≤ α := by simpa [bad] using! htail
     calc
       -(ε + 2 * M * δ + 2 * B * α) ≤
           -(ε + 2 * M * δ + 2 * B * κ.real bad) := by
@@ -325,30 +329,6 @@ theorem harperCDFDistance_le_of_smooth_le
     (fun x ↦ ⟨cdf_nonneg ν x, cdf_le_one ν x⟩)
     hνlip hM hδ hαhalf htail hsmooth
 
-/-- Explicit `O(1/T)` form.  A kernel concentrated at scale `c/T` and a
-smoothed comparison of size `E/T` give a Kolmogorov comparison of size a
-fixed constant times `1/T`. -/
-theorem harperCDFDistance_le_inv_of_smooth_le
-    (μ ν κ : Measure ℝ)
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
-    [IsProbabilityMeasure κ]
-    {M c α E T : ℝ}
-    (hνlip : ∀ x y, |cdf ν x - cdf ν y| ≤ M * |x - y|)
-    (hM : 0 ≤ M) (hc : 0 ≤ c) (hT : 0 < T)
-    (hαhalf : 2 * α < 1)
-    (htail : κ.real {y | c / T < |y|} ≤ α)
-    (hsmooth : ∀ x,
-      |harperSmooth κ (cdf μ) x - harperSmooth κ (cdf ν) x| ≤ E / T) :
-    harperCDFDistance μ ν ≤
-      (E + 2 * M * c) / ((1 - 2 * α) * T) := by
-  have hbase := harperCDFDistance_le_of_smooth_le μ ν κ hνlip hM
-    (div_nonneg hc hT.le) hαhalf htail hsmooth
-  calc
-    harperCDFDistance μ ν ≤
-        (E / T + 2 * M * (c / T)) / (1 - 2 * α) := hbase
-    _ = (E + 2 * M * c) / ((1 - 2 * α) * T) := by
-      field_simp
-
 /-! ## The low-frequency Esseen integral -/
 
 theorem continuous_harperTiltedLinearPrimeCharacteristic
@@ -362,7 +342,7 @@ theorem continuous_harperTiltedLinearPrimeCharacteristic
     funext v
     rw [harperTiltedLinearPrimeCharacteristic,
       integral_fintype Integrable.of_finite]
-    rfl
+
   rw [hrepr]
   unfold harperCharacteristicExponent
   fun_prop
@@ -378,7 +358,7 @@ theorem continuous_harperTiltedLinearPrimeBlockCharacteristic
     funext v
     exact harperTiltedLinearPrimeBlockCharacteristic_eq_prod y S t u v
   rw [hrepr]
-  exact continuous_finset_prod S fun p _ ↦
+  exact continuous_finsetProd S fun p _ ↦
     continuous_harperTiltedLinearPrimeCharacteristic p.1 t u
 
 theorem continuous_harperBlockGaussianCharacteristic
@@ -419,7 +399,7 @@ theorem harperEsseenIntegrand_le_of_cubic_quartic
   · subst t
     simp [harperEsseenIntegrand]
   · have habs : 0 < |t| := abs_pos.mpr ht0
-    rw [harperEsseenIntegrand, if_neg ht0]
+    rw [harperEsseenIntegrand, ite_eq_right ht0]
     apply (div_le_iff₀ habs).2
     calc
       ‖φ t - ψ t‖ ≤ A * |t| ^ 3 + B * |t| ^ 4 := hφψ

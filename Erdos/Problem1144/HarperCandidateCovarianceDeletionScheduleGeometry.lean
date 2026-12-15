@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceParameterBounds
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceParameterBounds
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter
 open scoped Topology
@@ -28,7 +33,7 @@ theorem candidate_eventually_covarianceSchedule_length_log_bounds (J : ℕ) :
     have h₁ : Tendsto (fun q : ℝ => D / q) atTop (𝓝 0) :=
       tendsto_const_nhds.div_atTop tendsto_id
     have h₂ := Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero.const_mul 2
-    simpa only [zero_add, mul_zero] using h₁.add h₂
+    simpa only [zero_add, mul_zero] using! h₁.add h₂
   have hq2 : Tendsto (fun T : ℝ => Real.log T ^ 2) atTop atTop :=
     (tendsto_pow_atTop (by norm_num : (2 : ℕ) ≠ 0)).comp Real.tendsto_log_atTop
   filter_upwards [eventually_ge_atTop (Real.log (Problem520.harperBlockEndpoint 0 : ℝ)),
@@ -40,7 +45,7 @@ theorem candidate_eventually_covarianceSchedule_length_log_bounds (J : ℕ) :
   let q := Real.log T
   let start := candidateCovarianceScheduleStart J T
   let N := candidateCovarianceScheduleLength J T
-  have hST : start ≤ candidateEulerTopIndex T := by simpa [start] using hroom
+  have hST : start ≤ candidateEulerTopIndex T := by simpa [start] using! hroom
   have hsum : start + N = candidateEulerTopIndex T := by
     dsimp only [N, start, candidateCovarianceScheduleLength]
     omega
@@ -53,7 +58,7 @@ theorem candidate_eventually_covarianceSchedule_length_log_bounds (J : ℕ) :
   have hLo : q - Real.log 2 <
       Real.log (Real.log (candidateEulerTopCutoff T : ℝ)) := by
     have hh := Real.log_lt_log (by positivity : 0 < T / 2) hlo
-    simpa only [Real.log_div hT0.ne' (by norm_num : (2 : ℝ) ≠ 0), q] using hh
+    simpa only [Real.log_div hT0.ne' (by norm_num : (2 : ℝ) ≠ 0), q] using! hh
   have hHi : Real.log (Real.log (candidateEulerTopCutoff T : ℝ)) ≤ q :=
     Real.log_le_log (lt_of_lt_of_le (by norm_num)
       (Problem520.one_le_log_harperBlockEndpoint _)) hhi
@@ -77,7 +82,7 @@ theorem candidate_eventually_covarianceSchedule_length_log_bounds (J : ℕ) :
   have hs' : D + 2 * Real.log q < q / 2 := by
     change D / q + 2 * (Real.log q / q) < 1 / 2 at hsmall
     have hh := (div_lt_iff₀ hq0).mp (show (D + 2 * Real.log q) / q < 1 / 2 by
-      convert hsmall using 1 <;> ring)
+      convert! hsmall using 1; ring)
     linarith
   rw [he] at hLo hHi
   dsimp only [D] at hs'

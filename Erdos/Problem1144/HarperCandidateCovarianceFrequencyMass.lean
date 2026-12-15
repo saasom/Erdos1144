@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovariancePerronTail
-import Erdos.Problem520.HarperParsevalTail
+module
+
+public import Erdos.Problem1144.HarperCandidateCovariancePerronTail
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped Topology
@@ -29,12 +33,12 @@ theorem candidate_integral_angularCauchyWeight :
       fun t : ℝ => 4 * (1 + (2 * t) ^ 2)⁻¹ := by
     funext t
     field_simp
-    <;> ring
+   ; ring
   rw [heq, integral_const_mul,
     Measure.integral_comp_mul_left (fun x : ℝ => (1 + x ^ 2)⁻¹) 2,
     integral_univ_inv_one_add_sq]
   norm_num [smul_eq_mul]
-  <;> ring
+ ; ring
 
 /-- Euler Fourier energy on a measurable graph of frequency deletions. -/
 noncomputable def candidateEulerFrequencyMass (y : ℕ) (I : Set ℝ)
@@ -50,11 +54,6 @@ theorem candidate_eulerFrequencyMass_eq_angular (y : ℕ) (I : Set ℝ)
       ∫ t in I, G.indicator (fun z => ‖candidateEulerAngularApprox y 0 z.2 z.1‖ ^ 2) (t, ω) := by
   simp_rw [candidate_criticalEuler_norm_sq_eq_cauchyDensity]
   rfl
-
-theorem candidate_measurable_eulerFrequencyMass (y : ℕ) (I : Set ℝ)
-    {G : Set (ℝ × Problem520.Omega)} (hG : MeasurableSet G) :
-    Measurable (candidateEulerFrequencyMass y I G) :=
-  ((Problem520.measurable_harperEulerDensity_div_cauchyKernel_joint y).indicator hG).stronglyMeasurable.integral_prod_left'.measurable
 
 theorem candidate_eulerFrequencyMass_nonneg (y : ℕ) (I : Set ℝ)
     (G : Set (ℝ × Problem520.Omega)) (ω : Problem520.Omega) :
@@ -81,7 +80,7 @@ theorem candidate_integrable_eulerFrequencyMass_product (y : ℕ) (I : Set ℝ)
     have hden : 0 < (1 / 2 : ℝ) ^ 2 + z.1 ^ 2 := by positivity
     rw [Real.norm_eq_abs, abs_of_nonneg
       (div_nonneg (Problem520.harperEulerDensity_nonneg y z.2 z.1) hden.le)]
-    simpa only [mul_one, mul_one_div] using
+    simpa only [mul_one, mul_one_div] using!
       div_le_div_of_nonneg_right (Problem520.harperEulerDensity_le_uniformBound y z.2 z.1) hden.le
 
 theorem candidate_integrable_eulerFrequencyMass (y : ℕ) (I : Set ℝ)

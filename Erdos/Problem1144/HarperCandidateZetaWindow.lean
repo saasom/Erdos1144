@@ -1,4 +1,9 @@
-import Erdos.Problem520.External.PNT.ZetaBounds
+module
+
+public import Erdos.Problem520.External.PNT.ZetaBounds
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Complex Filter Set Topology
 
@@ -23,7 +28,7 @@ theorem continuousAt_harperPoleRemovedZetaInv_one :
   classical
   rw [harperPoleRemovedZetaInv, continuousAt_update_same]
   have hnum : Tendsto (fun s : ℂ ↦ s - 1) (𝓝[≠] 1) (𝓝 0) := by
-    simpa using (tendsto_id.sub_const (1 : ℂ)).mono_left
+    simpa using! (tendsto_id.sub_const (1 : ℂ)).mono_left
       (show 𝓝[≠] (1 : ℂ) ≤ 𝓝 1 from inf_le_left)
   have h := hnum.div riemannZeta_residue_one (by norm_num : (1 : ℂ) ≠ 0)
   simp only [zero_div] at h
@@ -64,10 +69,10 @@ theorem exists_harperZetaInv_boundedHeight :
     · rw [h]
       exact (le_max_right B (1 / ‖riemannZeta 1‖)).trans (le_add_of_nonneg_right zero_le_one)
     · have hs : (v : ℂ) + u * I ∈ K := by
-        simpa [K, Complex.mem_reProdIm, abs_le] using And.intro hv (abs_le.mp hu)
+        simpa [K, Complex.mem_reProdIm, abs_le] using! And.intro hv (abs_le.mp hu)
       have hbound := hB (mem_image_of_mem (fun s ↦ ‖harperPoleRemovedZetaInv s‖) hs)
       have hbound' : 1 / ‖riemannZeta (v + u * I)‖ ≤ B := by
-        simpa [harperPoleRemovedZetaInv, Function.update_of_ne h, norm_inv] using hbound
+        simpa [harperPoleRemovedZetaInv, Function.update_of_ne h, norm_inv] using! hbound
       calc
         _ ≤ B := hbound'
         _ ≤ max B (1 / ‖riemannZeta 1‖) := le_max_left _ _
@@ -87,7 +92,7 @@ theorem exists_harperZetaInv_spectralWindow :
   have hApos : 0 < A := hA.1
   have hlog : 1 < Real.log (H + 4) := by
     have := logt_gt_one (t := H + 4) (by linarith)
-    simpa [abs_of_nonneg (show 0 ≤ H + 4 by linarith)] using this
+    simpa [abs_of_nonneg (show 0 ≤ H + 4 by linarith)] using! this
   have hlog9 : 1 ≤ Real.log (H + 4) ^ 9 := one_le_pow₀ hlog.le
   have hlog7 : 1 ≤ Real.log (H + 4) ^ 7 := one_le_pow₀ hlog.le
   have hwidth_one : η ≤ 1 := by
@@ -128,7 +133,7 @@ theorem eventually_harperCandidate_zetaWindow_width
   have hvanish : Tendsto (fun T : ℝ ↦
       (2 * κ * 3 ^ 9) * (Real.log T ^ 10 / T)) atTop (𝓝 0) := by
     have h := (Real.isLittleO_pow_log_id_atTop (n := 10)).tendsto_div_nhds_zero
-    simpa only [id_eq, mul_zero] using h.const_mul (2 * κ * 3 ^ 9)
+    simpa only [id_eq, mul_zero] using! h.const_mul (2 * κ * 3 ^ 9)
   filter_upwards [eventually_ge_atTop (4 : ℝ),
     Real.tendsto_log_atTop.eventually_ge_atTop 1, hvanish.eventually (gt_mem_nhds hA)]
     with T hT hlogT hbound

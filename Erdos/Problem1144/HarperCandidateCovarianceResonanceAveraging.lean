@@ -1,4 +1,11 @@
-import Erdos.Problem1144.HarperCandidateCovarianceResonanceLabels
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateCovarianceResonanceLabels
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Finset
 open scoped BigOperators
@@ -50,9 +57,9 @@ theorem candidate_integral_ae_bounded_resonance_le_sum
   rw [← integral_indicator hE]
   calc
     _ ≤ ∫ ω, ∑ m ∈ L, (C m).indicator f ω ∂μ :=
-      integral_mono_ae (hf.indicator hE) (integrable_finset_sum L fun m _ => hCi m) hpoint
+      integral_mono_ae (hf.indicator hE) (integrable_finsetSum L fun m _ => hCi m) hpoint
     _ = ∑ m ∈ L, ∫ ω, (C m).indicator f ω ∂μ :=
-      integral_finset_sum L fun m _ => hCi m
+      integral_finsetSum L fun m _ => hCi m
     _ = _ := Finset.sum_congr rfl fun m _ => integral_indicator (hC m)
 
 end Erdos.Problem1144

@@ -1,6 +1,10 @@
-import Erdos.Problem1144.HarperCandidateLogScreen
-import Mathlib.LinearAlgebra.Matrix.PosDef
-import Mathlib.MeasureTheory.Integral.Bochner.Set
+module
+
+public import Erdos.Problem1144.HarperCandidateLogScreen
+public import Mathlib.LinearAlgebra.Matrix.PosDef
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped BigOperators
@@ -34,14 +38,14 @@ theorem candidateWeightedGram_quadratic
   have hinner (i : ι) :
       (∫ v, ∑ j, x i * (w v * f i v * f j v) * x j ∂μ) =
         ∑ j, x i * (∫ v, w v * f i v * f j v ∂μ) * x j := by
-    rw [integral_finset_sum Finset.univ
+    rw [integral_finsetSum Finset.univ
       (fun j _ => ((hi i j).const_mul (x i)).mul_const (x j))]
     simp only [integral_mul_const, integral_const_mul]
-  rw [heq, integral_finset_sum]
+  rw [heq, integral_finsetSum]
   · simp_rw [hinner]
     simp [candidateWeightedGram, dotProduct, Matrix.mulVec, Finset.mul_sum, mul_assoc]
   · intro i _
-    exact integrable_finset_sum _ fun j _ => ((hi i j).const_mul _).mul_const _
+    exact integrable_finsetSum _ fun j _ => ((hi i j).const_mul _).mul_const _
 
 /-- A nonnegative scalar weight on the active feature support gives a positive
 semidefinite Gram matrix. No probabilistic comparison is assumed. -/
@@ -51,7 +55,7 @@ theorem candidateWeightedGram_posSemidef
     (hi : ∀ i j, Integrable (fun v => w v * f i v * f j v) μ)
     (hw : ∀ᵐ v ∂μ, 0 ≤ w v ∨ ∀ i, f i v = 0) :
     (candidateWeightedGram μ f w).PosSemidef := by
-  letI := Fintype.ofFinite ι
+  let := Fintype.ofFinite ι
   apply Matrix.PosSemidef.of_dotProduct_mulVec_nonneg
   · apply Matrix.IsHermitian.ext
     intro i j
@@ -87,7 +91,7 @@ theorem candidateWeightedGram_sub_posSemidef
   rw [heq]
   apply candidateWeightedGram_posSemidef
   · intro i j
-    simpa only [sub_mul] using (hi₁ i j).sub (hi₀ i j)
+    simpa only [sub_mul] using! (hi₁ i j).sub (hi₀ i j)
   · filter_upwards [hw] with v hv
     exact hv.imp sub_nonneg.mpr id
 
@@ -194,7 +198,7 @@ theorem candidate_stationary_squarefree_covariance_domination
   apply candidateWeightedGram_sub_posSemidef
   · intro i j
     have hi := (integrable_indicator_iff measurableSet_Ici).mpr (hiC i j)
-    convert hi using 1
+    convert! hi using 1
     funext v
     by_cases hv : v ∈ Ici V <;> simp [hv]
   · exact hiQ
@@ -230,7 +234,7 @@ theorem candidate_complete_white_covariance_domination
   apply candidateWeightedGram_sub_posSemidef
   · exact hiQ
   · intro i j
-    convert (hiC i j).const_mul (β * Real.exp (2 * σ * D)) using 1
+    convert! (hiC i j).const_mul (β * Real.exp (2 * σ * D)) using 1
     funext v
     ring
   · filter_upwards [ae_restrict_mem measurableSet_Ici] with v hv
@@ -248,11 +252,11 @@ theorem candidate_complete_white_covariance_domination
         exact mul_le_mul_of_nonneg_left (by linarith [huD i]) (by positivity)
       have hrec : 1 / T ≤ β / v := by
         apply (div_le_div_iff₀ hT hvT).mpr
-        simpa only [one_mul] using hvi.trans (huβ i)
+        simpa only [one_mul] using! hvi.trans (huβ i)
       calc
         _ ≤ Real.exp (2 * σ * D) / T := div_le_div_of_nonneg_right hE hT.le
         _ ≤ Real.exp (2 * σ * D) * (β / v) := by
-          simpa only [mul_one_div] using mul_le_mul_of_nonneg_left hrec (Real.exp_pos _).le
+          simpa only [mul_one_div] using! mul_le_mul_of_nonneg_left hrec (Real.exp_pos _).le
         _ = _ := by ring
 
 /-- The rescaled covariance in equation (26) is exactly the integrated
@@ -288,8 +292,3 @@ theorem candidate_truncated_covariance_rescale_eq
   ring
 
 end Erdos.Problem1144
-
-#print axioms Erdos.Problem1144.candidateWeightedGram_sub_posSemidef
-#print axioms Erdos.Problem1144.candidate_stationary_squarefree_covariance_domination
-#print axioms Erdos.Problem1144.candidate_complete_white_covariance_domination
-#print axioms Erdos.Problem1144.candidate_truncated_covariance_rescale_eq

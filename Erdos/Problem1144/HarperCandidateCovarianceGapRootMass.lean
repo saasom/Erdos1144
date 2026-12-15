@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceResonanceSliceGapMass
-import Erdos.Problem520.HarperGaussianWalk
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceResonanceSliceGapMass
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped Interval
@@ -13,7 +17,7 @@ private theorem integral_abs_eq_twice {f : ℝ → ℝ} (hf : Continuous f)
   let g := fun x : ℝ => f |x|
   have hg : Continuous g := hf.comp continuous_abs
   have he : (∫ x in (-R)..(0 : ℝ), g x) = ∫ x in (0 : ℝ)..R, g x := by
-    simpa only [g, abs_neg, neg_zero] using
+    simpa only [g, abs_neg, neg_zero] using!
       (intervalIntegral.integral_comp_neg (f := g) (a := (0 : ℝ)) (b := R)).symm
   have hp : (∫ x in (0 : ℝ)..R, g x) = ∫ x in (0 : ℝ)..R, f x := by
     apply intervalIntegral.integral_congr
@@ -46,7 +50,7 @@ theorem candidate_integral_sqrt_gapEnvelope_abs_le (start stop : ℕ)
   have hcs' : (∫ x in Icc (0 : ℝ) R, Real.sqrt (G x)) ≤
       Real.sqrt R * Real.sqrt (∫ x in Icc (0 : ℝ) R, G x) := by
     simpa only [measureReal_def, Measure.restrict_apply_univ, Real.volume_Icc,
-      sub_zero, ENNReal.toReal_ofReal hR] using hcs
+      sub_zero, ENNReal.toReal_ofReal hR] using! hcs
   dsimp only
   rw [integral_abs_eq_twice hc.sqrt hR]
   exact mul_le_mul_of_nonneg_left

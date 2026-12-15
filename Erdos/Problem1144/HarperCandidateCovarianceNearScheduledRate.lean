@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceNearBudget
-import Erdos.Problem1144.HarperCandidateCovarianceMomentRates
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceNearBudget
+public import Erdos.Problem1144.HarperCandidateCovarianceMomentRates
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter
 open scoped Topology
@@ -14,7 +19,7 @@ private theorem eventually_threshold_inverse (c : ℝ) (hc : 0 < c) :
     Real.tendsto_log_atTop.eventually_ge_atTop (2 / c)] with T hq hcq
   have hq0 : 0 < Real.log T := zero_lt_one.trans_le hq
   have hp : Real.log T ^ ((3 : ℝ) / 5) ≤ Real.log T := by
-    simpa using Real.rpow_le_rpow_of_exponent_le hq (by norm_num : (3 : ℝ) / 5 ≤ 1)
+    simpa using! Real.rpow_le_rpow_of_exponent_le hq (by norm_num : (3 : ℝ) / 5 ≤ 1)
   calc
     _ = (2 / c) * Real.log T ^ ((3 : ℝ) / 5) := by
       rw [show -(3 : ℝ) / 5 = -(3 / 5 : ℝ) by ring, Real.rpow_neg hq0.le]

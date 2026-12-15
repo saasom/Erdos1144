@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateOldTailGrid
-import Mathlib.Analysis.SpecificLimits.Basic
-import Mathlib.Analysis.SpecialFunctions.Log.Basic
+module
+
+public import Erdos.Problem1144.HarperCandidateOldTailGrid
+public import Mathlib.Analysis.SpecificLimits.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Filter Set
 open scoped BigOperators Topology
@@ -25,7 +30,7 @@ theorem candidateScheduleW_tendsto {κ : ℝ} (hκ : 0 < κ) :
 theorem candidateScheduleW_sq_div_tendsto {κ : ℝ} (hκ : 0 < κ) :
     Tendsto (fun T => candidateScheduleW κ T ^ 2 / T) atTop (𝓝 0) := by
   have hl : Tendsto (fun T : ℝ => κ ^ 2 * (Real.log T ^ 2 / T)) atTop (𝓝 0) := by
-    simpa using (Real.isLittleO_pow_log_id_atTop (n := 2)).tendsto_div_nhds_zero.const_mul (κ ^ 2)
+    simpa using! (Real.isLittleO_pow_log_id_atTop (n := 2)).tendsto_div_nhds_zero.const_mul (κ ^ 2)
   apply squeeze_zero' _ _ hl
   · filter_upwards [eventually_gt_atTop (0 : ℝ)] with T hT
     positivity
@@ -45,7 +50,7 @@ theorem candidateScheduleD_tendsto {κ : ℝ} (hκ : 0 < κ) :
     filter_upwards [(candidateScheduleW_tendsto hκ).eventually_gt_atTop 0,
       eventually_gt_atTop (0 : ℝ)] with T hw hT
     exact div_pos (sq_pos_of_pos hw) hT
-  simpa [candidateScheduleD, Function.comp_def, inv_div] using tendsto_inv_nhdsGT_zero.comp hz
+  simpa [candidateScheduleD, Function.comp_def, inv_div] using! tendsto_inv_nhdsGT_zero.comp hz
 
 theorem candidateScheduleM_tendsto {κ : ℝ} (hκ : 0 < κ) :
     Tendsto (candidateScheduleM κ) atTop atTop :=
@@ -60,7 +65,7 @@ theorem candidateScheduleL_tendsto {κ : ℝ} (hκ : 0 < κ) :
 theorem candidateScheduleL_div_tendsto {κ : ℝ} (hκ : 0 < κ) :
     Tendsto (fun T => candidateScheduleL κ T / T) atTop (𝓝 0) := by
   have hw : Tendsto (fun T => (candidateScheduleW κ T ^ 2)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp (by simpa [pow_two] using
+    tendsto_inv_atTop_zero.comp (by simpa [pow_two] using!
       (candidateScheduleW_tendsto hκ).atTop_mul_atTop₀ (candidateScheduleW_tendsto hκ))
   apply squeeze_zero' _ _ hw
   · filter_upwards [eventually_gt_atTop (0 : ℝ)] with T hT
@@ -90,7 +95,7 @@ theorem candidateSchedule_blockQuotient_tendsto
       eventually_gt_atTop (0 : ℝ)] with T hL hT
     exact div_pos hL hT
   have hi := (tendsto_inv_nhdsGT_zero.comp hz).const_mul_atTop (sub_pos.mpr hαβ)
-  simpa only [Function.comp_def, inv_div, mul_div_assoc] using hi
+  simpa only [Function.comp_def, inv_div, mul_div_assoc] using! hi
 
 theorem candidateScheduleN_tendsto {α β κ : ℝ} (hαβ : α < β) (hκ : 0 < κ) :
     Tendsto (candidateScheduleN α β κ) atTop atTop :=
@@ -122,16 +127,6 @@ theorem candidateSchedule_cover {α β κ T : ℝ}
   · have hh := (le_div_iff₀ (lt_of_le_of_ne hL (Ne.symm hL0))).mp hf
     dsimp [candidateScheduleN]
     linarith
-
-/-- The fraction of the observation interval covered by whole blocks tends
-to one; the discarded terminal interval causes no asymptotic loss. -/
-theorem candidateSchedule_covered_ratio_tendsto
-    {α β κ : ℝ} (hαβ : α < β) (hκ : 0 < κ) :
-    Tendsto (fun T => candidateScheduleN α β κ T * candidateScheduleL κ T /
-      ((β - α) * T)) atTop (𝓝 1) := by
-  have h := (candidateSchedule_covered_div_tendsto hαβ hκ).div_const (β - α)
-  simpa only [div_div, mul_comm _ (β - α),
-    div_self (sub_pos.mpr hαβ).ne'] using h
 
 /-- Finite floor errors disappear uniformly below every fixed exponent less
 than two. Thus the candidate's beta < 4/3 window lies in the linear range. -/
@@ -186,7 +181,7 @@ theorem candidateSchedule_exists_threshold_tailBudget
       2 * ((1 - q) * c + Real.exp β * M / b) / c) atTop (𝓝 (2 * (1 - q))) := by
     have hz := (tendsto_id.const_div_atTop (Real.exp β * M)).const_add ((1 - q) * c)
     have hh := (hz.const_mul 2).div_const c
-    simpa [hc, ← mul_assoc] using hh
+    simpa [hc, ← mul_assoc] using! hh
   obtain ⟨b, hb, hblt⟩ := ((eventually_gt_atTop (0 : ℝ)).and
     (hbLimit.eventually (gt_mem_nhds (show 2 * (1 - q) < 2 * (1 - q) + ε by linarith)))).exists
   refine ⟨b, hb, ?_⟩
@@ -207,9 +202,3 @@ theorem candidateSchedule_exists_threshold_tailBudget
   exact hbound.le
 
 end Erdos.Problem1144
-
-#print axioms Erdos.Problem1144.candidateScheduleM_tendsto
-#print axioms Erdos.Problem1144.candidateScheduleN_tendsto
-#print axioms Erdos.Problem1144.candidateSchedule_covered_ratio_tendsto
-#print axioms Erdos.Problem1144.candidateSchedule_eventually_cutoff_square
-#print axioms Erdos.Problem1144.candidateSchedule_exists_threshold_tailBudget

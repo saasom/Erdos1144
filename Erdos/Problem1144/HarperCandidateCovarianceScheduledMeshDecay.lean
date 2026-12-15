@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceScheduledRetainedError
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceScheduledRetainedError
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped Topology
@@ -41,7 +46,7 @@ theorem candidate_exists_scheduledCommonMesh_failure_le :
   apply hb.trans
   calc
     _ ≤ C * (7 * q ^ 2) * (U * q) / q ^ 10 := by gcongr
-    _ = (7 * C * U) / q ^ 7 := by field_simp <;> ring
+    _ = (7 * C * U) / q ^ 7 := by field_simp
 
 /-- The literal common mesh is asymptotically full probability. -/
 theorem candidate_scheduledCommonMesh_failure_tendsto_zero (J : ℕ) :
@@ -55,7 +60,7 @@ theorem candidate_scheduledCommonMesh_failure_tendsto_zero (J : ℕ) :
   simp only [mul_zero, Function.comp_def] at hl
   apply squeeze_zero' (Eventually.of_forall fun _ => measureReal_nonneg) _ hl
   filter_upwards [hb J] with T hT
-  simpa only [div_eq_mul_inv] using hT
+  simpa only [div_eq_mul_inv] using! hT
 
 /-- Every fixed cylinder inherits the actual common-mesh probability
 limit. Conditioning incurs only its fixed reciprocal cylinder mass. -/

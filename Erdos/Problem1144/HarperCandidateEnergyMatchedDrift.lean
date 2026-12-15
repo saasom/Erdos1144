@@ -1,5 +1,12 @@
-import Erdos.Problem1144.HarperCandidateEnergyRegressionBallot
-import Erdos.Problem1144.HarperCandidateEnergyTwoHeightDrifted
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateEnergyRegressionBallot
+public import Erdos.Problem1144.HarperCandidateEnergyTwoHeightDrifted
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal Topology
@@ -12,7 +19,7 @@ theorem candidate_exists_rankinRelativeDrift_geometric_half :
     ∃ J : Nat, ∀ shell baseStart d m y : Nat,
       J ≤ baseStart → shell + 1 ≤ d →
       Problem520.harperBlockEndpoint (baseStart + d + m) ≤ y →
-        ∀ σ : ℝ, ∀ hσ : 0 ≤ σ, ∀ t ∈ harperLowerVerticalBand,
+        ∀ σ : ℝ, ∀ _hσ : 0 ≤ σ, ∀ t ∈ harperLowerVerticalBand,
           ∀ s ∈ harperLowerVerticalBand,
             (1 / 2 : Real) ^ (shell + 1) < |t - s| →
               ∀ i : Fin m,
@@ -43,7 +50,7 @@ theorem candidate_exists_rankinRelativeDrift_geometric_half :
     tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
   have hscaleTendsto : Tendsto
       (fun j : Nat ↦ A * (1 / 2 : Real) ^ j) atTop (nhds 0) := by
-    simpa only [mul_zero] using tendsto_const_nhds.mul hhalfTendsto
+    simpa only [mul_zero] using! tendsto_const_nhds.mul hhalfTendsto
   have hscaleEventually : ∀ᶠ j : Nat in atTop,
       A * (1 / 2 : Real) ^ j ≤ (1 / 2 : Real) := by
     filter_upwards
@@ -203,7 +210,7 @@ theorem candidate_exists_rankinRelativeDrift_geometric_half :
   · exact hone t s ht hs hsep
   · have hsepSwap :
         (1 / 2 : Real) ^ (shell + 1) < |s - t| := by
-      simpa only [abs_sub_comm] using hsep
+      simpa only [abs_sub_comm] using! hsep
     have hraw := hone s t hs ht hsepSwap
     exact hraw
 
@@ -278,6 +285,5 @@ theorem candidate_cumulative_rankinRelativeDrift_le_one
         gcongr with i hi
         exact (hpoint i).2
       _ ≤ 1 := hsum
-
 
 end Erdos.Problem1144

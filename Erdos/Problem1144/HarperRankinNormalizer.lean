@@ -1,6 +1,9 @@
-import Erdos.Problem1144.HarperRankinParseval
-import Erdos.Problem1144.HarperRankinVarianceWindow
-import Erdos.Problem520.MertensProduct
+module
+
+public import Erdos.Problem1144.HarperRankinParseval
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset
 open scoped BigOperators
@@ -34,7 +37,7 @@ private theorem exp_neg_two_mul_le_one_sub
     _ ≤ Real.log (1 - x) := Real.one_sub_inv_le_log_of_pos hpos
 
 private theorem one_sub_rpow_neg_le_mul_log
-    {p a : ℝ} (hp : 1 ≤ p) (ha : 0 ≤ a) :
+    {p a : ℝ} (hp : 1 ≤ p) (_ha : 0 ≤ a) :
     1 - p ^ (-a) ≤ a * Real.log p := by
   have hpPos : 0 < p := zero_lt_one.trans_le hp
   have hlog : 0 ≤ Real.log p := Real.log_nonneg hp
@@ -105,7 +108,7 @@ theorem mul_exp_neg_rankinCost_le_harperRankinEulerNormalizer
     unfold harperRankinEulerNormalizer
     rw [harperRankinEulerRadius_sq_eq_inv_mul_rpow_neg hp.pos a]
   rw [hnormalizer]
-  simpa only [u, q] using hmain.trans hlast
+  simpa only [u, q] using! hmain.trans hlast
 
 /-- Product form: the entire shifted normalizer is the critical normalizer
 times an explicitly controlled exponential loss. -/
@@ -122,7 +125,7 @@ theorem primeEnergyNormalizer_mul_exp_rankinLoss_le
         harperRankinEulerNormalizer p a :=
     mul_exp_neg_rankinCost_le_harperRankinEulerNormalizer
       (Nat.prime_of_mem_primesBelow hp) ha
-  have hprod := Finset.prod_le_prod
+  have hprod := Finset.prod_le_prod₀
     (fun p hp ↦ mul_nonneg (by positivity) (Real.exp_pos _).le)
     hlocal
   unfold Problem520.primeEnergyNormalizer
@@ -211,9 +214,6 @@ theorem exp_rankinNormalizerConstant_mul_log_le
       exact mul_le_mul_of_nonneg_left hexp
         (Problem520.primeEnergyNormalizer_pos y).le
     _ ≤ harperRankinPrimeEnergyNormalizer y a := hloss
-
-#print axioms Erdos.Problem1144.primeEnergyNormalizer_mul_exp_rankinLoss_le
-#print axioms Erdos.Problem1144.exp_rankinNormalizerConstant_mul_log_le
 
 end
 

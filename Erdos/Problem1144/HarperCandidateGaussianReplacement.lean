@@ -1,7 +1,14 @@
-import Mathlib.Analysis.Calculus.Taylor
-import Mathlib.Probability.Distributions.Gaussian.Real
-import Erdos.Problem1144.HarperProcess
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Mathlib.Analysis.Calculus.Taylor
+public import Mathlib.Probability.Distributions.Gaussian.Real
+public import Erdos.Problem1144.HarperProcess
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped BigOperators
@@ -19,7 +26,7 @@ theorem candidate_cubic_taylor_bound
   · simp [hx]
   have hx' : (0 : ℝ) ≠ x := Ne.symm hx
   have huniq : UniqueDiffOn ℝ (uIcc (0 : ℝ) x) :=
-    uniqueDiffOn_Icc (by simpa only [min_lt_max] using hx')
+    uniqueDiffOn_Icc (by simpa only [min_lt_max] using! hx')
   obtain ⟨z, _, hz⟩ := taylor_mean_remainder_lagrange_iteratedDeriv
     (n := 2) hx' hf.contDiffOn
   have hpoly : taylorWithinEval f 2 (uIcc (0 : ℝ) x) 0 x =
@@ -45,7 +52,7 @@ theorem candidate_integrable_gaussian_abs_cube :
     Integrable (fun x : ℝ => |x| ^ 3) (gaussianReal 0 1) := by
   have h : MemLp (id : ℝ → ℝ) (3 : ENNReal) (gaussianReal 0 1) :=
     memLp_id_gaussianReal (3 : NNReal)
-  simpa only [Real.norm_eq_abs, id_eq] using h.integrable_norm_pow (by norm_num : 3 ≠ 0)
+  simpa only [Real.norm_eq_abs, id_eq] using! h.integrable_norm_pow (by norm_num : 3 ≠ 0)
 
 /-- One actual Lindeberg replacement: a fair sign and a standard normal
 have matching constant, linear, and quadratic Taylor contributions. Only
@@ -58,7 +65,7 @@ theorem candidate_rademacher_gaussian_smooth_replacement
   let γ : Measure ℝ := gaussianReal 0 1
   let P : ℝ → ℝ := fun x => f 0 + deriv f 0 * x + (iteratedDeriv 2 f 0 / 2) * x ^ 2
   have hfi : Integrable f γ := Integrable.of_bound hf.continuous.measurable.aestronglyMeasurable
-    D (Filter.Eventually.of_forall fun x => by simpa only [Real.norm_eq_abs] using hD x)
+    D (Filter.Eventually.of_forall fun x => by simpa only [Real.norm_eq_abs] using! hD x)
   have hxi : Integrable (fun x : ℝ => x) γ := by
     have h : MemLp (id : ℝ → ℝ) 1 γ := memLp_id_gaussianReal (1 : NNReal)
     exact h.integrable (by norm_num)
@@ -72,7 +79,7 @@ theorem candidate_rademacher_gaussian_smooth_replacement
     have h := variance_fun_id_gaussianReal (μ := 0) (v := 1)
     rw [variance_eq_integral (X := fun x : ℝ => x) measurable_id.aemeasurable,
       integral_id_gaussianReal] at h
-    simpa only [sub_zero, NNReal.coe_one] using h
+    simpa only [sub_zero, NNReal.coe_one] using! h
   have hPmean : (∫ x, P x ∂γ) = f 0 + iteratedDeriv 2 f 0 / 2 := by
     dsimp only [P]
     rw [integral_add (f := fun x => f 0 + deriv f 0 * x)
@@ -220,7 +227,7 @@ theorem candidate_log_fresh_cubic_coefficient_budget_exp
     (∑ p ∈ P, (∑ i, |S omega (⌊Real.exp (u i)⌋₊ / p) / Real.exp (u i / 2)|) ^ 3) ≤
       4 * (Fintype.card ι : ℝ) ^ 3 * Real.exp ((3 * β / 2 - 2) * T) := by
   have heT : 2 ≤ Real.exp T := by
-    simpa only [Real.exp_log (by norm_num : (0 : ℝ) < 2)] using Real.exp_le_exp.mpr hT
+    simpa only [Real.exp_log (by norm_num : (0 : ℝ) < 2)] using! Real.exp_le_exp.mpr hT
   have hfloor : Real.exp T / 2 ≤ (⌊Real.exp T⌋₊ : ℝ) := by
     have h := Nat.sub_one_lt_floor (Real.exp T)
     linarith
@@ -252,7 +259,7 @@ theorem candidate_polynomial_cubic_budget_tendsto_zero
       Filter.atTop (nhds 0) := by
   have h := tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero
     (d : ℝ) (2 - 3 * β / 2) (by linarith)
-  convert h using 1
+  convert! h using 1
   ext T
   rw [Real.rpow_natCast]
   congr 2

@@ -1,9 +1,16 @@
-import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import Mathlib.MeasureTheory.Integral.Bochner.Basic
-import Mathlib.MeasureTheory.Integral.Bochner.Set
-import Mathlib.MeasureTheory.Constructions.Polish.Basic
-import Mathlib.LinearAlgebra.Matrix.Block
-import Mathlib.Tactic
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
+public import Mathlib.MeasureTheory.Constructions.Polish.Basic
+public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.Tactic
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Finset
 open scoped BigOperators
@@ -29,7 +36,7 @@ theorem candidateGapCoordinates_apply_gap (n : ℕ) (t : Fin (n + 1) → ℝ) (i
     candidateGapCoordinates (n + 1) t i.castSucc = t i.succ - t i.castSucc := by
   change (if h : i.val + 1 < n + 1 then t ⟨i.val + 1, h⟩ - t i.castSucc
     else t i.castSucc) = _
-  rw [dif_pos (by omega : i.val + 1 < n + 1)]
+  rw [dite_eq_left (by omega : i.val + 1 < n + 1)]
   rfl
 
 theorem candidateGapCoordinates_apply_last (n : ℕ) (t : Fin (n + 1) → ℝ) :
@@ -63,7 +70,7 @@ private theorem gapCoordinates_abs_det (n : ℕ) :
         omega
       simp [Ne.symm hne]
     · simp
-  rw [← LinearMap.det_toMatrix', Matrix.det_of_upperTriangular htri, Finset.abs_prod]
+  rw [← LinearMap.det_toMatrix', Matrix.det_of_isUpperTriangular htri, Finset.abs_prod]
   simp_rw [hdiag]
   simp
 
@@ -125,12 +132,12 @@ theorem candidate_measurableSet_orderedHeightBox (n : ℕ) (M : ℝ) :
   have hm (i j : Fin n) :
       MeasurableSet {t : Fin n → ℝ | i ≤ j → t i ≤ t j} := by
     by_cases h : i ≤ j
-    · simpa only [h, true_implies] using
+    · simpa only [h, true_implies] using!
         (measurableSet_le (measurable_pi_apply i) (measurable_pi_apply j))
     · simp [h]
   have hb (i : Fin n) : MeasurableSet {t : Fin n → ℝ | t i ∈ Icc (0 : ℝ) M} :=
     measurableSet_Icc.preimage (measurable_pi_apply i)
-  simpa only [candidateOrderedHeightBox, Monotone, setOf_and, setOf_forall] using
+  simpa only [candidateOrderedHeightBox, Monotone, ofPred_and, ofPred_forall] using!
     (MeasurableSet.iInter fun i => MeasurableSet.iInter fun j => hm i j).inter
       (MeasurableSet.iInter hb)
 
@@ -157,7 +164,7 @@ theorem candidate_integral_orderedHeightBox_le_gap_box (n : ℕ) (M : ℝ)
   intro t
   by_cases ht : t ∈ candidateOrderedHeightBox n M
   · have hg : candidateGapCoordinates n t ∈ Q := candidateGapCoordinates_mem_box n t ht.1 ht.2
-    simpa only [Function.comp_apply, indicator_of_mem ht, indicator_of_mem hg] using hbound t ht
+    simpa only [Function.comp_apply, indicator_of_mem ht, indicator_of_mem hg] using! hbound t ht
   · rw [indicator_of_notMem ht]
     exact indicator_nonneg (fun g hg => hF g hg) _
 

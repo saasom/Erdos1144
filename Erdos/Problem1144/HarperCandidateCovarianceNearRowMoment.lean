@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceNearSublevel
-import Erdos.Problem1144.HarperCandidateCovarianceResonanceLayers
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceNearSublevel
+public import Erdos.Problem1144.HarperCandidateCovarianceResonanceLayers
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Finset Set
 open scoped BigOperators
@@ -91,7 +96,7 @@ theorem candidate_exists_nearRowEnvelope_moment_bound :
   have hfull (ω : Problem520.Omega) : (∫ z, f ω z ∂ν ω) = mass (1 / 2) ω := by
     have he : {z | candidateIntegerDistance (X z) ≤ 1 / 2} = Set.univ := by
       ext z
-      simp only [mem_setOf_eq, mem_univ, iff_true]
+      simp only [mem_ofPred_eq, mem_univ, iff_true]
       exact candidateIntegerDistance_le_half (X z)
     dsimp only [mass]
     rw [he, Measure.restrict_univ]
@@ -104,10 +109,10 @@ theorem candidate_exists_nearRowEnvelope_moment_bound :
     exact h
   have havg := integral_mono
     (candidate_integrable_nearRowEnvelope start stop a (by omega) W M T B d k N)
-    ((hmi (1 / 2)).add (integrable_finset_sum _ fun j _ => hmi (width j))) hpoint
+    ((hmi (1 / 2)).add (integrable_finsetSum _ fun j _ => hmi (width j))) hpoint
   simp only [Pi.add_apply] at havg
-  rw [integral_add (hmi (1 / 2)) (integrable_finset_sum _ fun j _ => hmi (width j)),
-    integral_finset_sum _ (fun j _ => hmi (width j))] at havg
+  rw [integral_add (hmi (1 / 2)) (integrable_finsetSum _ fun j _ => hmi (width j)),
+    integral_finsetSum _ (fun j _ => hmi (width j))] at havg
   have hb (e : ℝ) (he : 0 ≤ e) (hehalf : e ≤ 1 / 2) :
       (∫ ω, mass e ω ∂Problem520.μ) ≤ Q * (V η + e * (V 1 - V 0)) := by
     have h := hmass k hk start stop a hJ hsa has W hW M hM hwindow T B d hT hTB hd e he hehalf

@@ -1,5 +1,12 @@
-import Erdos.Problem1144.HarperCandidateCovarianceFrequencyMass
-import Erdos.Problem1144.HarperCandidateCovarianceMeshDeletion
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateCovarianceFrequencyMass
+public import Erdos.Problem1144.HarperCandidateCovarianceMeshDeletion
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set
 open scoped Topology
@@ -53,7 +60,7 @@ private theorem prefactor_mono {C D x r : ℝ} (hC : 0 ≤ C) (hCD : C ≤ D)
     candidateEulerDeletionPrefactor C x r ≤ candidateEulerDeletionPrefactor D x r := by
   have hD : 0 ≤ D := hC.trans hCD
   unfold candidateEulerDeletionPrefactor
-  gcongr <;> positivity
+  gcongr
 
 theorem candidate_covarianceFrequencyDeletionBudget_nonneg {C W : ℝ}
     (hC : 0 ≤ C) (hW : 1 ≤ W) (start N a : ℕ) (s : Finset ℕ) :
@@ -71,7 +78,7 @@ private theorem dyadic_cover (d : ℕ) {x : ℝ}
     (hx : (1 / 2 : ℝ) ^ (d + 1) < x) (hx1 : x ≤ 1) :
     ∃ j ≤ d, (1 / 2 : ℝ) ^ (j + 1) < x ∧ x ≤ (1 / 2 : ℝ) ^ j := by
   induction d with
-  | zero => exact ⟨0, le_refl _, hx, by simpa using hx1⟩
+  | zero => exact ⟨0, le_refl _, hx, by simpa using! hx1⟩
   | succ d ih =>
     by_cases h : (1 / 2 : ℝ) ^ (d + 1) < x
     · obtain ⟨j, hj, hlow, hhigh⟩ := ih h
@@ -153,30 +160,6 @@ theorem candidate_exists_covarianceFrequencyDeletion_section_le :
   have hb := (candidate_measurableSet_covarianceStrongScreen_joint start W s).preimage hp
   apply (setIntegral_diff_inter_le y t hm hd hb).trans
   have h := add_le_add hmesh hstrong
-  convert h using 1 <;> dsimp [candidateCovarianceFrequencyDeletionBudget, x, r] <;> ring
-
-/-- The integrated Euler-frequency loss for the literal mesh-to-strong
-screen, with the exact angular Fourier Cauchy weight. -/
-theorem candidate_exists_covarianceFrequencyDeletion_integral_le :
-    ∃ C ≥ 0, ∃ J : ℕ, ∀ d start M : ℕ, J + d ≤ start →
-      (M : ℝ) ≤ candidateCovarianceHeightWindow start →
-      ∀ N a : ℕ, 3 ≤ a → ∀ s : Finset ℕ,
-      (∀ j ∈ s, a ≤ j ∧ j < N) → ∀ y : ℕ,
-      Problem520.harperBlockEndpoint (start + N) ≤ y →
-      ∀ W : ℝ, 1 ≤ W →
-      (∫ ω, candidateEulerFrequencyMass y (candidateCovarianceFrequencyWindow d M)
-        (candidateCovarianceFrequencyDeletionGraph start N W s) ω ∂Problem520.μ) ≤
-      2 * Real.pi * Problem520.primeEnergyNormalizer y *
-        candidateCovarianceFrequencyDeletionBudget C W start N a s := by
-  obtain ⟨C, hC, J, hJ⟩ := candidate_exists_covarianceFrequencyDeletion_section_le
-  refine ⟨C, hC, J, ?_⟩
-  intro d start M hstart hM N a ha s hs y hy W hW
-  have h := candidate_integral_eulerFrequencyMass_le y
-    (candidate_measurableSet_covarianceFrequencyWindow d M)
-    (candidate_measurableSet_covarianceFrequencyDeletion start N W s)
-    (mul_nonneg (Problem520.primeEnergyNormalizer_pos y).le
-      (candidate_covarianceFrequencyDeletionBudget_nonneg hC hW start N a s))
-    (hJ d start M hstart hM N a ha s hs y hy W hW)
-  convert h using 1 <;> ring
+  convert! h using 1; dsimp [candidateCovarianceFrequencyDeletionBudget, x, r]; ring
 
 end Erdos.Problem1144

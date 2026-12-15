@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceArithmeticMoments
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceArithmeticMoments
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators
@@ -56,7 +61,7 @@ theorem candidate_mixedEuler_le_barrier_residual
   simp_rw [hsplit]
   rw [Finset.prod_mul_distrib, hres]
   exact mul_le_mul_of_nonneg_right
-    (Finset.prod_le_prod (fun i _ => Finset.prod_nonneg fun p _ => hf i p)
+    (Finset.prod_le_prod₀ (fun i _ => Finset.prod_nonneg fun p _ => hf i p)
       (fun i _ => hgood i))
     (Finset.prod_nonneg fun p _ => Finset.prod_nonneg fun i _ => hf i p)
 
@@ -88,12 +93,12 @@ theorem candidate_integral_barrier_mixedEuler_cube_le
     _ ≤ ∫ η, (∏ i, B i) * R η ∂Problem520.harperFairCubeLaw y := by
       apply integral_mono Integrable.of_finite Integrable.of_finite
       intro η
-      simp only [Set.indicator, Set.mem_setOf_eq]
+      simp only [Set.indicator, Set.mem_ofPred_eq]
       by_cases hgood : ∀ i, (∏ p ∈ A i,
           Problem520.harperCoordinateFactor p.1 (t i) (η p)) ≤ B i
-      · rw [if_pos hgood]
+      · rw [ite_eq_left hgood]
         exact candidate_mixedEuler_le_barrier_residual y A t B η hgood
-      · rw [if_neg hgood]
+      · rw [ite_eq_right hgood]
         exact mul_nonneg hprodB (hR η)
     _ = (∏ i, B i) * ∫ η, R η ∂Problem520.harperFairCubeLaw y :=
       integral_const_mul _ _
@@ -127,7 +132,7 @@ theorem candidate_integral_barrier_mixedEuler_le
       (fun p => Problem520.harperEulerFactor ω p (t i))).symm
   simpa only [Problem520.harperCoordinateFactor,
     Problem520.harperPrimeRestriction_apply, Problem520.harperEulerFactor,
-    Problem520.ε, hfull] using h
+    Problem520.ε, hfull] using! h
 
 /-- A natural Euler-product cutoff is exactly the corresponding prefix in
 the common prime cube. -/
@@ -175,7 +180,7 @@ theorem candidate_integral_prefixBarrier_mixedEuler_le
   have h := candidate_integral_barrier_mixedEuler_le y
     (fun i => Finset.univ.filter (fun p : Problem520.HarperPrimeIndex y => p.1 ≤ c i))
     t B hB
-  simpa only [hpref, Finset.mem_filter, Finset.mem_univ, true_and, not_le] using h
+  simpa only [hpref, Finset.mem_filter, Finset.mem_univ, true_and, not_le] using! h
 
 end
 

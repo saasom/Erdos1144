@@ -1,6 +1,13 @@
-import Erdos.Problem1144.HarperCandidateGaussianLinear
-import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
-import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateGaussianLinear
+public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Isometric
+public import Mathlib.Analysis.Matrix.HermitianFunctionalCalculus
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Matrix WithLp
 open scoped BigOperators MatrixOrder Matrix.Norms.L2Operator
@@ -51,7 +58,7 @@ theorem candidate_measurable_covariance_sqrt
   have hsub : Measurable (fun ω => (⟨A ω, (hpos ω).nonneg⟩ :
       {B : Matrix ι ι ℝ | 0 ≤ B})) := hA.subtype_mk
   have hc : Continuous (fun B : {B : Matrix ι ι ℝ | 0 ≤ B} => CFC.sqrt B.val) :=
-    continuousOn_iff_continuous_restrict.mp CFC.continuousOn_sqrt
+    continuousOn_iff_continuous_domRestrict.mp CFC.continuousOn_sqrt
   exact hc.measurable.comp hsub
 
 /-- A measurable covariance family has an explicit joint Gaussian
@@ -70,7 +77,7 @@ theorem candidate_measurable_conditionalGaussian
     (candidate_measurable_covariance_sqrt hA hpos).comp measurable_fst
   unfold candidateConditionalGaussian candidateGaussianLinear
   apply (show Continuous (toLp 2 : (ι → ℝ) → EuclideanSpace ℝ ι) by fun_prop).measurable.comp
-  apply measurable_pi_lambda
+  apply Measurable.of_eval
   intro i
   exact Finset.measurable_sum _ fun j _ =>
     ((measurable_pi_apply j).comp ((measurable_pi_apply i).comp hs)).mul
@@ -95,14 +102,14 @@ theorem candidate_measurable_random_gram
     [Fintype ι] [DecidableEq ι] (ν : Measure V) [SFinite ν]
     (f : ι → Ω → V → ℝ) (hf : ∀ i, Measurable (Function.uncurry (f i))) :
     Measurable (fun ω => candidateWeightedGram ν (fun i v => f i ω v) (fun _ => 1)) := by
-  apply measurable_pi_lambda
+  apply Measurable.of_eval
   intro i
-  apply measurable_pi_lambda
+  apply Measurable.of_eval
   intro j
   have hF : StronglyMeasurable (Function.uncurry (fun ω v => f i ω v * f j ω v)) :=
     ((hf i).mul (hf j)).stronglyMeasurable
   have h := (hF.integral_prod_right (ν := ν)).measurable
-  simpa only [candidateWeightedGram, one_mul, Function.uncurry_apply_pair] using h
+  simpa only [candidateWeightedGram, one_mul, Function.uncurry_apply_pair] using! h
 
 /-- Conditional selected-event probabilities for the explicit realization
 are measurable and integrable under every probability law. -/
@@ -115,7 +122,7 @@ theorem candidate_integrable_conditionalGaussian_selected_probability
       {ξ | ∃ i ∈ J ω, K < |candidateConditionalGaussian A (ω, ξ) i|}) Q := by
   have hE : MeasurableSet {z : Ω × EuclideanSpace ℝ ι |
       ∃ i ∈ J z.1, K < |candidateConditionalGaussian A z i|} := by
-    simp only [Set.setOf_exists]
+    simp only [Set.ofPred_exists]
     apply MeasurableSet.iUnion
     intro i
     exact ((hJ i).preimage measurable_fst).inter
@@ -135,11 +142,11 @@ theorem candidate_conditionalGaussian_selected_probability
     (multivariateGaussian (0 : EuclideanSpace ℝ ι) (A ω)).real
       {x | ∃ i ∈ J ω, K < |x i|} := by
   have hE : MeasurableSet {x : EuclideanSpace ℝ ι | ∃ i ∈ J ω, K < |x i|} := by
-    simp only [Set.setOf_exists]
+    simp only [Set.ofPred_exists]
     apply MeasurableSet.iUnion
     intro i
     by_cases hi : i ∈ J ω
-    · simpa only [hi, true_and] using
+    · simpa only [hi, true_and] using!
         (measurableSet_lt (f := fun _ : EuclideanSpace ℝ ι => K)
           (g := fun x => |x i|) measurable_const (by fun_prop))
     · simp [hi]
@@ -188,12 +195,12 @@ theorem candidate_integral_gaussian_gram_selected_crossing_le
   have hFpos (ω : Ω) : (candidateWeightedGram ν (fun i v => f i ω v)
       (fun _ => 1)).PosSemidef :=
     candidateWeightedGram_posSemidef ν _ _
-      (fun i j => by simpa only [one_mul] using (hf2 ω i).integrable_mul (hf2 ω j))
+      (fun i j => by simpa only [one_mul] using! (hf2 ω i).integrable_mul (hf2 ω j))
       (ae_of_all _ fun _ => Or.inl zero_le_one)
   have hGpos (ω : Ω) : (candidateWeightedGram ν (fun i v => g i ω v)
       (fun _ => 1)).PosSemidef :=
     candidateWeightedGram_posSemidef ν _ _
-      (fun i j => by simpa only [one_mul] using (hg2 ω i).integrable_mul (hg2 ω j))
+      (fun i j => by simpa only [one_mul] using! (hg2 ω i).integrable_mul (hg2 ω j))
       (ae_of_all _ fun _ => Or.inl zero_le_one)
   have hiF := candidate_integrable_gaussian_selected_probability Q
     (candidate_measurable_random_gram ν f hf) hFpos J hJ K

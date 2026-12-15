@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceMixedExponentBounds
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceMixedExponentBounds
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset Set MeasureTheory
 open scoped BigOperators Classical
@@ -17,7 +22,7 @@ private theorem integrable_mixed_density {ι : Type*} [Fintype ι]
   filter_upwards [] with ω
   rw [Real.norm_eq_abs, abs_of_nonneg (prod_nonneg fun i _ =>
     Problem520.harperEulerDensity_nonneg y ω (t i))]
-  simpa using Finset.prod_le_prod (s := univ)
+  simpa using! Finset.prod_le_prod₀ (s := univ)
     (g := fun _ : ι => Problem520.harperEulerDensityUniformBound y)
     (fun i _ => Problem520.harperEulerDensity_nonneg y ω (t i))
     (fun i _ => Problem520.harperEulerDensity_le_uniformBound y ω (t i))
@@ -76,15 +81,15 @@ theorem candidate_integral_rooted_prefixBarrier_drop_fullPrefixes
     rw [Set.indicator_of_mem hg, Set.indicator_of_mem hgs,
       prod_option_split s (fun i => Problem520.harperEulerDensity y ω (t i))]
     apply mul_le_mul_of_nonneg_right _ (hF0 ω)
-    apply Finset.prod_le_prod
+    apply Finset.prod_le_prod₀
     · intro i _
       exact Problem520.harperEulerDensity_nonneg y ω _
     · intro i hi
       have hci : c i = y := by
-        have hnot : ¬c i < y := by simpa [s] using Finset.mem_compl.mp hi
+        have hnot : ¬c i < y := by simpa [s] using! Finset.mem_compl.mp hi
         have := hc i
         omega
-      simpa only [hci] using hg i
+      simpa only [hci] using! hg i
   · rw [Set.indicator_of_notMem hg]
     exact mul_nonneg hcap0 (Set.indicator_nonneg (fun ω _ => hF0 ω) ω)
 

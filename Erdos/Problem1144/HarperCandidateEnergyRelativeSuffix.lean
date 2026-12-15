@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperCandidateEnergyRelativeLattice
-import Erdos.Problem1144.HarperShiftedLatticeSuffix
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyRelativeLattice
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal Topology
@@ -98,7 +102,7 @@ theorem candidate_exists_gap_rankinPairedBarrier_le_gaussianRelaxed :
       exists_finite_shiftedPairPathCoreCell_cover_of_bounded
         (harperPairedPartialSumBarrierSet lower upper)
         delta h R phi (fun i ↦ by
-          simpa only [period] using hperiodPos i) hbounded
+          simpa only [period] using! hperiodPos i) hbounded
     refine ⟨active, hcover, ?_, ?_⟩
     · intro z hz i
       dsimp only
@@ -110,7 +114,7 @@ theorem candidate_exists_gap_rankinPairedBarrier_le_gaussianRelaxed :
               (delta i) (h i) (phi i).2 (z i).2 := by
         simpa only [harperShiftedPairPathCoreCell, Set.mem_pi,
           Set.mem_univ, forall_const, harperShiftedPairCoreCell,
-          Set.mem_prod] using hxCell i
+          Set.mem_prod] using! hxCell i
       have hdeltaOne : delta i ≤ 1 := by
         exact Problem520.harperScheduledRelativeIntervalWidth_le_one _
       have ha := abs_shiftedCoreCell_lower_le_abs_add_delta
@@ -152,75 +156,10 @@ theorem candidate_exists_gap_rankinPairedBarrier_le_gaussianRelaxed :
     (harperPairedPartialSumBarrierSet lower upper)
     (harperPairedRelaxedPartialSumBarrierSet lower upper)
     (measurableSet_harperPairedPartialSumBarrierSet lower upper)
-    (by simpa only [delta, h] using hgeometry)
+    (by simpa only [delta, h] using! hgeometry)
   apply le_four_mul_exp_four_of_harperScheduled_products
     (start := start) (n := n) hstartSix
     measureReal_nonneg measureReal_nonneg
-  simpa only [harperPairedRelaxedPartialSumBarrierSet] using hraw
-
-
-theorem candidate_exists_gap_rankinCenteredLogBallotSuffix_le_gaussianRelaxed :
-    ∃ J : Nat, ∀ V : ℝ, 0 ≤ V → ∃ gap : Nat, ∀ shell baseStart d m y : Nat,
-      J ≤ baseStart → shell + 1 ≤ d →
-      Problem520.harperBlockEndpoint (baseStart + d + m + gap) ≤ y →
-        ∀ hσ : 0 ≤ 4 * V / Real.log (y : ℝ), ∀ t ∈ harperLowerVerticalBand,
-          ∀ s ∈ harperLowerVerticalBand,
-            (1 / 2 : Real) ^ (shell + 1) < |t - s| →
-              ∀ u : Fin d → Real × Real,
-                ∀ v : Fin m → Real × Real,
-                  Fin.addCases u v ∈ harperPairedPartialSumBarrierSet
-                    (harper1144LogBallotLowerBarrier baseStart (d + m))
-                    (harper1144LogBallotUpperBarrier (d + m)) →
-                  let lower := harperPairedSuffixLower
-                    (harper1144LogBallotLowerBarrier baseStart (d + m)) u
-                  let upper := harperPairedSuffixUpper
-                    (harper1144LogBallotUpperBarrier (d + m)) u
-                  (Measure.pi (fun i : Fin m ↦
-                    harperRankinTwoHeightPrimeBlockVectorLaw y
-                      (Problem520.harperScheduledPrimeBlock y
-                        (baseStart + d + i.val)) (4 * V / Real.log (y : ℝ)) hσ t s)).real
-                      (harperPairedPartialSumBarrierSet lower upper) ≤
-                    4 * Real.exp 4 *
-                      (Measure.pi (fun i : Fin m ↦
-                        candidateRankinMatchedGaussianLaw y
-                          (Problem520.harperScheduledPrimeBlock y
-                            (baseStart + d + i.val)) (4 * V / Real.log (y : ℝ)) hσ t s)).real
-                        (harperPairedRelaxedPartialSumBarrierSet lower upper) := by
-  obtain ⟨Jpath, hpath⟩ :=
-    candidate_exists_gap_rankinPairedBarrier_le_gaussianRelaxed
-  let J := max 30 Jpath
-  refine ⟨J, ?_⟩
-  intro V hV
-  obtain ⟨gap, hpath⟩ := hpath V hV
-  refine ⟨gap, ?_⟩
-  intro shell baseStart d m y hstart hd hy hσ t ht s hs hsep u v hfull
-  dsimp only
-  have hbaseThirty : 30 ≤ baseStart :=
-    (le_max_left 30 Jpath).trans hstart
-  have hpathStart : Jpath + (shell + 1) ≤ baseStart + d := by
-    have hJpath : Jpath ≤ baseStart :=
-      (le_max_right 30 Jpath).trans hstart
-    omega
-  have hdPos : 0 < d := by omega
-  let lower := harperPairedSuffixLower
-    (harper1144LogBallotLowerBarrier baseStart (d + m)) u
-  let upper := harperPairedSuffixUpper
-    (harper1144LogBallotUpperBarrier (d + m)) u
-  let R : Fin m → Real := fun i ↦
-    128 * ((d + i.val + 1 : Nat) : Real) + 2
-  apply hpath shell (baseStart + d) m y hpathStart (by
-      simpa only [add_assoc] using hy) hσ t ht s hs hsep lower upper R
-  · intro x hx i
-    simpa only [lower, upper, R] using
-      abs_coordinates_le_of_mem_harperPairedSuffix_logBallot
-        hdPos u v hfull x hx i
-  · intro i
-    have hmod := harperScheduled_suffixEnvelope_le_moderateWindow
-      hbaseThirty (d + i.val)
-    dsimp only [R]
-    rw [show
-      2 * (128 * ((d + i.val + 1 : Nat) : Real) + 2) + 5 =
-          256 * (((d + i.val + 1 : Nat) : Real)) + 9 by ring]
-    simpa only [add_assoc] using hmod
+  simpa only [harperPairedRelaxedPartialSumBarrierSet] using! hraw
 
 end Erdos.Problem1144

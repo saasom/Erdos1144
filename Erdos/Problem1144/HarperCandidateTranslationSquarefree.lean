@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateTranslationPrimeCoefficients
-import Erdos.Problem1144.HarperCandidateSpectralIntegrability
+module
+
+public import Erdos.Problem1144.HarperCandidateTranslationPrimeCoefficients
+public import Erdos.Problem1144.HarperCandidateSpectralIntegrability
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped BigOperators
@@ -53,12 +58,12 @@ theorem candidate_integral_GSquarefree_sub_sq_le_S_sub_sq {M N : ℕ} (hMN : M �
 theorem candidate_integrable_GSquarefree_sub_sq {M N : ℕ} (hMN : M ≤ N) :
     Integrable (fun ω ↦ (GSquarefree ω N - GSquarefree ω M) ^ 2) mu := by
   simp_rw [candidate_GSquarefree_sub_eq_sum_Ioc _ hMN]
-  simpa only [squarefreeWeightedSum, one_mul] using
+  simpa only [squarefreeWeightedSum, one_mul] using!
     integrable_squarefreeWeightedSum_sq (Finset.Ioc M N) (fun _ ↦ 1)
 
 theorem candidate_integrable_squarefreeLog (t : ℝ) :
     Integrable (fun ω ↦ harperCandidateSquarefreeLogProcess ω t) mu := by
-  simpa only [pow_one] using candidate_integrable_squarefreeLog_pow t 1
+  simpa only [pow_one] using! candidate_integrable_squarefreeLog_pow t 1
 
 theorem candidate_integrable_squarefreeLog_difference_sq (u v : ℝ) :
     Integrable (fun ω ↦ (harperCandidateSquarefreeLogProcess ω v -
@@ -144,7 +149,7 @@ theorem candidate_integrable_squarefreeLogCoefficient_difference_sq (x y u v : �
   have hv := (memLp_two_iff_integrable_sq
     (candidate_integrable_squarefreeLog v).aestronglyMeasurable).mpr
     (candidate_integrable_squarefreeLog_pow v 2)
-  simpa only [div_eq_mul_inv] using
+  simpa only [div_eq_mul_inv] using!
     ((hu.mul_const (Real.sqrt x)⁻¹).sub (hv.mul_const (Real.sqrt y)⁻¹)).integrable_sq
 
 /-- Coefficient replacement splits into the complete-process translation
@@ -267,7 +272,7 @@ theorem candidate_sum_weighted_squarefreeLogCoefficient_difference_sq_le
       (hleft j hj i hi) (hordered j hj i hi) (hright j hj i hi) hbL hL
     have hlen : (a + ((j + k : ℕ) : ℝ) * h) - (a + (j : ℝ) * h) =
         (k : ℝ) * h := by push_cast; ring
-    simpa only [hlen] using hp
+    simpa only [hlen] using! hp
   have hbin (j : ℕ) (hj : j ∈ Finset.range n) :
       (∑ i ∈ s j, weight j i * (∫ ω,
         (harperCandidateSquarefreeLogProcess ω (v j i) / Real.sqrt (x j i) -

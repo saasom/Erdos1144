@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateGaussianSlepianIBP
-import Mathlib.MeasureTheory.Integral.Pi
+module
+
+public import Erdos.Problem1144.HarperCandidateGaussianSlepianIBP
+public import Mathlib.MeasureTheory.Integral.Pi
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 /-!
 # Finite-coordinate Gaussian integration by parts
@@ -80,7 +85,7 @@ theorem candidate_piGaussian_integration_by_parts {n : ℕ} (i : Fin (n + 1))
     (fun t => hd t y) hm
     (fun t => show |f (e.symm (t, y))| ≤ B from hB _)
     (fun t => show |df (e.symm (t, y))| ≤ C from hC _)
-  simpa [e] using h
+  simpa [e] using! h
 
 /-- Conditional coordinate integration by parts with an arbitrary independent
 parameter. The bounds may depend on that parameter. -/

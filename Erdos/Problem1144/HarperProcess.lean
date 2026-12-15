@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperDecomposition
-import Mathlib.Algebra.BigOperators.Field
+module
+
+public import Erdos.Problem1144.HarperDecomposition
+public import Mathlib.Algebra.BigOperators.Field
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory
 open scoped BigOperators
@@ -69,14 +74,6 @@ def smoothKernelTripleToPair (t : Sigma fun _d : ℕ => ℕ × ℕ) :
     Sigma fun _a : ℕ => ℕ :=
   ⟨t.2.1 ^ 2 * t.1, t.2.2 ^ 2 * t.1⟩
 
-/-- Smooth square-pair counts are nonnegative. -/
-theorem smoothPairCount_nonneg (X N : ℕ) :
-    0 ≤ smoothPairCount X N := by
-  classical
-  unfold smoothPairCount
-  refine Finset.sum_nonneg fun a _ha => ?_
-  exact Finset.sum_nonneg fun b _hb => squareIndicator_nonneg (a * b)
-
 /-- The smooth pair count is the cardinality of the corresponding square-pair
 set. -/
 theorem smoothPairCount_eq_card_smoothSquarePairSet (X N : ℕ) :
@@ -84,14 +81,6 @@ theorem smoothPairCount_eq_card_smoothSquarePairSet (X N : ℕ) :
   classical
   unfold smoothPairCount smoothSquarePairSet squareIndicator
   simp
-
-/-- The finite square-kernel weight is nonnegative. -/
-theorem smoothSquareKernelWeight_nonneg (X B : ℕ) :
-    0 ≤ smoothSquareKernelWeight X B := by
-  classical
-  unfold smoothSquareKernelWeight smoothSquareKernelSet
-  refine Finset.sum_nonneg fun d _hd => ?_
-  exact inv_nonneg.mpr (by positivity : 0 ≤ (d : ℝ))
 
 /-- In a decomposition `n = u^2 d` with `d` squarefree, the odd prime
 coordinates of `n` are exactly the prime divisors of `d`. -/
@@ -107,7 +96,7 @@ theorem odd_factorization_sq_mul_squarefree_iff_dvd
       congrArg (fun q : ℕ →₀ ℕ => q p)
         (Nat.factorization_mul (pow_ne_zero 2 hu) hd_ne)
     simpa [Nat.factorization_pow, Finsupp.add_apply, Finsupp.smul_apply,
-      two_mul] using hmul
+      two_mul] using! hmul
   constructor
   · intro hodd
     by_contra hnot
@@ -144,11 +133,11 @@ theorem squarefree_parts_eq_of_mul_square
     have h :=
       congrArg (fun q : ℕ →₀ ℕ => q p)
         (Nat.factorization_mul ha_ne hb_ne)
-    simpa [Finsupp.add_apply] using h
+    simpa [Finsupp.add_apply] using! h
   have heven_sum : Even (a.factorization p + b.factorization p) := by
     have heven := factorization_even_of_isSquare
       (mul_ne_zero ha_ne hb_ne) hsq p
-    simpa [hfac_mul] using heven
+    simpa [hfac_mul] using! heven
   have hodd_iff : Odd (a.factorization p) ↔ Odd (b.factorization p) :=
     Nat.even_add'.mp heven_sum
   constructor
@@ -179,7 +168,7 @@ theorem exists_common_squarefree_kernel_of_mul_square
   have hdeq : da = db :=
     squarefree_parts_eq_of_mul_square
       hua_pos.ne' hub_pos.ne' hda hdb ha hb hsq
-  exact ⟨db, ua, ub, hdb, hua_pos, hub_pos, by simpa [hdeq] using ha, hb⟩
+  exact ⟨db, ua, ub, hdb, hua_pos, hub_pos, by simpa [hdeq] using! ha, hb⟩
 
 /-- Smooth square pairs have the same parametrisation with an `X`-smooth
 squarefree kernel bounded by the original cutoff. -/
@@ -337,17 +326,6 @@ noncomputable def largePrimeCoeff
     (omega : Omega) (_X N p : ℕ) : ℝ :=
   S omega (N / p) / Real.sqrt (N : ℝ)
 
-/-- Conditional variance proxy for the normalized large-prime process. -/
-noncomputable def largePrimeVariance
-    (omega : Omega) (X N : ℕ) : ℝ :=
-  ∑ p ∈ largePrimeInterval X N, (largePrimeCoeff omega X N p) ^ 2
-
-/-- Conditional covariance proxy for two normalized large-prime processes. -/
-noncomputable def largePrimeCovariance
-    (omega : Omega) (X M N : ℕ) : ℝ :=
-  ∑ p ∈ largePrimeInterval X M ∩ largePrimeInterval X N,
-    largePrimeCoeff omega X M p * largePrimeCoeff omega X N p
-
 /-- The unshifted normalized partial sum splits into smooth and large-prime
 processes in the Harper range. -/
 theorem cutoffNormSum_eq_smoothProcess_add_largePrimeProcess
@@ -369,21 +347,6 @@ theorem largePrimeProcess_eq_sum_coeff
   refine Finset.sum_congr rfl fun p _hp => ?_
   ring
 
-/-- The covariance proxy agrees with the variance proxy on the diagonal. -/
-theorem largePrimeCovariance_self
-    (omega : Omega) (X N : ℕ) :
-    largePrimeCovariance omega X N N =
-      largePrimeVariance omega X N := by
-  unfold largePrimeCovariance largePrimeVariance
-  simp [pow_two]
-
-/-- The variance proxy is nonnegative. -/
-theorem largePrimeVariance_nonneg
-    (omega : Omega) (X N : ℕ) :
-    0 ≤ largePrimeVariance omega X N := by
-  unfold largePrimeVariance
-  exact Finset.sum_nonneg fun p _hp => sq_nonneg _
-
 /-- Coordinate signs have absolute value one. -/
 @[simp] theorem abs_eps (omega : Omega) (p : ℕ) :
     |eps omega p| = 1 := by
@@ -399,16 +362,6 @@ theorem smoothSum_eq_S_of_forall_smooth
   classical
   unfold smoothSum S
   rw [Finset.filter_true_of_mem h]
-
-/-- For a visible large prime `p` in the Harper range, the quotient cutoff
-`N / p` is below `X`. -/
-theorem quotient_cutoff_lt_X_of_largePrimeInterval
-    {X N p : ℕ} (hN : N < X ^ 2)
-    (hp : p ∈ largePrimeInterval X N) :
-    N / p < X := by
-  rcases (mem_largePrimeInterval (X := X) (N := N) (p := p)).mp hp with
-    ⟨_hp_prime, hXp, _hpN⟩
-  exact quotient_lt_X_of_le_div_large hN hXp le_rfl
 
 /-- A two-scale version of the quotient localization.  If the endpoint lies
 below `X * Y`, then every coefficient attached to a prime above `X` has cutoff
@@ -432,7 +385,7 @@ theorem quotient_cutoff_lt_of_lt_mul_of_largePrimeInterval
   have hYle : Y ≤ N / p := le_of_not_gt hquot
   have hYp_le : Y * p ≤ N := Nat.mul_le_of_le_div p Y N hYle
   have hXY_lt : X * Y < p * Y := Nat.mul_lt_mul_of_pos_right hXp hYpos
-  have hpY_le : p * Y ≤ N := by simpa [Nat.mul_comm] using hYp_le
+  have hpY_le : p * Y ≤ N := by simpa [Nat.mul_comm] using! hYp_le
   omega
 
 /-- Under the two-scale product bound, a fresh coefficient is already the
@@ -461,268 +414,6 @@ theorem largePrimeCoeff_eq_smallerSmoothSum
       smoothSum omega Y (N / p) / Real.sqrt (N : ℝ) := by
   unfold largePrimeCoeff
   rw [S_div_eq_smoothSum_of_lt_mul_of_largePrimeInterval omega hN hp]
-
-/-- For a visible large prime `p` in the Harper range, every summand in
-`S(N / p)` is `X`-smooth. This is the conditioning boundary: the coefficient
-of `eps_p` only uses small-prime coordinates. -/
-theorem S_div_eq_smoothSum_of_largePrimeInterval
-    (omega : Omega) {X N p : ℕ} (hN : N < X ^ 2)
-    (hp : p ∈ largePrimeInterval X N) :
-    S omega (N / p) = smoothSum omega X (N / p) := by
-  rcases (mem_largePrimeInterval (X := X) (N := N) (p := p)).mp hp with
-    ⟨_hp_prime, hXp, _hpN⟩
-  exact
-    (smoothSum_eq_S_of_forall_smooth
-      (omega := omega) (X := X) (N := N / p) (by
-        intro m hm
-        exact isXSmooth_of_le_div_large hN hXp (Finset.mem_Icc.mp hm).2)).symm
-
-/-- Large-prime coefficients can be written using only the `X`-smooth quotient
-sum in the Harper range. -/
-theorem largePrimeCoeff_eq_smoothSum
-    (omega : Omega) {X N p : ℕ} (hN : N < X ^ 2)
-    (hp : p ∈ largePrimeInterval X N) :
-    largePrimeCoeff omega X N p =
-      smoothSum omega X (N / p) / Real.sqrt (N : ℝ) := by
-  unfold largePrimeCoeff
-  rw [S_div_eq_smoothSum_of_largePrimeInterval omega hN hp]
-
-/-- The large-prime process with coefficients written as smooth quotient sums. -/
-theorem largePrimeProcess_eq_sum_smoothCoeff
-    (omega : Omega) {X N : ℕ} (hN : N < X ^ 2) :
-    largePrimeProcess omega X N =
-      ∑ p ∈ largePrimeInterval X N,
-        eps omega p * (smoothSum omega X (N / p) / Real.sqrt (N : ℝ)) := by
-  rw [largePrimeProcess_eq_sum_coeff]
-  refine Finset.sum_congr rfl fun p hp => ?_
-  rw [largePrimeCoeff_eq_smoothSum omega hN hp]
-
-/-- Local prime-step expansion of one large-prime summand.
-
-For a visible large prime `p`, the term `eps_p * S(N/p)` is exactly the sum of
-`f(p*m)` over the corresponding quotient range. -/
-theorem eps_mul_S_div_eq_sum_prime_mul
-    (omega : Omega) {X N p : ℕ} (hN : N < X ^ 2)
-    (hp_mem : p ∈ largePrimeInterval X N) :
-    eps omega p * S omega (N / p) =
-      ∑ m ∈ Finset.Icc 1 (N / p), f omega (p * m) := by
-  rcases (mem_largePrimeInterval (X := X) (N := N) (p := p)).mp hp_mem with
-    ⟨hp_prime, hXp, _hpN⟩
-  unfold S
-  calc
-    eps omega p * (∑ m ∈ Finset.Icc 1 (N / p), f omega m)
-        = ∑ m ∈ Finset.Icc 1 (N / p), eps omega p * f omega m := by
-          rw [Finset.mul_sum]
-    _ = ∑ m ∈ Finset.Icc 1 (N / p), f omega (p * m) := by
-          refine Finset.sum_congr rfl fun m hm_mem => ?_
-          have hm_pos : 0 < m :=
-            lt_of_lt_of_le zero_lt_one (Finset.mem_Icc.mp hm_mem).1
-          have hm_le : m ≤ N / p := (Finset.mem_Icc.mp hm_mem).2
-          have hpm : ¬ p ∣ m :=
-            not_dvd_of_le_div_large hN hXp hm_pos hm_le
-          exact (f_prime_mul_of_not_dvd omega hp_prime hm_pos hpm).symm
-
-/-- Distinct large-prime coordinates cannot both be hidden inside quotient
-factors in the Harper range.
-
-If `p` and `q` are distinct primes above `X`, and `m <= N / p`,
-`k <= N / q`, then `p * m * (q * k)` is not a square. This is the finite
-arithmetic obstruction that kills cross terms in the large-prime process
-second moment. -/
-theorem not_isSquare_largePrime_cross
-    {X N p q m k : ℕ}
-    (hN : N < X ^ 2)
-    (hp_mem : p ∈ largePrimeInterval X N)
-    (hq_mem : q ∈ largePrimeInterval X N)
-    (hpq : p ≠ q)
-    (hm_mem : m ∈ Finset.Icc 1 (N / p))
-    (hk_mem : k ∈ Finset.Icc 1 (N / q)) :
-    ¬ IsSquare (p * m * (q * k)) := by
-  rcases (mem_largePrimeInterval (X := X) (N := N) (p := p)).mp hp_mem with
-    ⟨hp_prime, hXp, _hpN⟩
-  rcases (mem_largePrimeInterval (X := X) (N := N) (p := q)).mp hq_mem with
-    ⟨hq_prime, hXq, _hqN⟩
-  have hm_pos : 0 < m :=
-    lt_of_lt_of_le zero_lt_one (Finset.mem_Icc.mp hm_mem).1
-  have hk_pos : 0 < k :=
-    lt_of_lt_of_le zero_lt_one (Finset.mem_Icc.mp hk_mem).1
-  have hm_le : m ≤ N / p := (Finset.mem_Icc.mp hm_mem).2
-  have hk_le : k ≤ N / q := (Finset.mem_Icc.mp hk_mem).2
-  have hpm : ¬ p ∣ m :=
-    not_dvd_of_le_div_large hN hXp hm_pos hm_le
-  have hk_lt_X : k < X :=
-    quotient_lt_X_of_le_div_large hN hXq hk_le
-  have hpk : ¬ p ∣ k :=
-    Nat.not_dvd_of_pos_of_lt hk_pos (hk_lt_X.trans hXp)
-  have hpq_dvd_not : ¬ p ∣ q := by
-    intro hdiv
-    have hqp : q = p := (hq_prime.dvd_iff_eq hp_prime.ne_one).mp hdiv
-    exact hpq hqp.symm
-  intro hsq
-  have hprod_ne : p * m * (q * k) ≠ 0 := by
-    exact
-      mul_ne_zero
-        (mul_ne_zero hp_prime.ne_zero hm_pos.ne')
-        (mul_ne_zero hq_prime.ne_zero hk_pos.ne')
-  have heven := factorization_even_of_isSquare hprod_ne hsq p
-  have hpmfac : m.factorization p = 0 :=
-    Nat.factorization_eq_zero_of_not_dvd hpm
-  have hpkfac : k.factorization p = 0 :=
-    Nat.factorization_eq_zero_of_not_dvd hpk
-  have hqpfac : q.factorization p = 0 :=
-    Nat.factorization_eq_zero_of_not_dvd hpq_dvd_not
-  have hfac : (p * m * (q * k)).factorization p = 1 := by
-    rw [Nat.factorization_mul
-      (mul_ne_zero hp_prime.ne_zero hm_pos.ne')
-      (mul_ne_zero hq_prime.ne_zero hk_pos.ne')]
-    rw [Nat.factorization_mul hp_prime.ne_zero hm_pos.ne']
-    rw [Nat.factorization_mul hq_prime.ne_zero hk_pos.ne']
-    simp [hp_prime.factorization, hpmfac, hpkfac, hqpfac]
-  rw [hfac] at heven
-  exact Nat.not_even_one heven
-
-/-- Two-cutoff version of `not_isSquare_largePrime_cross`.
-
-This is the arithmetic input for covariance computations. The quotient paired
-with `p` may come from cutoff `M`, while the quotient paired with `q` may come
-from cutoff `N`. -/
-theorem not_isSquare_largePrime_cross_twoCutoffs
-    {X M N p q m k : ℕ}
-    (hM : M < X ^ 2)
-    (hN : N < X ^ 2)
-    (hp_mem : p ∈ largePrimeInterval X M)
-    (hq_mem : q ∈ largePrimeInterval X N)
-    (hpq : p ≠ q)
-    (hm_mem : m ∈ Finset.Icc 1 (M / p))
-    (hk_mem : k ∈ Finset.Icc 1 (N / q)) :
-    ¬ IsSquare (p * m * (q * k)) := by
-  rcases (mem_largePrimeInterval (X := X) (N := M) (p := p)).mp hp_mem with
-    ⟨hp_prime, hXp, _hpM⟩
-  rcases (mem_largePrimeInterval (X := X) (N := N) (p := q)).mp hq_mem with
-    ⟨hq_prime, hXq, _hqN⟩
-  have hm_pos : 0 < m :=
-    lt_of_lt_of_le zero_lt_one (Finset.mem_Icc.mp hm_mem).1
-  have hk_pos : 0 < k :=
-    lt_of_lt_of_le zero_lt_one (Finset.mem_Icc.mp hk_mem).1
-  have hm_le : m ≤ M / p := (Finset.mem_Icc.mp hm_mem).2
-  have hk_le : k ≤ N / q := (Finset.mem_Icc.mp hk_mem).2
-  have hpm : ¬ p ∣ m :=
-    not_dvd_of_le_div_large hM hXp hm_pos hm_le
-  have hk_lt_X : k < X :=
-    quotient_lt_X_of_le_div_large hN hXq hk_le
-  have hpk : ¬ p ∣ k :=
-    Nat.not_dvd_of_pos_of_lt hk_pos (hk_lt_X.trans hXp)
-  have hpq_dvd_not : ¬ p ∣ q := by
-    intro hdiv
-    have hqp : q = p := (hq_prime.dvd_iff_eq hp_prime.ne_one).mp hdiv
-    exact hpq hqp.symm
-  intro hsq
-  have hprod_ne : p * m * (q * k) ≠ 0 := by
-    exact
-      mul_ne_zero
-        (mul_ne_zero hp_prime.ne_zero hm_pos.ne')
-        (mul_ne_zero hq_prime.ne_zero hk_pos.ne')
-  have heven := factorization_even_of_isSquare hprod_ne hsq p
-  have hpmfac : m.factorization p = 0 :=
-    Nat.factorization_eq_zero_of_not_dvd hpm
-  have hpkfac : k.factorization p = 0 :=
-    Nat.factorization_eq_zero_of_not_dvd hpk
-  have hqpfac : q.factorization p = 0 :=
-    Nat.factorization_eq_zero_of_not_dvd hpq_dvd_not
-  have hfac : (p * m * (q * k)).factorization p = 1 := by
-    rw [Nat.factorization_mul
-      (mul_ne_zero hp_prime.ne_zero hm_pos.ne')
-      (mul_ne_zero hq_prime.ne_zero hk_pos.ne')]
-    rw [Nat.factorization_mul hp_prime.ne_zero hm_pos.ne']
-    rw [Nat.factorization_mul hq_prime.ne_zero hk_pos.ne']
-    simp [hp_prime.factorization, hpmfac, hpkfac, hqpfac]
-  rw [hfac] at heven
-  exact Nat.not_even_one heven
-
-/-- Orthogonality kills one expanded cross term coming from two distinct
-large-prime coordinates. -/
-theorem integral_largePrime_cross_term_eq_zero
-    {X N p q m k : ℕ}
-    (hN : N < X ^ 2)
-    (hp_mem : p ∈ largePrimeInterval X N)
-    (hq_mem : q ∈ largePrimeInterval X N)
-    (hpq : p ≠ q)
-    (hm_mem : m ∈ Finset.Icc 1 (N / p))
-    (hk_mem : k ∈ Finset.Icc 1 (N / q)) :
-    ∫ omega, f omega (p * m) * f omega (q * k) ∂mu = 0 := by
-  let idx : Bool → ℕ := fun b => if b then p * m else q * k
-  have hpos : ∀ b, b ∈ (Finset.univ : Finset Bool) → 0 < idx b := by
-    intro b _hb
-    cases b
-    · change 0 < q * k
-      rcases (mem_largePrimeInterval (X := X) (N := N) (p := q)).mp hq_mem with
-        ⟨hq_prime, _hXq, _hqN⟩
-      have hk_pos : 0 < k :=
-        lt_of_lt_of_le zero_lt_one (Finset.mem_Icc.mp hk_mem).1
-      exact Nat.mul_pos hq_prime.pos hk_pos
-    · change 0 < p * m
-      rcases (mem_largePrimeInterval (X := X) (N := N) (p := p)).mp hp_mem with
-        ⟨hp_prime, _hXp, _hpN⟩
-      have hm_pos : 0 < m :=
-        lt_of_lt_of_le zero_lt_one (Finset.mem_Icc.mp hm_mem).1
-      exact Nat.mul_pos hp_prime.pos hm_pos
-  have h := integral_prod_f_indexed
-    (I := (Finset.univ : Finset Bool)) (n := idx) hpos
-  have hfun :
-      (fun omega : Omega => f omega (p * m) * f omega (q * k))
-        =
-      (fun omega : Omega => ∏ b, f omega (idx b)) := by
-    funext omega
-    simp [idx]
-  have hprod : (∏ b ∈ (Finset.univ : Finset Bool), idx b) = p * m * (q * k) := by
-    simp [idx]
-  rw [hfun, h, hprod, squareIndicator]
-  exact
-    if_neg
-      (not_isSquare_largePrime_cross hN hp_mem hq_mem hpq hm_mem hk_mem)
-
-/-- Two-cutoff version of the expanded cross-term cancellation. -/
-theorem integral_largePrime_cross_term_twoCutoffs_eq_zero
-    {X M N p q m k : ℕ}
-    (hM : M < X ^ 2)
-    (hN : N < X ^ 2)
-    (hp_mem : p ∈ largePrimeInterval X M)
-    (hq_mem : q ∈ largePrimeInterval X N)
-    (hpq : p ≠ q)
-    (hm_mem : m ∈ Finset.Icc 1 (M / p))
-    (hk_mem : k ∈ Finset.Icc 1 (N / q)) :
-    ∫ omega, f omega (p * m) * f omega (q * k) ∂mu = 0 := by
-  let idx : Bool → ℕ := fun b => if b then p * m else q * k
-  have hpos : ∀ b, b ∈ (Finset.univ : Finset Bool) → 0 < idx b := by
-    intro b _hb
-    cases b
-    · change 0 < q * k
-      rcases (mem_largePrimeInterval (X := X) (N := N) (p := q)).mp hq_mem with
-        ⟨hq_prime, _hXq, _hqN⟩
-      have hk_pos : 0 < k :=
-        lt_of_lt_of_le zero_lt_one (Finset.mem_Icc.mp hk_mem).1
-      exact Nat.mul_pos hq_prime.pos hk_pos
-    · change 0 < p * m
-      rcases (mem_largePrimeInterval (X := X) (N := M) (p := p)).mp hp_mem with
-        ⟨hp_prime, _hXp, _hpM⟩
-      have hm_pos : 0 < m :=
-        lt_of_lt_of_le zero_lt_one (Finset.mem_Icc.mp hm_mem).1
-      exact Nat.mul_pos hp_prime.pos hm_pos
-  have h := integral_prod_f_indexed
-    (I := (Finset.univ : Finset Bool)) (n := idx) hpos
-  have hfun :
-      (fun omega : Omega => f omega (p * m) * f omega (q * k))
-        =
-      (fun omega : Omega => ∏ b, f omega (idx b)) := by
-    funext omega
-    simp [idx]
-  have hprod : (∏ b ∈ (Finset.univ : Finset Bool), idx b) = p * m * (q * k) := by
-    simp [idx]
-  rw [hfun, h, hprod, squareIndicator]
-  exact
-    if_neg
-      (not_isSquare_largePrime_cross_twoCutoffs
-        hM hN hp_mem hq_mem hpq hm_mem hk_mem)
 
 /-- Products of two model values are integrable. -/
 theorem integrable_f_mul_f (a b : ℕ) :
@@ -792,10 +483,10 @@ theorem integral_smoothSum_sq_eq_smoothPairCount (X N : ℕ) :
   classical
   unfold smoothSum smoothPairCount
   simp_rw [pow_two, Finset.sum_mul_sum]
-  rw [integral_finset_sum]
+  rw [integral_finsetSum]
   · apply Finset.sum_congr rfl
     intro a ha
-    rw [integral_finset_sum]
+    rw [integral_finsetSum]
     · apply Finset.sum_congr rfl
       intro b hb
       have ha_pos : 0 < a := (Finset.mem_Icc.mp (Finset.mem_filter.mp ha).1).1
@@ -805,7 +496,7 @@ theorem integral_smoothSum_sq_eq_smoothPairCount (X N : ℕ) :
       exact integrable_f_mul_f a b
   · intro a _ha
     exact
-      integrable_finset_sum
+      integrable_finsetSum
         ((Finset.Icc 1 N).filter (fun n => IsXSmooth X n))
         fun b _hb => integrable_f_mul_f a b
 
@@ -816,10 +507,10 @@ theorem integrable_smoothSum_sq (X N : ℕ) :
   unfold smoothSum
   simp_rw [pow_two, Finset.sum_mul_sum]
   exact
-    integrable_finset_sum
+    integrable_finsetSum
       ((Finset.Icc 1 N).filter (fun n => IsXSmooth X n))
       fun a _ha =>
-        integrable_finset_sum
+        integrable_finsetSum
           ((Finset.Icc 1 N).filter (fun n => IsXSmooth X n))
           fun b _hb => integrable_f_mul_f a b
 
@@ -856,546 +547,6 @@ theorem integral_smoothProcess_sq_eq_smoothPairCount_div (X N : ℕ) :
     _ = smoothPairCount X N / (Real.sqrt (N : ℝ)) ^ 2 := by
           rw [integral_smoothSum_sq_eq_smoothPairCount]
 
-/-- One-point lower-tail bound for the normalized smooth remainder, using only
-its second moment. -/
-theorem measure_smoothProcess_lt_neg_le_second
-    {X N : ℕ} {B : ℝ} (hB : 0 < B) :
-    mu {omega | smoothProcess omega X N < -B} ≤
-      ENNReal.ofReal
-        ((smoothPairCount X N / (Real.sqrt (N : ℝ)) ^ 2) / B ^ 2) := by
-  let E : Set Omega := {omega | smoothProcess omega X N < -B}
-  let T : Set Omega := {omega | B ^ 2 ≤ (smoothProcess omega X N) ^ 2}
-  have hsubset : E ⊆ T := by
-    intro omega hlt
-    have hlt' : smoothProcess omega X N < -B := by
-      simpa [E] using hlt
-    have hleabs : B ≤ |smoothProcess omega X N| := by
-      rw [le_abs]
-      right
-      linarith
-    have hpow : B ^ 2 ≤ |smoothProcess omega X N| ^ 2 :=
-      pow_le_pow_left₀ hB.le hleabs 2
-    rw [← abs_pow] at hpow
-    simpa [T,
-      abs_of_nonneg
-        (by positivity : 0 ≤ (smoothProcess omega X N) ^ 2)] using hpow
-  have hnonneg :
-      0 ≤ᵐ[mu] fun omega => (smoothProcess omega X N) ^ 2 :=
-    ae_of_all _ fun omega => by positivity
-  have hmarkov :=
-    mul_meas_ge_le_integral_of_nonneg (μ := mu)
-      (f := fun omega => (smoothProcess omega X N) ^ 2)
-      hnonneg (integrable_smoothProcess_sq X N) (B ^ 2)
-  have hTreal :
-      mu.real T ≤
-        (smoothPairCount X N / (Real.sqrt (N : ℝ)) ^ 2) / B ^ 2 := by
-    have hmul :
-        B ^ 2 * mu.real T ≤
-          smoothPairCount X N / (Real.sqrt (N : ℝ)) ^ 2 := by
-      calc
-        B ^ 2 * mu.real T
-            ≤ ∫ omega, (smoothProcess omega X N) ^ 2 ∂mu := by
-              simpa [T] using hmarkov
-        _ = smoothPairCount X N / (Real.sqrt (N : ℝ)) ^ 2 := by
-              rw [integral_smoothProcess_sq_eq_smoothPairCount_div]
-    rw [le_div_iff₀ (pow_pos hB 2)]
-    exact by simpa [mul_comm] using hmul
-  have hEreal :
-      mu.real E ≤
-        (smoothPairCount X N / (Real.sqrt (N : ℝ)) ^ 2) / B ^ 2 :=
-    (measureReal_mono hsubset).trans hTreal
-  rw [← ofReal_measureReal (μ := mu) (s := E)]
-  exact ENNReal.ofReal_le_ofReal hEreal
-
-/-- The square of one unnormalized large-prime summand is the square of its
-coefficient sum; the fresh sign disappears. -/
-theorem largePrime_summand_sq
-    (omega : Omega) (p N : ℕ) :
-    (eps omega p * S omega (N / p)) ^ 2 =
-      (S omega (N / p)) ^ 2 := by
-  calc
-    (eps omega p * S omega (N / p)) ^ 2
-        = (eps omega p) ^ 2 * (S omega (N / p)) ^ 2 := by ring
-    _ = (S omega (N / p)) ^ 2 := by simp
-
-/-- Integral form of `largePrime_summand_sq`. -/
-theorem integral_largePrime_summand_sq
-    (p N : ℕ) :
-    ∫ omega, (eps omega p * S omega (N / p)) ^ 2 ∂mu =
-      ∫ omega, (S omega (N / p)) ^ 2 ∂mu := by
-  simp_rw [largePrime_summand_sq]
-
-/-- The normalized diagonal summand square is the square of its coefficient. -/
-theorem largePrime_coeff_summand_sq
-    (omega : Omega) (X N p : ℕ) :
-    (eps omega p * largePrimeCoeff omega X N p) ^ 2 =
-      (largePrimeCoeff omega X N p) ^ 2 := by
-  calc
-    (eps omega p * largePrimeCoeff omega X N p) ^ 2
-        = (eps omega p) ^ 2 * (largePrimeCoeff omega X N p) ^ 2 := by ring
-    _ = (largePrimeCoeff omega X N p) ^ 2 := by simp
-
-/-- Integral form of `largePrime_coeff_summand_sq`. -/
-theorem integral_largePrime_coeff_summand_sq
-    (X N p : ℕ) :
-    ∫ omega, (eps omega p * largePrimeCoeff omega X N p) ^ 2 ∂mu =
-      ∫ omega, (largePrimeCoeff omega X N p) ^ 2 ∂mu := by
-  simp_rw [largePrime_coeff_summand_sq]
-
-/-- Squared normalized coefficients are just squared quotient sums divided by
-the squared normalizing factor. -/
-theorem largePrimeCoeff_sq
-    (omega : Omega) (X N p : ℕ) :
-    (largePrimeCoeff omega X N p) ^ 2 =
-      (S omega (N / p)) ^ 2 / (Real.sqrt (N : ℝ)) ^ 2 := by
-  unfold largePrimeCoeff
-  ring
-
-/-- Product form of the normalized large-prime coefficients for two cutoffs. -/
-theorem largePrimeCoeff_mul
-    (omega : Omega) (X M N p : ℕ) :
-    largePrimeCoeff omega X M p * largePrimeCoeff omega X N p =
-      (S omega (M / p) * S omega (N / p)) /
-        (Real.sqrt (M : ℝ) * Real.sqrt (N : ℝ)) := by
-  unfold largePrimeCoeff
-  ring
-
-/-- Squared normalized coefficients are integrable. -/
-theorem integrable_largePrimeCoeff_sq (X N p : ℕ) :
-    Integrable
-      (fun omega : Omega => (largePrimeCoeff omega X N p) ^ 2) mu := by
-  refine
-    ((integrable_S_sq (N / p)).div_const
-      ((Real.sqrt (N : ℝ)) ^ 2)).congr ?_
-  exact ae_of_all _ fun omega => by
-    change
-      (S omega (N / p)) ^ 2 / (Real.sqrt (N : ℝ)) ^ 2 =
-        (largePrimeCoeff omega X N p) ^ 2
-    rw [largePrimeCoeff_sq]
-
-/-- Products of normalized coefficients for two cutoffs are integrable. -/
-theorem integrable_largePrimeCoeff_mul (X M N p : ℕ) :
-    Integrable
-      (fun omega : Omega =>
-        largePrimeCoeff omega X M p * largePrimeCoeff omega X N p) mu := by
-  refine
-    ((integrable_S_mul_S (M / p) (N / p)).div_const
-      (Real.sqrt (M : ℝ) * Real.sqrt (N : ℝ))).congr ?_
-  exact ae_of_all _ fun omega => by
-    change
-      (S omega (M / p) * S omega (N / p)) /
-          (Real.sqrt (M : ℝ) * Real.sqrt (N : ℝ)) =
-        largePrimeCoeff omega X M p * largePrimeCoeff omega X N p
-    rw [largePrimeCoeff_mul]
-
-/-- Products of two unnormalized large-prime summands are integrable. -/
-theorem integrable_largePrime_summand_pair (N p q : ℕ) :
-    Integrable
-      (fun omega : Omega =>
-        (eps omega p * S omega (N / p)) *
-          (eps omega q * S omega (N / q))) mu := by
-  refine Integrable.of_bound ?_ ((N : ℝ) ^ 2) ?_
-  · exact
-      (((measurable_eps p).mul (measurable_S (N / p))).mul
-        ((measurable_eps q).mul (measurable_S (N / q)))).aestronglyMeasurable
-  · exact ae_of_all _ fun omega => by
-      have hpS := abs_S_le omega (N / p)
-      have hqS := abs_S_le omega (N / q)
-      have hpN : (((N / p : ℕ) : ℝ)) ≤ (N : ℝ) := by
-        exact_mod_cast Nat.div_le_self N p
-      have hqN : (((N / q : ℕ) : ℝ)) ≤ (N : ℝ) := by
-        exact_mod_cast Nat.div_le_self N q
-      have hSp_nonneg : 0 ≤ |S omega (N / p)| := abs_nonneg _
-      have hSq_nonneg : 0 ≤ |S omega (N / q)| := abs_nonneg _
-      rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_mul, abs_eps, abs_eps]
-      nlinarith
-
-/-- Products of two large-prime summands from possibly different cutoffs are
-integrable. -/
-theorem integrable_largePrime_summand_pair_twoCutoffs (M N p q : ℕ) :
-    Integrable
-      (fun omega : Omega =>
-        (eps omega p * S omega (M / p)) *
-          (eps omega q * S omega (N / q))) mu := by
-  refine Integrable.of_bound ?_ ((M : ℝ) * (N : ℝ)) ?_
-  · exact
-      (((measurable_eps p).mul (measurable_S (M / p))).mul
-        ((measurable_eps q).mul (measurable_S (N / q)))).aestronglyMeasurable
-  · exact ae_of_all _ fun omega => by
-      have hpS := abs_S_le omega (M / p)
-      have hqS := abs_S_le omega (N / q)
-      have hpM : (((M / p : ℕ) : ℝ)) ≤ (M : ℝ) := by
-        exact_mod_cast Nat.div_le_self M p
-      have hqN : (((N / q : ℕ) : ℝ)) ≤ (N : ℝ) := by
-        exact_mod_cast Nat.div_le_self N q
-      have hSp_nonneg : 0 ≤ |S omega (M / p)| := abs_nonneg _
-      have hSq_nonneg : 0 ≤ |S omega (N / q)| := abs_nonneg _
-      rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_mul, abs_eps, abs_eps]
-      nlinarith
-
-/-- Same-prime diagonal identity for two cutoffs. -/
-theorem largePrime_summand_samePrime_mul
-    (omega : Omega) (M N p : ℕ) :
-    (eps omega p * S omega (M / p)) *
-        (eps omega p * S omega (N / p)) =
-      S omega (M / p) * S omega (N / p) := by
-  calc
-    (eps omega p * S omega (M / p)) *
-        (eps omega p * S omega (N / p))
-        = (eps omega p * eps omega p) *
-            (S omega (M / p) * S omega (N / p)) := by ring
-    _ = S omega (M / p) * S omega (N / p) := by simp
-
-/-- Integral form of the same-prime diagonal identity for two cutoffs. -/
-theorem integral_largePrime_summand_samePrime_mul
-    (M N p : ℕ) :
-    ∫ omega,
-        (eps omega p * S omega (M / p)) *
-          (eps omega p * S omega (N / p)) ∂mu =
-      ∫ omega, S omega (M / p) * S omega (N / p) ∂mu := by
-  apply integral_congr_ae
-  exact ae_of_all _ fun omega =>
-    largePrime_summand_samePrime_mul omega M N p
-
-/-- Orthogonality kills the whole cross term between two distinct large-prime
-summands. -/
-theorem integral_largePrime_summand_cross_eq_zero
-    {X N p q : ℕ}
-    (hN : N < X ^ 2)
-    (hp_mem : p ∈ largePrimeInterval X N)
-    (hq_mem : q ∈ largePrimeInterval X N)
-    (hpq : p ≠ q) :
-    ∫ omega,
-        (eps omega p * S omega (N / p)) *
-          (eps omega q * S omega (N / q)) ∂mu = 0 := by
-  have hfun :
-      (fun omega : Omega =>
-        (eps omega p * S omega (N / p)) *
-          (eps omega q * S omega (N / q)))
-        =
-      (fun omega : Omega =>
-        (∑ m ∈ Finset.Icc 1 (N / p), f omega (p * m)) *
-          (∑ k ∈ Finset.Icc 1 (N / q), f omega (q * k))) := by
-    funext omega
-    rw [eps_mul_S_div_eq_sum_prime_mul omega hN hp_mem,
-      eps_mul_S_div_eq_sum_prime_mul omega hN hq_mem]
-  rw [hfun]
-  simp_rw [Finset.sum_mul_sum]
-  rw [integral_finset_sum]
-  · apply Finset.sum_eq_zero
-    intro m hm
-    rw [integral_finset_sum]
-    · apply Finset.sum_eq_zero
-      intro k hk
-      exact integral_largePrime_cross_term_eq_zero hN hp_mem hq_mem hpq hm hk
-    · intro k _hk
-      exact integrable_f_mul_f (p * m) (q * k)
-  · intro m _hm
-    exact integrable_finset_sum (Finset.Icc 1 (N / q)) fun k _hk =>
-      integrable_f_mul_f (p * m) (q * k)
-
-/-- Two-cutoff version of the large-prime summand cross cancellation. -/
-theorem integral_largePrime_summand_cross_twoCutoffs_eq_zero
-    {X M N p q : ℕ}
-    (hM : M < X ^ 2)
-    (hN : N < X ^ 2)
-    (hp_mem : p ∈ largePrimeInterval X M)
-    (hq_mem : q ∈ largePrimeInterval X N)
-    (hpq : p ≠ q) :
-    ∫ omega,
-        (eps omega p * S omega (M / p)) *
-          (eps omega q * S omega (N / q)) ∂mu = 0 := by
-  have hfun :
-      (fun omega : Omega =>
-        (eps omega p * S omega (M / p)) *
-          (eps omega q * S omega (N / q)))
-        =
-      (fun omega : Omega =>
-        (∑ m ∈ Finset.Icc 1 (M / p), f omega (p * m)) *
-          (∑ k ∈ Finset.Icc 1 (N / q), f omega (q * k))) := by
-    funext omega
-    rw [eps_mul_S_div_eq_sum_prime_mul omega hM hp_mem,
-      eps_mul_S_div_eq_sum_prime_mul omega hN hq_mem]
-  rw [hfun]
-  simp_rw [Finset.sum_mul_sum]
-  rw [integral_finset_sum]
-  · apply Finset.sum_eq_zero
-    intro m hm
-    rw [integral_finset_sum]
-    · apply Finset.sum_eq_zero
-      intro k hk
-      exact
-        integral_largePrime_cross_term_twoCutoffs_eq_zero
-          hM hN hp_mem hq_mem hpq hm hk
-    · intro k _hk
-      exact integrable_f_mul_f (p * m) (q * k)
-  · intro m _hm
-    exact integrable_finset_sum (Finset.Icc 1 (N / q)) fun k _hk =>
-      integrable_f_mul_f (p * m) (q * k)
-
-/-- Diagonal/off-diagonal second moment identity for the unnormalized
-large-prime contribution. -/
-theorem integral_largePrimeContribution_sq_eq_sum
-    {X N : ℕ} (hN : N < X ^ 2) :
-    ∫ omega, (largePrimeContribution omega X N) ^ 2 ∂mu =
-      ∑ p ∈ largePrimeInterval X N,
-        ∫ omega, (S omega (N / p)) ^ 2 ∂mu := by
-  unfold largePrimeContribution
-  simp_rw [pow_two]
-  simp_rw [Finset.sum_mul_sum]
-  rw [integral_finset_sum]
-  · apply Finset.sum_congr rfl
-    intro p hp
-    rw [integral_finset_sum]
-    · rw [Finset.sum_eq_single p]
-      · apply integral_congr_ae
-        exact ae_of_all _ fun omega => by
-          calc
-            eps omega p * S omega (N / p) *
-                (eps omega p * S omega (N / p))
-                = (eps omega p * S omega (N / p)) ^ 2 := by ring
-            _ = (S omega (N / p)) ^ 2 :=
-                largePrime_summand_sq omega p N
-            _ = S omega (N / p) * S omega (N / p) := by ring
-      · intro q hq hqp
-        exact integral_largePrime_summand_cross_eq_zero hN hp hq hqp.symm
-      · intro hpnot
-        exact (hpnot hp).elim
-    · intro q _hq
-      exact integrable_largePrime_summand_pair N p q
-  · intro p _hp
-    exact integrable_finset_sum (largePrimeInterval X N) fun q _hq =>
-      integrable_largePrime_summand_pair N p q
-
-/-- A finite-sum restriction identity used to write diagonal covariance sums
-over the intersection of the visible prime sets. -/
-theorem sum_ite_mem_eq_sum_inter (s t : Finset ℕ) (A : ℕ → ℝ) :
-    (∑ p ∈ s, if p ∈ t then A p else 0) =
-      ∑ p ∈ s ∩ t, A p := by
-  classical
-  rw [← Finset.sum_filter]
-  refine Finset.sum_congr ?_ fun p _hp => rfl
-  ext p
-  simp
-
-/-- Diagonal/off-diagonal covariance identity for two unnormalized large-prime
-contributions. -/
-theorem integral_largePrimeContribution_mul_eq_sum_inter
-    {X M N : ℕ} (hM : M < X ^ 2) (hN : N < X ^ 2) :
-    ∫ omega,
-        largePrimeContribution omega X M *
-          largePrimeContribution omega X N ∂mu =
-      ∑ p ∈ largePrimeInterval X M ∩ largePrimeInterval X N,
-        ∫ omega, S omega (M / p) * S omega (N / p) ∂mu := by
-  classical
-  let PM := largePrimeInterval X M
-  let PN := largePrimeInterval X N
-  let A : ℕ → ℝ :=
-    fun p => ∫ omega, S omega (M / p) * S omega (N / p) ∂mu
-  unfold largePrimeContribution
-  simp_rw [Finset.sum_mul_sum]
-  rw [integral_finset_sum]
-  · calc
-      (∑ p ∈ PM,
-          ∫ omega,
-            ∑ q ∈ PN,
-              (eps omega p * S omega (M / p)) *
-                (eps omega q * S omega (N / q)) ∂mu)
-          = ∑ p ∈ PM, if p ∈ PN then A p else 0 := by
-            refine Finset.sum_congr rfl fun p hp => ?_
-            rw [integral_finset_sum]
-            · by_cases hpN : p ∈ PN
-              · rw [if_pos hpN]
-                rw [Finset.sum_eq_single p]
-                · exact integral_largePrime_summand_samePrime_mul M N p
-                · intro q hq hqp
-                  exact
-                    integral_largePrime_summand_cross_twoCutoffs_eq_zero
-                      hM hN (by simpa [PM] using hp)
-                      (by simpa [PN] using hq) hqp.symm
-                · intro hpnot
-                  exact (hpnot hpN).elim
-              · rw [if_neg hpN]
-                apply Finset.sum_eq_zero
-                intro q hq
-                have hpq : p ≠ q := by
-                  intro hpq_eq
-                  subst hpq_eq
-                  exact hpN hq
-                exact
-                  integral_largePrime_summand_cross_twoCutoffs_eq_zero
-                    hM hN (by simpa [PM] using hp)
-                    (by simpa [PN] using hq) hpq
-            · intro q _hq
-              exact integrable_largePrime_summand_pair_twoCutoffs M N p q
-      _ = ∑ p ∈ PM ∩ PN, A p := by
-            exact sum_ite_mem_eq_sum_inter PM PN A
-      _ =
-          ∑ p ∈ largePrimeInterval X M ∩ largePrimeInterval X N,
-            ∫ omega, S omega (M / p) * S omega (N / p) ∂mu := by
-            simp [PM, PN, A]
-  · intro p _hp
-    exact integrable_finset_sum (largePrimeInterval X N) fun q _hq =>
-      integrable_largePrime_summand_pair_twoCutoffs M N p q
-
-/-- Normalized second-moment identity for the large-prime process. -/
-theorem integral_largePrimeProcess_sq_eq_integral_variance
-    {X N : ℕ} (hN : N < X ^ 2) :
-    ∫ omega, (largePrimeProcess omega X N) ^ 2 ∂mu =
-      ∫ omega, largePrimeVariance omega X N ∂mu := by
-  calc
-    ∫ omega, (largePrimeProcess omega X N) ^ 2 ∂mu
-        =
-        ∫ omega,
-          (largePrimeContribution omega X N) ^ 2 /
-            (Real.sqrt (N : ℝ)) ^ 2 ∂mu := by
-          apply integral_congr_ae
-          exact ae_of_all _ fun omega => by
-            unfold largePrimeProcess
-            ring
-    _ =
-        (∫ omega, (largePrimeContribution omega X N) ^ 2 ∂mu) /
-          (Real.sqrt (N : ℝ)) ^ 2 := by
-          rw [integral_div]
-    _ =
-        (∑ p ∈ largePrimeInterval X N,
-          ∫ omega, (S omega (N / p)) ^ 2 ∂mu) /
-          (Real.sqrt (N : ℝ)) ^ 2 := by
-          rw [integral_largePrimeContribution_sq_eq_sum hN]
-    _ =
-        ∑ p ∈ largePrimeInterval X N,
-          (∫ omega, (S omega (N / p)) ^ 2 ∂mu) /
-          (Real.sqrt (N : ℝ)) ^ 2 := by
-          rw [Finset.sum_div]
-    _ =
-        ∑ p ∈ largePrimeInterval X N,
-          ∫ omega, (largePrimeCoeff omega X N p) ^ 2 ∂mu := by
-          refine Finset.sum_congr rfl fun p _hp => ?_
-          rw [← integral_div]
-          apply integral_congr_ae
-          exact ae_of_all _ fun omega => by
-            change
-              (S omega (N / p)) ^ 2 / (Real.sqrt (N : ℝ)) ^ 2 =
-                (largePrimeCoeff omega X N p) ^ 2
-            rw [largePrimeCoeff_sq]
-    _ =
-        ∫ omega, largePrimeVariance omega X N ∂mu := by
-          unfold largePrimeVariance
-          rw [integral_finset_sum]
-          intro p _hp
-          exact integrable_largePrimeCoeff_sq X N p
-
-/-- Normalized covariance identity for the large-prime process. -/
-theorem integral_largePrimeProcess_mul_eq_integral_covariance
-    {X M N : ℕ} (hM : M < X ^ 2) (hN : N < X ^ 2) :
-    ∫ omega,
-        largePrimeProcess omega X M *
-          largePrimeProcess omega X N ∂mu =
-      ∫ omega, largePrimeCovariance omega X M N ∂mu := by
-  calc
-    ∫ omega,
-        largePrimeProcess omega X M *
-          largePrimeProcess omega X N ∂mu
-        =
-        ∫ omega,
-          (largePrimeContribution omega X M *
-            largePrimeContribution omega X N) /
-            (Real.sqrt (M : ℝ) * Real.sqrt (N : ℝ)) ∂mu := by
-          apply integral_congr_ae
-          exact ae_of_all _ fun omega => by
-            unfold largePrimeProcess
-            ring
-    _ =
-        (∫ omega,
-          largePrimeContribution omega X M *
-            largePrimeContribution omega X N ∂mu) /
-          (Real.sqrt (M : ℝ) * Real.sqrt (N : ℝ)) := by
-          rw [integral_div]
-    _ =
-        (∑ p ∈ largePrimeInterval X M ∩ largePrimeInterval X N,
-          ∫ omega, S omega (M / p) * S omega (N / p) ∂mu) /
-          (Real.sqrt (M : ℝ) * Real.sqrt (N : ℝ)) := by
-          rw [integral_largePrimeContribution_mul_eq_sum_inter hM hN]
-    _ =
-        ∑ p ∈ largePrimeInterval X M ∩ largePrimeInterval X N,
-          (∫ omega, S omega (M / p) * S omega (N / p) ∂mu) /
-            (Real.sqrt (M : ℝ) * Real.sqrt (N : ℝ)) := by
-          rw [Finset.sum_div]
-    _ =
-        ∑ p ∈ largePrimeInterval X M ∩ largePrimeInterval X N,
-          ∫ omega,
-            largePrimeCoeff omega X M p *
-              largePrimeCoeff omega X N p ∂mu := by
-          refine Finset.sum_congr rfl fun p _hp => ?_
-          rw [← integral_div]
-          apply integral_congr_ae
-          exact ae_of_all _ fun omega => by
-            change
-              (S omega (M / p) * S omega (N / p)) /
-                  (Real.sqrt (M : ℝ) * Real.sqrt (N : ℝ)) =
-                largePrimeCoeff omega X M p *
-                  largePrimeCoeff omega X N p
-            rw [largePrimeCoeff_mul]
-    _ =
-        ∫ omega, largePrimeCovariance omega X M N ∂mu := by
-          unfold largePrimeCovariance
-          rw [integral_finset_sum]
-          intro p _hp
-          exact integrable_largePrimeCoeff_mul X M N p
-
-/-- A crude deterministic coefficient bound. -/
-theorem abs_largePrimeCoeff_le
-    (omega : Omega) (X N p : ℕ) :
-    |largePrimeCoeff omega X N p| ≤
-      (((N / p : ℕ) : ℝ)) / Real.sqrt (N : ℝ) := by
-  unfold largePrimeCoeff
-  rw [abs_div, abs_of_nonneg (Real.sqrt_nonneg _)]
-  exact div_le_div_of_nonneg_right (abs_S_le omega (N / p)) (Real.sqrt_nonneg _)
-
-/-- Pointwise absorption of the smooth remainder.
-
-If the large-prime process beats the target by a buffer and the smooth
-remainder is no worse than the negative of that buffer, then the actual
-normalized partial sum beats the target. -/
-theorem normSum_ge_of_largePrimeProcess_ge_of_smoothProcess_ge
-    (omega : Omega) {X N : ℕ} {M buffer : ℝ}
-    (hN : N + 1 < X ^ 2)
-    (hLarge : M + buffer ≤ largePrimeProcess omega X (N + 1))
-    (hSmooth : -buffer ≤ smoothProcess omega X (N + 1)) :
-    M ≤ normSum omega N := by
-  rw [normSum_eq_cutoffNormSum_succ,
-    cutoffNormSum_eq_smoothProcess_add_largePrimeProcess omega hN]
-  linarith
-
-/-- Pointwise absorption, packaged as block success. -/
-theorem blockSuccess_of_largePrimeProcess_ge_of_smoothProcess_ge
-    (lo hi cut : ℕ → ℕ) (M buffer : ℕ → ℝ)
-    (omega : Omega) (j N : ℕ)
-    (hmem : N ∈ Finset.Icc (lo j) (hi j))
-    (hN : N + 1 < (cut j) ^ 2)
-    (hLarge :
-      M j + buffer j ≤ largePrimeProcess omega (cut j) (N + 1))
-    (hSmooth :
-      -buffer j ≤ smoothProcess omega (cut j) (N + 1)) :
-    blockSuccess lo hi M omega j := by
-  exact
-    ⟨N, hmem,
-      normSum_ge_of_largePrimeProcess_ge_of_smoothProcess_ge
-        (omega := omega) (X := cut j) (N := N)
-        (M := M j) (buffer := buffer j) hN hLarge hSmooth⟩
-
-/-- The coefficient functions are measurable. -/
-theorem measurable_largePrimeCoeff (X N p : ℕ) :
-    Measurable fun omega : Omega => largePrimeCoeff omega X N p := by
-  unfold largePrimeCoeff
-  exact (measurable_S (N / p)).div_const _
-
-/-- The paper-normalized partial sums are measurable for each cutoff. -/
-theorem measurable_cutoffNormSum (N : ℕ) :
-    Measurable fun omega : Omega => cutoffNormSum omega N := by
-  unfold cutoffNormSum
-  exact (measurable_S N).div_const _
-
 /-- The normalized smooth process is measurable for each pair of cutoffs. -/
 theorem measurable_smoothProcess (X N : ℕ) :
     Measurable fun omega : Omega => smoothProcess omega X N := by
@@ -1403,37 +554,6 @@ theorem measurable_smoothProcess (X N : ℕ) :
   unfold smoothProcess smoothSum
   exact
     (Finset.measurable_sum _ fun n _hn => measurable_f n).div_const _
-
-/-- The large-prime contribution is measurable for each pair of cutoffs. -/
-theorem measurable_largePrimeContribution (X N : ℕ) :
-    Measurable fun omega : Omega => largePrimeContribution omega X N := by
-  unfold largePrimeContribution
-  exact
-    Finset.measurable_sum _ fun p _hp =>
-      (measurable_eps p).mul (measurable_S (N / p))
-
-/-- The normalized large-prime process is measurable for each pair of cutoffs. -/
-theorem measurable_largePrimeProcess (X N : ℕ) :
-    Measurable fun omega : Omega => largePrimeProcess omega X N := by
-  unfold largePrimeProcess
-  exact (measurable_largePrimeContribution X N).div_const _
-
-/-- The variance proxy is measurable. -/
-theorem measurable_largePrimeVariance (X N : ℕ) :
-    Measurable fun omega : Omega => largePrimeVariance omega X N := by
-  unfold largePrimeVariance
-  exact
-    Finset.measurable_sum _ fun p _hp =>
-      (measurable_largePrimeCoeff X N p).pow_const 2
-
-/-- The covariance proxy is measurable. -/
-theorem measurable_largePrimeCovariance (X M N : ℕ) :
-    Measurable fun omega : Omega => largePrimeCovariance omega X M N := by
-  unfold largePrimeCovariance
-  exact
-    Finset.measurable_sum _ fun p _hp =>
-      (measurable_largePrimeCoeff X M p).mul
-        (measurable_largePrimeCoeff X N p)
 
 end Problem1144
 end Erdos

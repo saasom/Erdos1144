@@ -1,6 +1,11 @@
-import Erdos.Problem520.HarperBlockSchedule
-import Mathlib.Analysis.SumIntegralComparisons
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+module
+
+public import Erdos.Problem520.HarperBlockSchedule
+public import Mathlib.Analysis.SumIntegralComparisons
+public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set
 open scoped BigOperators
@@ -43,7 +48,7 @@ theorem sum_Ioc_harperCubicScale_le
         ∑ n ∈ Finset.Ico A B,
           ((n + 1 : ℕ) : ℝ) ^ (-(3 : ℝ) / 2) := by
     rw [← Finset.Ico_add_one_add_one_eq_Ioc]
-    simpa only [Nat.cast_add, Nat.cast_one, add_comm] using
+    simpa only [Nat.cast_add, Nat.cast_one, add_comm] using!
       (Finset.sum_Ico_add
         (fun n : ℕ ↦ (n : ℝ) ^ (-(3 : ℝ) / 2)) A B 1).symm
   have hzero : (0 : ℝ) ∉ Set.uIcc (A : ℝ) (B : ℝ) := by
@@ -57,7 +62,7 @@ theorem sum_Ioc_harperCubicScale_le
             (A : ℝ) ^ (-(1 : ℝ) / 2)) /
           (-(1 : ℝ) / 2)) := by
     have hexp : -(3 : ℝ) / 2 + 1 = -(1 : ℝ) / 2 := by norm_num
-    simpa only [hexp] using
+    simpa only [hexp] using!
       (integral_rpow
         (a := (A : ℝ)) (b := (B : ℝ))
         (r := (-(3 : ℝ) / 2)) (Or.inr ⟨by norm_num, hzero⟩))
@@ -105,7 +110,7 @@ theorem harperBlockCubicRemainder_scheduled_le (y j : ℕ) :
     intro n hn
     rw [Finset.mem_map] at hn
     obtain ⟨p, hp, rfl⟩ := hn
-    simpa only [Finset.mem_Ioc, e, A, B] using
+    simpa only [Finset.mem_Ioc, e, A, B] using!
       (mem_harperScheduledPrimeBlock p).mp hp
   have hsum :
       (∑ n ∈ S.map e, (Real.sqrt (n : ℝ))⁻¹ ^ 3) ≤

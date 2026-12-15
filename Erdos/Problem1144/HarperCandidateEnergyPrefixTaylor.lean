@@ -1,5 +1,11 @@
-import Erdos.Problem1144.HarperRankinTwoHeightLaw
-import Erdos.Problem1144.HarperLogBarrierBallot
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperRankinTwoHeightLaw
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory
 open Erdos.Problem520
@@ -89,7 +95,7 @@ theorem candidate_rankin_log_normalized_factor_le
     rw [Real.le_sqrt (by norm_num) (by positivity)]
     exact_mod_cast hp4
   have hrhalf : r ≤ 1 / 2 := hrle.trans (by
-    simpa using inv_anti₀ (by norm_num : (0 : ℝ) < 2) hsqrt)
+    simpa using! inv_anti₀ (by norm_num : (0 : ℝ) < 2) hsqrt)
   have hlog := candidate_log_normSq_quadratic_upper hr hrhalf
     (t * Real.log (p : ℝ)) b
   have heps : ε (fun _ => b) p = cubeSign b := by

@@ -1,5 +1,10 @@
-import Erdos.Problem1144.Orthogonality
-import Mathlib.Data.Nat.Sqrt
+module
+
+public import Erdos.Problem1144.Orthogonality
+public import Mathlib.Data.Nat.Sqrt
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open scoped BigOperators
 
@@ -41,16 +46,8 @@ complete model. -/
 theorem measurable_gSquarefree (n : ℕ) :
     Measurable fun omega : Omega => gSquarefree omega n := by
   by_cases hn : Squarefree n
-  · simpa [gSquarefree, hn] using measurable_f n
+  · simpa [gSquarefree, hn] using! measurable_f n
   · simp [gSquarefree, hn]
-
-/-- The square-kernel smoothing is measurable for each integer input. -/
-theorem measurable_squareSmoothing (n : ℕ) :
-    Measurable fun omega : Omega => squareSmoothing omega n := by
-  unfold squareSmoothing
-  exact
-    Finset.measurable_sum _ fun d _ =>
-      measurable_gSquarefree (n / d ^ 2)
 
 /-- The squarefree summatory function is measurable for each cutoff. -/
 theorem measurable_GSquarefree (N : ℕ) :
@@ -63,12 +60,6 @@ theorem mem_squareDivisors {d n : ℕ} :
     d ∈ squareDivisors n ↔ 1 ≤ d ∧ d ≤ n ∧ d ^ 2 ∣ n := by
   simp [squareDivisors, and_assoc]
 
-/-- `1` is always a square divisor of a positive integer. -/
-theorem one_mem_squareDivisors {n : ℕ} (hn : 0 < n) :
-    1 ∈ squareDivisors n := by
-  rw [mem_squareDivisors]
-  exact ⟨by omega, Nat.succ_le_iff.mp hn, by simp⟩
-
 /-- Square divisors are positive. -/
 theorem squareDivisors_pos {d n : ℕ} (hd : d ∈ squareDivisors n) :
     0 < d :=
@@ -78,11 +69,6 @@ theorem squareDivisors_pos {d n : ℕ} (hd : d ∈ squareDivisors n) :
 theorem squareDivisors_sq_dvd {d n : ℕ} (hd : d ∈ squareDivisors n) :
     d ^ 2 ∣ n :=
   (mem_squareDivisors.mp hd).2.2
-
-/-- A square divisor is bounded by the ambient integer. -/
-theorem squareDivisors_le {d n : ℕ} (hd : d ∈ squareDivisors n) :
-    d ≤ n :=
-  (mem_squareDivisors.mp hd).2.1
 
 /-- Count square multipliers below a fixed quotient.
 
@@ -104,7 +90,7 @@ theorem card_square_multipliers_le (n d : ℕ) (hdpos : 0 < d) :
       have hk_pos : 1 ≤ k := hk.1.1
       have hk2_le_div : k ^ 2 ≤ n / d := by
         rw [Nat.le_div_iff_mul_le hdpos]
-        simpa [Nat.mul_comm] using hk.2
+        simpa [Nat.mul_comm] using! hk.2
       exact Finset.mem_Icc.mpr ⟨hk_pos, (Nat.le_sqrt').mpr hk2_le_div⟩
     · intro hk
       rw [Finset.mem_Icc] at hk
@@ -113,11 +99,11 @@ theorem card_square_multipliers_le (n d : ℕ) (hdpos : 0 < d) :
         (Nat.le_sqrt').mp hk.2
       have hmul : k ^ 2 * d ≤ n := by
         rw [Nat.le_div_iff_mul_le hdpos] at hk2_le_div
-        simpa [Nat.mul_comm] using hk2_le_div
+        simpa [Nat.mul_comm] using! hk2_le_div
       have hk_le_n : k ≤ n := by
         have hd_one : 1 ≤ d := Nat.succ_le_of_lt hdpos
         have hk_le_sq : k ≤ k ^ 2 := by
-          simpa [pow_two] using Nat.le_mul_self k
+          simpa [pow_two] using! Nat.le_mul_self k
         have hsq_le_prod : k ^ 2 ≤ k ^ 2 * d :=
           Nat.le_mul_of_pos_right (k ^ 2) hdpos
         exact le_trans hk_le_sq (le_trans hsq_le_prod hmul)
@@ -145,7 +131,7 @@ theorem GSquarefree_div_sq_eq_squareMultiplierFilter
       rw [Finset.mem_Icc] at hd
       have hmul : k ^ 2 * d ≤ n := by
         rw [Nat.le_div_iff_mul_le hk2pos] at hd
-        simpa [Nat.mul_comm] using hd.2
+        simpa [Nat.mul_comm] using! hd.2
       have hd_le_n : d ≤ n := by
         exact le_trans hd.2 (Nat.div_le_self n (k ^ 2))
       exact Finset.mem_filter.mpr
@@ -154,7 +140,7 @@ theorem GSquarefree_div_sq_eq_squareMultiplierFilter
       rw [Finset.mem_filter, Finset.mem_Icc] at hd
       have hle_div : d ≤ n / k ^ 2 := by
         rw [Nat.le_div_iff_mul_le hk2pos]
-        simpa [Nat.mul_comm] using hd.2
+        simpa [Nat.mul_comm] using! hd.2
       exact Finset.mem_Icc.mpr ⟨hd.1.1, hle_div⟩
   rw [hfin]
 
@@ -216,7 +202,7 @@ theorem sfKernel_eq_of_sq_mul_squarefree
       congrArg (fun q : ℕ →₀ ℕ => q p)
         (Nat.factorization_mul (pow_ne_zero 2 hu) hd_ne)
     simpa [Nat.factorization_pow, Finsupp.add_apply, Finsupp.smul_apply,
-      two_mul] using hmul
+      two_mul] using! hmul
   rw [mem_sfKernel_iff_odd_factorization,
     mem_sfKernel_iff_odd_factorization, hfac]
   have heven : Even (2 * u.factorization p) :=
@@ -275,16 +261,16 @@ theorem squareDivisor_eq_of_squarefree_quotient
   have hdpos : 0 < d := squareDivisors_pos hd
   have hqdef : q = n / d ^ 2 := rfl
   have hd_decomp : d ^ 2 * q = n := by
-    simpa [q] using Nat.mul_div_cancel' hdvd
+    simpa [q] using! Nat.mul_div_cancel' hdvd
   have hq_eq_a : q = a := by
     have hker_q : sfKernel n = sfKernel q :=
-      sfKernel_eq_of_sq_mul_squarefree hdpos.ne' (by simpa [q] using hq)
+      sfKernel_eq_of_sq_mul_squarefree hdpos.ne' (by simpa [q] using! hq)
         hd_decomp
     have hker_a : sfKernel n = sfKernel a :=
       sfKernel_eq_of_sq_mul_squarefree hu.ne' ha h
     exact
       eq_of_squarefree_of_sfKernel_eq
-        (by simpa [q] using hq) ha (by rw [← hker_q, hker_a])
+        (by simpa [q] using! hq) ha (by rw [← hker_q, hker_a])
   have ha_pos : 0 < a := Nat.pos_of_ne_zero ha.ne_zero
   have hsquares : d ^ 2 = u ^ 2 := by
     apply Nat.mul_right_cancel ha_pos
@@ -303,7 +289,7 @@ theorem f_eq_squareSmoothing
   have hu_mem : u ∈ squareDivisors n := by
     rw [mem_squareDivisors]
     have hu_le_sq : u ≤ u ^ 2 := by
-      simpa [pow_two] using Nat.le_mul_self u
+      simpa [pow_two] using! Nat.le_mul_self u
     have hu_sq_le_n : u ^ 2 ≤ n := by
       rw [← hdecomp]
       exact Nat.le_mul_of_pos_right (u ^ 2) ha_pos
@@ -360,7 +346,7 @@ theorem sum_square_multiples_eq_GSquarefree
       exact
         ⟨⟨Nat.succ_le_of_lt hquot_pos,
             le_trans (Nat.div_le_self n (k ^ 2)) hn.1.2⟩,
-          by simpa [hmul_eq] using hn.1.2⟩)
+          by simpa [hmul_eq] using! hn.1.2⟩)
     (fun n₁ hn₁ n₂ hn₂ hEq => by
       rw [Finset.mem_filter, Finset.mem_Icc] at hn₁ hn₂
       have hmul₁ : k ^ 2 * (n₁ / k ^ 2) = n₁ :=
@@ -417,7 +403,7 @@ theorem sum_squareSmoothing_eq_sum_GSquarefree_div_sq
               (Finset.mem_Icc.mp hn).1
             have hd_sq_le_n : d ^ 2 ≤ n := Nat.le_of_dvd hn_pos hd.2
             have hd_le_sq : d ≤ d ^ 2 := by
-              simpa [pow_two] using Nat.le_mul_self d
+              simpa [pow_two] using! Nat.le_mul_self d
             exact
               ⟨hd.1.1, le_trans hd_le_sq hd_sq_le_n, hd.2⟩
         rw [hfilter, Finset.sum_filter]

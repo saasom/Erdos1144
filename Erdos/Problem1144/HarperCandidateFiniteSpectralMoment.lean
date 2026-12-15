@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateSpectralDyadicCover
+module
+
+public import Erdos.Problem1144.HarperCandidateSpectralDyadicCover
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped BigOperators Topology
@@ -69,7 +74,7 @@ theorem candidate_finiteSpectralEnergy_moment_le_dyadic (y n : ℕ) {σ : ℝ}
     (hP j).add (hN j)
   have hS : Integrable (fun ω => ∑ j ∈ Finset.range n,
       (P j ω ^ (1 / 8 : ℝ) + N j ω ^ (1 / 8 : ℝ))) Problem520.μ :=
-    integrable_finset_sum (Finset.range n) (fun j _ => hPN j)
+    integrable_finsetSum (Finset.range n) (fun j _ => hPN j)
   have hHA : Integrable (fun ω => H ω ^ (1 / 8 : ℝ) + A ω ^ (1 / 8 : ℝ))
       Problem520.μ := hH.add hA
   have hp (ω : Problem520.Omega) : candidateFiniteSpectralEnergy y σ ω ^ (1 / 8 : ℝ) ≤
@@ -86,7 +91,7 @@ theorem candidate_finiteSpectralEnergy_moment_le_dyadic (y n : ℕ) {σ : ℝ}
     (hHA.add hS) hp
   simp only [Pi.add_apply] at h
   rw [integral_add hHA hS, integral_add hH hA,
-    integral_finset_sum _ (fun j _ => hPN j)] at h
+    integral_finsetSum _ (fun j _ => hPN j)] at h
   simp_rw [integral_add (hP _) (hN _)] at h
   exact h
 
@@ -133,7 +138,7 @@ theorem candidate_exists_finiteSpectralEnergy_uniform_eighth_moment :
         (1 / 8 : ℝ) ∂Problem520.μ) +
       (∫ ω, candidateFiniteSpectralRegionEnergy y σ (Icc (-R j) (-R (j + 1))) ω ^
         (1 / 8 : ℝ) ∂Problem520.μ) ≤ 2 * CL * R j ^ (1 / 16 : ℝ) := by
-    have hjn : j + 1 ≤ n := by simpa using (Finset.mem_range.mp hj)
+    have hjn : j + 1 ≤ n := by simpa using! (Finset.mem_range.mp hj)
     have hm : R n ≤ R (j + 1) := candidateSpectralDyadicRadius_antitone hjn
     have hp := candidateSpectralDyadicRadius_pos (j + 1)
     have hu := candidateSpectralDyadicRadius_le (j + 1)

@@ -1,4 +1,11 @@
-import Erdos.Problem1144.HarperCandidateCovarianceDegreeControl
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateCovarianceDegreeControl
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Finset Set
 open scoped BigOperators
@@ -37,8 +44,8 @@ theorem candidate_normalized_rawCovariance_bad_degree_le_of_control
     rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ (2 * Real.pi)⁻¹ ^ 2)]
     have h := mul_le_mul_of_nonneg_left (Complex.abs_re_le_norm z)
       (by positivity : 0 ≤ (2 * Real.pi)⁻¹ ^ 2)
-    simpa only [inv_pow, div_eq_mul_inv, mul_comm] using h
+    simpa only [inv_pow, div_eq_mul_inv, mul_comm] using! h
   have ht := (le_div_iff₀ hs).mp (hp.trans hc)
-  simpa only [z, mul_comm] using ht
+  simpa only [z, mul_comm] using! ht
 
 end Erdos.Problem1144

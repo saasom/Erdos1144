@@ -1,7 +1,12 @@
-import Erdos.Problem1144.HarperCandidateSpectralConvolution
-import Mathlib.Analysis.Fourier.FourierTransform
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import Mathlib.NumberTheory.LSeries.RiemannZeta
+module
+
+public import Erdos.Problem1144.HarperCandidateSpectralConvolution
+public import Mathlib.Analysis.Fourier.FourierTransform
+public import Mathlib.MeasureTheory.Integral.DominatedConvergence
+public import Mathlib.NumberTheory.LSeries.RiemannZeta
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory
 open scoped BigOperators
@@ -18,7 +23,7 @@ theorem candidate_fourier_tsum_translates
       (∑' r, c r * (Real.fourierChar (-(d r * ξ)) : ℂ)) *
         Fourier.fourierIntegral Real.fourierChar volume f ξ := by
   have hshift (r : ℕ) : Integrable fun t => c r * f (t - d r) := by
-    simpa only [sub_eq_add_neg] using (hf.comp_add_right (-d r)).const_mul (c r)
+    simpa only [sub_eq_add_neg] using! (hf.comp_add_right (-d r)).const_mul (c r)
   have hphase (r : ℕ) : Integrable fun t =>
       Real.fourierChar (-(t * ξ)) • (c r * f (t - d r)) := by
     exact (VectorFourier.fourierIntegral_convergent_iff
@@ -29,11 +34,11 @@ theorem candidate_fourier_tsum_translates
         ‖c r‖ * ∫ t, ‖f t‖ := by
     simp only [Circle.norm_smul, norm_mul, integral_const_mul]
     congr 1
-    simpa only [sub_eq_add_neg] using integral_add_right_eq_self (fun t => ‖f t‖) (-d r)
+    simpa only [sub_eq_add_neg] using! integral_add_right_eq_self (fun t => ‖f t‖) (-d r)
   rw [Fourier.fourierIntegral_def]
   simp_rw [← tsum_const_smul']
   rw [← integral_tsum_of_summable_integral_norm hphase
-    (by simpa only [hnorm] using hc.mul_right (∫ t, ‖f t‖))]
+    (by simpa only [hnorm] using! hc.mul_right (∫ t, ‖f t‖))]
   calc
     _ = ∑' r, (c r * (Real.fourierChar (-(d r * ξ)) : ℂ)) *
         Fourier.fourierIntegral Real.fourierChar volume f ξ := by
@@ -110,7 +115,7 @@ theorem harperCandidateLogProcess_fourier_eq_zeta_mul
         (fun t => ((Real.exp (-σ * t) *
           harperCandidateSquarefreeLogProcess ω t : ℝ) : ℂ)) ξ := by
   have hc : Summable fun r : ℕ => ‖(candidateSquareTranslationWeight σ r : ℂ)‖ := by
-    simpa only [Complex.norm_real] using
+    simpa only [Complex.norm_real] using!
       (summable_candidateSquareTranslationWeight hσ).norm
   have hid : (fun t => ((Real.exp (-σ * t) *
       harperCandidateLogProcess ω t : ℝ) : ℂ)) =
@@ -144,12 +149,7 @@ theorem harperCandidateLogProcess_fourier_angular_eq_zeta_mul
   have hfreq : 4 * Real.pi * (τ / (2 * Real.pi)) = 2 * τ := by
     field_simp
     ring
-  simpa only [hfreq] using
+  simpa only [hfreq] using!
     harperCandidateLogProcess_fourier_eq_zeta_mul ω hσ hm (τ / (2 * Real.pi))
 
 end Erdos.Problem1144
-
-#print axioms Erdos.Problem1144.candidate_fourier_tsum_translates
-#print axioms Erdos.Problem1144.candidate_square_translation_multiplier_eq_zeta
-#print axioms Erdos.Problem1144.harperCandidateLogProcess_fourier_eq_zeta_mul
-#print axioms Erdos.Problem1144.harperCandidateLogProcess_fourier_angular_eq_zeta_mul

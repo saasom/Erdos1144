@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperTwoHeightCharacteristic
-import Erdos.Problem520.HarperMovingHeightVerticalCumulative
+module
+
+public import Erdos.Problem1144.HarperLogBarrierBallot
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal
@@ -42,13 +46,13 @@ theorem mem_harper1144OverlapShell_iff
       (((2 : Real) ^ (r + 1))⁻¹ < |ts.1 - ts.2| ∧
         |ts.1 - ts.2| ≤ ((2 : Real) ^ r)⁻¹) := by
   simp only [harper1144OverlapShell, harperNearDiagonalStrip,
-    Set.mem_diff, Set.mem_setOf_eq, not_le]
+    Set.mem_sdiff, Set.mem_ofPred_eq, not_le]
   tauto
 
 theorem harper1144OverlapShell_subset_nearDiagonal (r : Nat) :
     harper1144OverlapShell r ⊆
       harperNearDiagonalStrip (((2 : Real) ^ r)⁻¹) :=
-  diff_subset
+  sdiff_subset
 
 /-- Outside the terminal strip, the first `n` shells exhaust the unit
 diagonal strip.  This is the finite dyadic partition used below. -/
@@ -80,7 +84,7 @@ theorem harperLowerVerticalBand_pair_terminal_or_overlapShell
     apply exists_mem_harper1144OverlapShell_of_mem_terminalZero_diff_terminal
     refine ⟨?_, hterminal⟩
     unfold harperTerminalNearDiagonalStrip harperNearDiagonalStrip
-    simp only [Set.mem_setOf_eq, Nat.cast_ofNat, pow_zero, inv_one]
+    simp only [Set.mem_ofPred_eq, pow_zero, inv_one]
     rw [abs_le]
     rcases hts with ⟨⟨htLower, htUpper⟩, hsLower, hsUpper⟩
     constructor <;> linarith
@@ -94,7 +98,7 @@ theorem measureReal_harper1144OverlapShell_le (r : Nat) :
   have hbandFinite : volume harperLowerVerticalBand ≠ ∞ := by
     simp [harperLowerVerticalBand, Real.volume_Icc]
   let nu : Measure Real := volume.restrict harperLowerVerticalBand
-  letI : IsFiniteMeasure nu := isFiniteMeasure_restrict.2 hbandFinite
+  let : IsFiniteMeasure nu := isFiniteMeasure_restrict.2 hbandFinite
   have hnearFinite :
       (nu.prod nu) (harperNearDiagonalStrip (((2 : Real) ^ r)⁻¹)) ≠ ∞ :=
     measure_ne_top _ _
@@ -103,18 +107,13 @@ theorem measureReal_harper1144OverlapShell_le (r : Nat) :
     (harper1144OverlapShell_subset_nearDiagonal r) hnearFinite
   exact hmono.trans
     (by
-      simpa only [nu, harperTerminalNearDiagonalStrip] using
+      simpa only [nu, harperTerminalNearDiagonalStrip] using!
         measureReal_harperTerminalNearDiagonalStrip_le r)
 
 /-- The numerical weight predicted by the pinched two-height estimate. -/
 noncomputable def harper1144OverlapShellWeight (n r : Nat) : Real :=
   ((((r + 1 : Nat) : Real) ^ (2 : Nat)) *
     ((n - r + 1 : Nat) : Real))⁻¹
-
-theorem harper1144OverlapShellWeight_nonneg (n r : Nat) :
-    0 ≤ harper1144OverlapShellWeight n r := by
-  unfold harper1144OverlapShellWeight
-  positivity
 
 /-- Partial fractions for a single overlap-shell weight. -/
 theorem harper1144OverlapShellWeight_eq
@@ -139,7 +138,7 @@ theorem harper1144OverlapShellWeight_eq
 
 /-- Each reciprocal appearing in the harmless harmonic part is at most one. -/
 private theorem overlapShell_harmonic_term_le_two
-    {n r : Nat} (hr : r < n) :
+    {n r : Nat} (_hr : r < n) :
     (((r + 1 : Nat) : Real))⁻¹ +
         (((n - r + 1 : Nat) : Real))⁻¹ ≤ 2 := by
   have ha : (1 : Real) ≤ ((r + 1 : Nat) : Real) := by
@@ -147,9 +146,9 @@ private theorem overlapShell_harmonic_term_le_two
   have hb : (1 : Real) ≤ ((n - r + 1 : Nat) : Real) := by
     exact_mod_cast (show 1 ≤ n - r + 1 by omega)
   have haInv : (((r + 1 : Nat) : Real))⁻¹ ≤ 1 := by
-    simpa using (inv_le_one₀ (by positivity) |>.2 ha)
+    simpa using! (inv_le_one₀ (by positivity) |>.2 ha)
   have hbInv : (((n - r + 1 : Nat) : Real))⁻¹ ≤ 1 := by
-    simpa using (inv_le_one₀ (by positivity) |>.2 hb)
+    simpa using! (inv_le_one₀ (by positivity) |>.2 hb)
   linarith
 
 /-- The overlap-shell weights are summable at the exact scale required by
@@ -208,58 +207,6 @@ theorem sum_harper1144OverlapShellWeight_le
 
 /-! ## Exact statement and deterministic summation handoff -/
 
-/-- The remaining overlap-shell theorem, stated directly for the final
-pinched event and the actual tilted Rademacher law.  This is the grouped-block
-Rademacher version of Harper's two-height local-limit/ballot estimate. -/
-def Harper1144TwoHeightOverlapShellStatement : Prop :=
-  ∃ C > 0, ∃ J : Nat, ∀ n : Nat, 0 < n →
-    let start := harperTerminalGuardStart J n
-    let y := Problem520.harperBlockEndpoint (start + n)
-    ∀ r < n,
-      (∫ ts in harper1144OverlapShell r,
-          harperTwoHeightCorrelation y ts.1 ts.2 *
-            (harperTwoHeightCubeLaw y ts.1 ts.2).real
-              (harper1144LogBallotCubeEvent y start n ts.1 ∩
-                harper1144LogBallotCubeEvent y start n ts.2)
-        ∂(volume.restrict harperLowerVerticalBand).prod
-          (volume.restrict harperLowerVerticalBand)) ≤
-        C * harper1144OverlapShellWeight n r
-
-/-- Once the local shell estimate is known, its entire separated-height sum
-is at most `4C/n`.  This is the deterministic last line of the overlap-shell
-argument. -/
-theorem sum_harper1144OverlapShell_integrals_le_of_bound
-    (n : Nat) (hn : 0 < n) (C : Real) (hC : 0 ≤ C)
-    (f : Real × Real → Real)
-    (hlocal : ∀ r < n,
-      (∫ ts in harper1144OverlapShell r, f ts
-        ∂(volume.restrict harperLowerVerticalBand).prod
-          (volume.restrict harperLowerVerticalBand)) ≤
-        C * harper1144OverlapShellWeight n r) :
-    (∑ r ∈ Finset.range n,
-      ∫ ts in harper1144OverlapShell r, f ts
-        ∂(volume.restrict harperLowerVerticalBand).prod
-          (volume.restrict harperLowerVerticalBand)) ≤
-      4 * C * (n : Real)⁻¹ := by
-  calc
-    _ ≤ ∑ r ∈ Finset.range n,
-        C * harper1144OverlapShellWeight n r := by
-      apply Finset.sum_le_sum
-      intro r hr
-      exact hlocal r (Finset.mem_range.mp hr)
-    _ = C * (∑ r ∈ Finset.range n,
-        harper1144OverlapShellWeight n r) := by
-      rw [Finset.mul_sum]
-    _ ≤ C * (4 * (n : Real)⁻¹) :=
-      mul_le_mul_of_nonneg_left
-        (sum_harper1144OverlapShellWeight_le n hn) hC
-    _ = 4 * C * (n : Real)⁻¹ := by ring
-
 end
 end Problem1144
 end Erdos
-
-#print axioms Erdos.Problem1144.measureReal_harper1144OverlapShell_le
-#print axioms Erdos.Problem1144.sum_harper1144OverlapShellWeight_le
-#print axioms Erdos.Problem1144.harperLowerVerticalBand_pair_terminal_or_overlapShell
-#print axioms Erdos.Problem1144.sum_harper1144OverlapShell_integrals_le_of_bound

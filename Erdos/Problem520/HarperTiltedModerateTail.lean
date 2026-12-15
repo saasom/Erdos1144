@@ -1,4 +1,9 @@
-import Erdos.Problem520.HarperTiltedVaryingBarrier
+module
+
+public import Erdos.Problem520.HarperTiltedVaryingBarrier
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators
@@ -37,7 +42,7 @@ theorem integral_harperCenteredLinearPrimeBlockSum_sq
     (∫ eta, harperCenteredLinearPrimeBlockSum y S t u eta ^ 2
         ∂harperTiltedCubeLaw y t) =
       harperLinearBlockVariance y S t u := by
-  simpa only [harperCenteredLinearPrimeBlockSum_eq_sub_mean] using
+  simpa only [harperCenteredLinearPrimeBlockSum_eq_sub_mean] using!
     integral_harperLinearBlockSum_sub_mean_sq y S t u
 
 /-- Chebyshev in the exact form needed for a centered block. -/
@@ -71,7 +76,7 @@ theorem harperTiltedCubeLaw_real_abs_centeredBlockSum_gt_le
       _ = harperLinearBlockVariance y S t u := by
         exact integral_harperCenteredLinearPrimeBlockSum_sq y S t u
   exact (le_div_iff₀ (sq_pos_of_pos hR)).2 (by
-    simpa only [mul_comm] using hmul)
+    simpa only [mul_comm] using! hmul)
 
 /-! ## Scheduled radius arithmetic -/
 
@@ -149,7 +154,7 @@ theorem harperTiltedCubeLaw_real_abs_scheduledCenteredBlockSum_gt_radius_le
   have hR : 0 < R :=
     harperScheduledModerateRadius_pos_of_eight_le i hj
   have hR2 : (1 / 64 : ℝ) * (((2 ^ j : ℕ) : ℝ)) ≤ R ^ 2 := by
-    simpa only [j, R] using
+    simpa only [j, R] using!
       one_sixtyFourth_two_pow_le_harperScheduledModerateRadius_sq i hj
   have htwoPowPos : (0 : ℝ) < ((2 ^ j : ℕ) : ℝ) := by positivity
   have htail := harperTiltedCubeLaw_real_abs_centeredBlockSum_gt_le
@@ -169,7 +174,7 @@ theorem harperTiltedCubeLaw_real_abs_scheduledCenteredBlockSum_gt_radius_le
           ((1 / 64 : ℝ) * (((2 ^ j : ℕ) : ℝ))) :=
         div_le_div_of_nonneg_left (by norm_num) hbasePos hR2
       _ = 32 / (((2 ^ j : ℕ) : ℝ)) := by
-        field_simp [ne_of_gt htwoPowPos] <;> norm_num
+        field_simp [ne_of_gt htwoPowPos]; norm_num
   calc
     (harperTiltedCubeLaw y t).real
         {eta |
@@ -178,7 +183,7 @@ theorem harperTiltedCubeLaw_real_abs_scheduledCenteredBlockSum_gt_radius_le
               y start n t u eta i|} ≤
         harperLinearBlockVariance y
             (harperScheduledPrimeBlock y j) t (u i) / R ^ 2 := by
-      simpa only [harperScheduledCenteredBlockVectorVarying, j, R] using htail
+      simpa only [harperScheduledCenteredBlockVectorVarying, j, R] using! htail
     _ ≤ 32 / (((2 ^ j : ℕ) : ℝ)) := hratio
     _ = 32 * (1 / 2 : ℝ) ^ j := by
       rw [div_eq_mul_inv]
@@ -213,7 +218,7 @@ theorem harperTiltedCubeLaw_real_preimage_moderateBox_compl_le
         ⋃ i : Fin n, bad i := by
     ext eta
     simp only [Set.mem_preimage, Set.mem_compl_iff,
-      mem_harperCoordinateBox, Set.mem_iUnion, bad, Set.mem_setOf_eq,
+      mem_harperCoordinateBox, Set.mem_iUnion, bad, Set.mem_ofPred_eq,
       not_forall, not_le]
   rw [hevent]
   calc
@@ -246,122 +251,7 @@ theorem harperTiltedCubeLaw_real_preimage_moderateBox_compl_le
       exact sum_geometric_two_le n
     _ = 64 * (1 / 2 : ℝ) ^ start := by ring
 
-/-- Eventual scheduled form: the off-diagonal mesh hypotheses provide the
-variance bound required by the preceding deterministic union wrapper. -/
-theorem exists_eventually_harperTiltedCubeVaryingModerateBox_compl_probability_le
-    (M : ℕ) :
-    ∃ J : ℕ, ∀ start : ℕ, J ≤ start → ∀ n : ℕ, ∀ y : ℕ,
-      harperBlockEndpoint (start + n) ≤ y →
-        ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M → ∀ u : Fin n → ℝ,
-          (∀ i : Fin n,
-            |u i - t| *
-                Real.log (harperBlockEndpoint
-                  (start + (i : ℕ) + 1) : ℝ) ≤ (1 / 64 : ℝ)) →
-            (harperTiltedCubeLaw y t).real
-                ((harperScheduledCenteredBlockVectorVarying y start n t u) ⁻¹'
-                  (harperCoordinateBox
-                    (harperScheduledModerateRadius start n))ᶜ) ≤
-              64 * (1 / 2 : ℝ) ^ start := by
-  obtain ⟨Jvar, hJvar⟩ :=
-    exists_eventually_harperScheduledOffDiagonalVariance_quarter_half M
-  refine ⟨max 8 Jvar, ?_⟩
-  intro start hstart n y hy t htLower htUpper u hscale
-  have hstart8 : 8 ≤ start := (le_max_left 8 Jvar).trans hstart
-  have hstartVar : Jvar ≤ start := (le_max_right 8 Jvar).trans hstart
-  apply harperTiltedCubeLaw_real_preimage_moderateBox_compl_le
-    t u hstart8
-  intro i
-  have hindex : Jvar ≤ start + (i : ℕ) :=
-    hstartVar.trans (Nat.le_add_right start i)
-  have hendpoint :
-      harperBlockEndpoint (start + (i : ℕ) + 1) ≤ y := by
-    exact (monotone_harperBlockEndpoint (by omega)).trans hy
-  exact (hJvar (start + (i : ℕ)) hindex y hendpoint t
-    htLower htUpper (u i) (hscale i)).2.le
-
 /-! ## Unrestricted reverse-log event -/
-
-/-- The literal reverse-log barrier event without a coordinate cutoff. -/
-def harperTiltedVaryingReverseLogBarrierEvent
-    (y start n : ℕ) (t : ℝ) (u : Fin n → ℝ)
-    (x c : ℝ) (lower : Fin n → ℝ) : Set (HarperPrimeCube y) :=
-  (harperScheduledCenteredBlockVectorVarying y start n t u) ⁻¹'
-    harperPartialSumBarrierSet lower
-      (harperNormalizedReverseLogBarrier n x c)
-
-theorem measurableSet_harperTiltedVaryingReverseLogBarrierEvent
-    (y start n : ℕ) (t : ℝ) (u : Fin n → ℝ)
-    (x c : ℝ) (lower : Fin n → ℝ) :
-    MeasurableSet
-      (harperTiltedVaryingReverseLogBarrierEvent
-        y start n t u x c lower) := by
-  exact (measurableSet_harperPartialSumBarrierSet lower
-    (harperNormalizedReverseLogBarrier n x c)).preimage
-      (measurable_harperScheduledCenteredBlockVectorVarying
-        y start n t u)
-
-/-- The moderate-box restriction can be removed at the additive geometric
-cost proved above. -/
-theorem exists_eventually_harperTiltedCubeVaryingReverseLogBarrier_probability_le
-    (M : ℕ) :
-    ∃ J : ℕ, ∀ start : ℕ, J ≤ start → ∀ n : ℕ, 0 < n → ∀ y : ℕ,
-      harperBlockEndpoint (start + n) ≤ y →
-        ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M → ∀ u : Fin n → ℝ,
-          (∀ i : Fin n,
-            |u i - t| *
-                Real.log (harperBlockEndpoint
-                  (start + (i : ℕ) + 1) : ℝ) ≤ (1 / 64 : ℝ)) →
-            ∀ x c : ℝ, 0 ≤ x → 0 ≤ c → ∀ lower : Fin n → ℝ,
-              (harperTiltedCubeLaw y t).real
-                  (harperTiltedVaryingReverseLogBarrierEvent
-                    y start n t u x c lower) ≤
-                Real.exp 2 *
-                    (64 * (x + 4) / Real.sqrt (n : ℝ)) +
-                  64 * (1 / 2 : ℝ) ^ start := by
-  obtain ⟨Jbarrier, hJbarrier⟩ :=
-    exists_eventually_harperTiltedCubeVaryingModerateReverseLogBarrier_probability_le M
-  obtain ⟨Jtail, hJtail⟩ :=
-    exists_eventually_harperTiltedCubeVaryingModerateBox_compl_probability_le M
-  refine ⟨max Jbarrier Jtail, ?_⟩
-  intro start hstart n hn y hy t htLower htUpper u hscale
-    x c hx hc lower
-  have hstartBarrier : Jbarrier ≤ start :=
-    (le_max_left Jbarrier Jtail).trans hstart
-  have hstartTail : Jtail ≤ start :=
-    (le_max_right Jbarrier Jtail).trans hstart
-  let path := harperScheduledCenteredBlockVectorVarying y start n t u
-  let barrier := harperPartialSumBarrierSet lower
-    (harperNormalizedReverseLogBarrier n x c)
-  let box := harperCoordinateBox (harperScheduledModerateRadius start n)
-  have hsubset : path ⁻¹' barrier ⊆
-      path ⁻¹' (barrier ∩ box) ∪ path ⁻¹' boxᶜ := by
-    intro eta heta
-    by_cases hbox : path eta ∈ box
-    · exact Or.inl ⟨heta, hbox⟩
-    · exact Or.inr hbox
-  calc
-    (harperTiltedCubeLaw y t).real
-        (harperTiltedVaryingReverseLogBarrierEvent
-          y start n t u x c lower) ≤
-        (harperTiltedCubeLaw y t).real
-          (path ⁻¹' (barrier ∩ box) ∪ path ⁻¹' boxᶜ) := by
-      exact measureReal_mono
-        (by simpa only [harperTiltedVaryingReverseLogBarrierEvent,
-          path, barrier, box] using hsubset)
-        (measure_ne_top (harperTiltedCubeLaw y t) _)
-    _ ≤ (harperTiltedCubeLaw y t).real (path ⁻¹' (barrier ∩ box)) +
-          (harperTiltedCubeLaw y t).real (path ⁻¹' boxᶜ) :=
-      measureReal_union_le _ _
-    _ ≤ Real.exp 2 *
-            (64 * (x + 4) / Real.sqrt (n : ℝ)) +
-          64 * (1 / 2 : ℝ) ^ start := by
-      gcongr
-      · simpa only [harperTiltedVaryingModerateReverseLogBarrierEvent,
-          path, barrier, box] using
-          hJbarrier start hstartBarrier n hn y hy t htLower htUpper
-            u hscale x c hx hc lower
-      · simpa only [path, box] using
-          hJtail start hstartTail n y hy t htLower htUpper u hscale
 
 end Problem520
 end Erdos

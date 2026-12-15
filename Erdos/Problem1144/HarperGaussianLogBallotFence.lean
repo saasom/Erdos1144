@@ -1,6 +1,10 @@
-import Erdos.Problem1144.HarperGaussianLogBallotTilt
-import Mathlib.Algebra.BigOperators.Module
-import Mathlib.Analysis.PSeries
+module
+
+public import Erdos.Problem1144.HarperGaussianLogBallotTilt
+public import Mathlib.Algebra.BigOperators.Module
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal NNReal
@@ -36,22 +40,6 @@ def harper1144GaussianLogAuxFenceEvent (n : Nat) (K : Real) :
   {omega | ∀ k : Fin n,
     -K * harper1144GaussianLogFencePower (k.val + 1) <=
       Problem520.harperPathPartialSum omega k}
-
-theorem measurableSet_harper1144GaussianLogAuxFenceEvent
-    (n : Nat) (K : Real) :
-    MeasurableSet (harper1144GaussianLogAuxFenceEvent n K) := by
-  rw [show harper1144GaussianLogAuxFenceEvent n K =
-      ⋂ k : Fin n, {omega : Fin n -> Real |
-        -K * harper1144GaussianLogFencePower (k.val + 1) <=
-          Problem520.harperPathPartialSum omega k} by
-    ext omega
-    simp only [harper1144GaussianLogAuxFenceEvent, Set.mem_setOf_eq,
-      Set.mem_iInter]]
-  apply MeasurableSet.iInter
-  intro k
-  unfold Problem520.harperPathPartialSum
-  exact measurableSet_le measurable_const
-    (Finset.measurable_sum _ fun i _hi => measurable_pi_apply i)
 
 /-- The likelihood linear form of a translated path is the original linear
 form minus the Cameron--Martin energy. -/
@@ -101,7 +89,7 @@ theorem harper1144GaussianPrefixNat_eq_sum_fin
   unfold harper1144GaussianPrefixNat
   rw [show (∑ i : Fin n, omega i) =
       ∑ i ∈ Finset.range n, harper1144GaussianZeroExtend omega i by
-    simpa [harper1144GaussianZeroExtend] using
+    simpa [harper1144GaussianZeroExtend] using!
       (Fin.sum_univ_eq_sum_range
         (fun i : Nat => harper1144GaussianZeroExtend omega i) n)]
 
@@ -139,7 +127,7 @@ theorem harper1144GaussianLogTiltLinear_eq_by_parts
         harper1144GaussianLogTiltRateNat i *
           harper1144GaussianZeroExtend omega i by
     simpa [harper1144GaussianLogTiltRate_eq_nat,
-      harper1144GaussianZeroExtend] using
+      harper1144GaussianZeroExtend] using!
       (Fin.sum_univ_eq_sum_range
         (fun i : Nat => harper1144GaussianLogTiltRateNat i *
           harper1144GaussianZeroExtend omega i) n)]
@@ -156,7 +144,7 @@ theorem harper1144GaussianLogTiltLinear_eq_by_parts
             (harper1144GaussianLogTiltRateNat (i + 1) -
                 harper1144GaussianLogTiltRateNat i) *
               harper1144GaussianPrefixNat omega (i + 1) := by
-      simpa only [smul_eq_mul, harper1144GaussianPrefixNat] using hparts
+      simpa only [smul_eq_mul, harper1144GaussianPrefixNat] using! hparts
     _ = harper1144GaussianLogTiltRateNat (n - 1) *
             harper1144GaussianPrefixNat omega n +
           ∑ i ∈ Finset.range (n - 1),
@@ -183,11 +171,6 @@ theorem harper1144GaussianLogTiltRateNat_sub_succ_nonneg (i : Nat) :
     0 <= harper1144GaussianLogTiltRateNat i -
       harper1144GaussianLogTiltRateNat (i + 1) :=
   sub_nonneg.mpr (harper1144GaussianLogTiltRateNat_succ_le i)
-
-theorem harper1144GaussianLogFencePower_nonneg (m : Nat) :
-    0 <= harper1144GaussianLogFencePower m := by
-  unfold harper1144GaussianLogFencePower
-  positivity
 
 /-- On positive integer arguments the `3/4`-power fence is below the linear
 fence. -/
@@ -225,7 +208,7 @@ theorem summable_harper1144GaussianLogFencePSeriesTerm :
   apply Summable.mul_left
   have hbase :=
     Real.summable_nat_rpow.mpr (by norm_num : (-5 / 4 : Real) < -1)
-  simpa only [Nat.cast_add, Nat.cast_one] using
+  simpa only [Nat.cast_add, Nat.cast_one] using!
     (summable_nat_add_iff 1).mpr hbase
 
 /-- One Abel coefficient times the auxiliary fence is bounded by the fixed
@@ -320,7 +303,7 @@ theorem harper1144GaussianLogTiltLinear_lower_of_auxFence
     have h := hfence last
     rw [← harper1144GaussianPrefixNat_eq_partialSum omega last] at h
     simpa only [last, Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hn)]
-      using h
+      using! h
   have hlastRate : 0 <= harper1144GaussianLogTiltRateNat (n - 1) := by
     unfold harper1144GaussianLogTiltRateNat
     positivity
@@ -355,7 +338,7 @@ theorem harper1144GaussianLogTiltLinear_lower_of_auxFence
           harper1144GaussianPrefixNat omega (i + 1) := by
       have h := hfence k
       rw [← harper1144GaussianPrefixNat_eq_partialSum omega k] at h
-      simpa only [k] using h
+      simpa only [k] using! h
     have hdiff : 0 <= harper1144GaussianLogTiltRateNat i -
         harper1144GaussianLogTiltRateNat (i + 1) :=
       harper1144GaussianLogTiltRateNat_sub_succ_nonneg i
@@ -462,11 +445,6 @@ constant `K = 16`. -/
 def harper1144GaussianLogFenceCertificateBudget : Real :=
   16 * harper1144GaussianLogFenceAbelBudget + 32
 
-theorem harper1144GaussianLogFenceCertificateBudget_nonneg :
-    0 <= harper1144GaussianLogFenceCertificateBudget := by
-  unfold harper1144GaussianLogFenceCertificateBudget
-  nlinarith [harper1144GaussianLogFenceAbelBudget_nonneg]
-
 /-- A flat ballot together with the `16 k^(3/4)` lower fence satisfies every
 condition of the explicit Cameron--Martin certificate. -/
 theorem flat_inter_auxFence_subset_logTiltCertificate
@@ -520,10 +498,6 @@ theorem pi_gaussianReal_flat_inter_auxFence_le_exp_mul_core
       (flat_inter_auxFence_subset_logTiltCertificate variance hupper)).trans
     (pi_gaussianReal_logTiltCertificate_le_exp_mul_core variance hlower
       harper1144GaussianLogFenceCertificateBudget)
-
-#print axioms Erdos.Problem1144.harper1144GaussianLogTiltLinear_lower_of_auxFence
-#print axioms Erdos.Problem1144.flat_inter_auxFence_subset_logTiltCertificate
-#print axioms Erdos.Problem1144.pi_gaussianReal_flat_inter_auxFence_le_exp_mul_core
 
 end
 

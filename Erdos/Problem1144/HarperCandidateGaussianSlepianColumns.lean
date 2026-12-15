@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateGaussianSlepianFinite
-import Mathlib.Analysis.Calculus.ContDiff.Operations
-import Mathlib.Analysis.Calculus.FDeriv.CompCLM
+module
+
+public import Erdos.Problem1144.HarperCandidateGaussianSlepianFinite
+public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Analysis.Calculus.FDeriv.CompCLM
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory
 open scoped BigOperators Topology
@@ -29,10 +34,10 @@ theorem candidate_hasDerivAt_splitCoordinate {n : ℕ} (i j : Fin (n + 1))
   classical
   by_cases h : j = i
   · subst j
-    simpa using hasDerivAt_id t
+    simpa using! hasDerivAt_id t
   · obtain ⟨k, hk⟩ := Fin.exists_succAbove_eq h
     subst j
-    simpa [MeasurableEquiv.piFinSuccAbove_symm_apply] using hasDerivAt_const t (y k)
+    simpa [MeasurableEquiv.piFinSuccAbove_symm_apply] using! hasDerivAt_const t (y k)
 
 /-- Varying one coefficient differentiates the linear combination in its
 corresponding column. -/
@@ -44,7 +49,7 @@ theorem candidate_hasDerivAt_gaussianColumns_split {n : ℕ}
   classical
   have h := HasDerivAt.sum (u := Finset.univ)
     (fun j _ => (candidate_hasDerivAt_splitCoordinate i j t y).smul_const (a j))
-  convert h using 1
+  convert! h using 1
   · ext s; simp [candidateGaussianColumns]
   · simp
 
@@ -76,16 +81,17 @@ theorem candidate_gaussianColumns_directional_deriv {n : ℕ}
   let x := h + c • candidateGaussianColumns a (e.symm (t, y))
   have hx : HasDerivAt (fun s => h + c • candidateGaussianColumns a (e.symm (s, y)))
       (c • a i) t := by
-    convert (hasDerivAt_const t h).add
+    convert! (hasDerivAt_const t h).add
       ((candidate_hasDerivAt_gaussianColumns_split a i t y).const_smul c) using 1
     simp only [zero_add]
   have hD := (hd.differentiable (by norm_num) x).hasFDerivAt.clm_apply
     (hasFDerivAt_const (a i) x)
   have hh := hD.comp_hasDerivAt t hx
-  simpa [x, ContinuousLinearMap.flip_apply, map_smul] using hh
+  simpa [x, ContinuousLinearMap.flip_apply, map_smul] using! hh
 
 variable [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
 
+omit [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E] in
 /-- Actual Gaussian integration by parts along an arbitrary column, with all
 product integrability proved from bounded first and second derivatives. -/
 theorem candidate_gaussianColumns_integration_by_parts {n m : ℕ}
@@ -116,7 +122,7 @@ theorem candidate_gaussianColumns_integration_by_parts {n m : ℕ}
   have hDB : ∀ z, ‖D z‖ ≤ |c| * (C₂ * ‖a i‖ * ‖a i‖) := by
     intro z
     dsimp [D]
-    simp only [Real.norm_eq_abs, abs_mul]
+    simp only [abs_mul]
     exact mul_le_mul_of_nonneg_left (candidate_gaussianHessian_norm_le hC₂ _ _ _) (abs_nonneg _)
   have hi : Integrable (fun z : (Fin (n + 1) → ℝ) × (Fin m → ℝ) => z.1 i)
       ((candidatePiGaussian (n + 1)).prod (candidatePiGaussian m)) :=
@@ -128,7 +134,7 @@ theorem candidate_gaussianColumns_integration_by_parts {n m : ℕ}
     (fun x y => hFB (x, y)) (fun x y => hDB (x, y))
     (hi.mul_bdd hF.aestronglyMeasurable (ae_of_all _ hFB))
     (Integrable.of_bound hD.aestronglyMeasurable _ (ae_of_all _ hDB))
-  simpa [F, D, integral_const_mul] using h
+  simpa [F, D, integral_const_mul] using! h
 
 end
 

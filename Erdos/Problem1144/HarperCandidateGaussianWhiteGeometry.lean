@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateGaussianVarianceLower
-import Erdos.Problem1144.HarperCandidateGaussianSelectedLower
-import Erdos.Problem1144.HarperCandidateTranslationWhiteKernel
+module
+
+public import Erdos.Problem1144.HarperCandidateGaussianVarianceLower
+public import Erdos.Problem1144.HarperCandidateGaussianSelectedLower
+public import Erdos.Problem1144.HarperCandidateTranslationWhiteKernel
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped BigOperators
@@ -31,41 +36,5 @@ theorem candidate_squarefreeWhiteKernel_gram_eq_whiteCovariance
             harperCandidateSquarefreeLogProcess ω (u j - x)) / (Real.sqrt x) ^ 2 := by ring
         _ = _ := by rw [Real.sq_sqrt (hT.trans hx).le]; ring
     · simp [candidateSquarefreeWhiteKernel, hx]
-
-/-- The literal white covariance is a measurable matrix family. -/
-theorem candidate_measurable_squarefreeWhiteCovariance
-    {ι : Type*} [Fintype ι] [DecidableEq ι] (u : ι → ℝ) {T : ℝ} (hT : 0 < T) :
-    Measurable (fun ω => candidateWhiteCovariance (harperCandidateSquarefreeLogProcess ω) u T) := by
-  simp_rw [← candidate_squarefreeWhiteKernel_gram_eq_whiteCovariance _ u hT]
-  exact candidate_measurable_random_gram volume
-    (fun i ω => candidateSquarefreeWhiteKernel ω (u i) T)
-    (fun i => measurable_candidateSquarefreeWhiteKernel (u i) T)
-
-/-- Positive semidefiniteness of the actual finite white covariance, with
-integrability supplied by the literal squarefree kernels. -/
-theorem candidate_squarefreeWhiteCovariance_posSemidef
-    {ι : Type*} [Finite ι] (ω : Omega) (u : ι → ℝ) {T : ℝ} (hT : 0 < T) :
-    (candidateWhiteCovariance (harperCandidateSquarefreeLogProcess ω) u T).PosSemidef := by
-  rw [← candidate_squarefreeWhiteKernel_gram_eq_whiteCovariance ω u hT]
-  apply candidateWeightedGram_posSemidef volume
-    (fun i => candidateSquarefreeWhiteKernel ω (u i) T) (fun _ => 1)
-  · intro i j
-    simpa only [one_mul] using
-      (candidate_memLp_squarefreeWhiteKernel ω (u i) hT).integrable_mul
-        (candidate_memLp_squarefreeWhiteKernel ω (u j) hT)
-  · exact ae_of_all _ fun _ => Or.inl zero_le_one
-
-/-- The simultaneous variance-floor event used on a finite grid is
-measurable under the original sign law and every fixed cylinder. -/
-theorem candidate_measurableSet_squarefreeWhiteVariance_floor
-    {N : ℕ} (u : Fin N → ℝ) {T : ℝ} (hT : 0 < T) (v : ℝ) :
-    MeasurableSet {ω | ∀ i, v ≤
-      candidateWhiteCovariance (harperCandidateSquarefreeLogProcess ω) u T i i} := by
-  simp only [setOf_forall]
-  apply MeasurableSet.iInter
-  intro i
-  exact measurableSet_le measurable_const
-    ((measurable_pi_apply i).comp ((measurable_pi_apply i).comp
-      (candidate_measurable_squarefreeWhiteCovariance u hT)))
 
 end Erdos.Problem1144

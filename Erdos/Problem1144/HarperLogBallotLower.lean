@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperLogBarrierBallot
+module
+
+public import Erdos.Problem1144.HarperLogBarrierBallot
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal
@@ -29,12 +34,6 @@ noncomputable def harper1144ContractedGaussianLogBallotEvent
     (fun k => harper1144LogBallotUpperBarrier n k -
       Problem520.harperCumulativeCellWidth
         (Problem520.harperScheduledRelativeCellWidth start n) k)
-
-theorem measurableSet_harper1144ContractedGaussianLogBallotEvent
-    (start n : Nat) :
-    MeasurableSet (harper1144ContractedGaussianLogBallotEvent start n) := by
-  unfold harper1144ContractedGaussianLogBallotEvent
-  exact Problem520.measurableSet_harperPartialSumBarrierSet _ _
 
 /-- A schedule-free core event for the one-height analytic theorem.  The
 half-unit upper slack pays for every cumulative lattice width once the
@@ -73,7 +72,7 @@ theorem harperCumulativeScheduledRelativeCellWidth_le_inv
         ∑ i ∈ Finset.Iic k, delta i := rfl
     _ <= ∑ i : Fin n, delta i := hpartial
     _ <= 1 / (start : Real) := by
-      simpa only [delta, Problem520.harperScheduledRelativeCellWidth] using
+      simpa only [delta, Problem520.harperScheduledRelativeCellWidth] using!
         sum_fin_harperScheduledRelativeIntervalWidth_le_inv start n hstart
 
 /-- At block `16` and beyond, every scheduled moderate radius is at least
@@ -103,8 +102,7 @@ theorem harper1144GaussianLogBallotCoreEvent_subset_contracted
     {start n : Nat} (hstart : 16 <= start) :
     harper1144GaussianLogBallotCoreEvent n ⊆
       harper1144ContractedGaussianLogBallotEvent start n := by
-  intro omega homega
-  intro k
+  intro omega homega k
   have hkCore := homega k
   let delta := Problem520.harperScheduledRelativeCellWidth start n
   let width := Problem520.harperCumulativeCellWidth delta k
@@ -114,7 +112,7 @@ theorem harper1144GaussianLogBallotCoreEvent_subset_contracted
       (fun i => (Problem520.harperScheduledRelativeIntervalWidth_pos
         (start + (i : Nat))).le) k
   have hwidthInv : width <= 1 / (start : Real) := by
-    simpa only [width, delta] using
+    simpa only [width, delta] using!
       harperCumulativeScheduledRelativeCellWidth_le_inv (by omega) k
   have hstartReal : (16 : Real) <= start := by exact_mod_cast hstart
   have hwidthHalf : width <= (1 / 2 : Real) :=
@@ -154,166 +152,6 @@ theorem harper1144GaussianLogBallotCoreEvent_subset_contracted
     linarith
   exact ⟨hlowerContracted.trans hkCore.1,
     hkCore.2.trans hupperContracted⟩
-
-/-- Reverse local comparison for the exact contracted logarithmic event.
-This is the non-Gaussian part of the one-height lower bound. -/
-theorem
-    exists_three_fourths_mul_contractedGaussianLogBallot_inter_box_le_tiltedLogBallot :
-    ∃ J : Nat, ∀ d start : Nat, J + d <= start -> ∀ n y : Nat,
-      Problem520.harperBlockEndpoint (start + n) <= y ->
-        ∀ t : Real,
-          (1 / 2 : Real) ^ (d + 1) < |t| ->
-          |t| <= (1 / 2 : Real) ^ d ->
-            (3 / 4 : Real) *
-                (Measure.pi (fun i : Fin n =>
-                  Problem520.harperGaussianBlockLaw y
-                    (Problem520.harperScheduledPrimeBlock y
-                      (start + (i : Nat))) t t)).real
-                  (harper1144ContractedGaussianLogBallotEvent start n ∩
-                    Problem520.harperCoordinateBox
-                      (Problem520.harperScheduledModerateRadius start n)) <=
-              (Problem520.harperTiltedCubeLaw y t).real
-                (harper1144LogBallotCubeEvent y start n t) := by
-  obtain ⟨J, hJ⟩ :=
-    exists_three_fourths_mul_gaussian_contractedBarrier_le_harperScheduledCentralBandBarrier
-  refine ⟨J, ?_⟩
-  intro d start hstart n y hy t htLower htUpper
-  let Q : Measure (Fin n -> Real) := Measure.pi (fun i : Fin n =>
-    Problem520.harperGaussianBlockLaw y
-      (Problem520.harperScheduledPrimeBlock y
-        (start + (i : Nat))) t t)
-  let P : Measure (Fin n -> Real) := Measure.pi (fun i : Fin n =>
-    Problem520.harperCenteredLinearBlockLaw y
-      (Problem520.harperScheduledPrimeBlock y
-        (start + (i : Nat))) t t)
-  let lower := harper1144LogBallotLowerBarrier start n
-  let upper := harper1144LogBallotUpperBarrier n
-  have hcompare := hJ d start hstart n y hy t htLower htUpper lower upper
-  have hcube :
-      (Problem520.harperTiltedCubeLaw y t).real
-          (harper1144LogBallotCubeEvent y start n t) =
-        P.real (Problem520.harperPartialSumBarrierSet lower upper) := by
-    unfold harper1144LogBallotCubeEvent
-    rw [Problem520.harperTiltedCubeLaw_real_preimage_centeredBlockVectorVarying_eq_pi
-      y start n t (fun _i : Fin n => t)
-      (Problem520.harperPartialSumBarrierSet lower upper)
-      (Problem520.measurableSet_harperPartialSumBarrierSet lower upper)]
-  rw [hcube]
-  simpa only [Q, P, lower, upper,
-    harper1144ContractedGaussianLogBallotEvent] using hcompare
-
-/-- Any lower bound for the contracted Gaussian logarithmic ballot transfers
-after subtracting only the Gaussian moderate-box complement. -/
-theorem
-    exists_three_fourths_mul_gaussianLogBallot_sub_boxTail_le_tiltedLogBallot :
-    ∃ J : Nat, ∀ d start : Nat, J + d <= start -> ∀ n y : Nat,
-      Problem520.harperBlockEndpoint (start + n) <= y ->
-        ∀ t : Real,
-          (1 / 2 : Real) ^ (d + 1) < |t| ->
-          |t| <= (1 / 2 : Real) ^ d ->
-            ∀ L : Real,
-              L <=
-                (Measure.pi (fun i : Fin n =>
-                  Problem520.harperGaussianBlockLaw y
-                    (Problem520.harperScheduledPrimeBlock y
-                      (start + (i : Nat))) t t)).real
-                  (harper1144ContractedGaussianLogBallotEvent start n) ->
-              (3 / 4 : Real) *
-                  (L -
-                    (Measure.pi (fun i : Fin n =>
-                      Problem520.harperGaussianBlockLaw y
-                        (Problem520.harperScheduledPrimeBlock y
-                          (start + (i : Nat))) t t)).real
-                      (Problem520.harperCoordinateBox
-                        (Problem520.harperScheduledModerateRadius start n))ᶜ) <=
-                (Problem520.harperTiltedCubeLaw y t).real
-                  (harper1144LogBallotCubeEvent y start n t) := by
-  obtain ⟨J, hJ⟩ :=
-    exists_three_fourths_mul_contractedGaussianLogBallot_inter_box_le_tiltedLogBallot
-  refine ⟨J, ?_⟩
-  intro d start hstart n y hy t htLower htUpper L hL
-  let Q : Measure (Fin n -> Real) := Measure.pi (fun i : Fin n =>
-    Problem520.harperGaussianBlockLaw y
-      (Problem520.harperScheduledPrimeBlock y
-        (start + (i : Nat))) t t)
-  let A := harper1144ContractedGaussianLogBallotEvent start n
-  let B := Problem520.harperCoordinateBox
-    (Problem520.harperScheduledModerateRadius start n)
-  have hcover : A ⊆ (A ∩ B) ∪ Bᶜ := by
-    intro omega homega
-    by_cases hbox : omega ∈ B
-    · exact Or.inl ⟨homega, hbox⟩
-    · exact Or.inr hbox
-  have hsplit : Q.real A <= Q.real (A ∩ B) + Q.real Bᶜ :=
-    (measureReal_mono hcover).trans (measureReal_union_le _ _)
-  have hinter : L - Q.real Bᶜ <= Q.real (A ∩ B) := by
-    linarith
-  have hcompare := hJ d start hstart n y hy t htLower htUpper
-  calc
-    (3 / 4 : Real) * (L - Q.real Bᶜ) <=
-        (3 / 4 : Real) * Q.real (A ∩ B) := by gcongr
-    _ <= (Problem520.harperTiltedCubeLaw y t).real
-          (harper1144LogBallotCubeEvent y start n t) := by
-      simpa only [Q, A, B] using hcompare
-
-/-- Once the Gaussian moderate-box tail costs at most half of a Gaussian
-log-ballot lower bound, the literal tilted event retains a fixed `3/8`
-fraction. -/
-theorem
-    exists_three_eighths_mul_gaussianLogBallot_le_tiltedLogBallot :
-    ∃ J : Nat, ∀ d start : Nat, J + d <= start -> ∀ n y : Nat,
-      Problem520.harperBlockEndpoint (start + n) <= y ->
-        ∀ t : Real,
-          (1 / 2 : Real) ^ (d + 1) < |t| ->
-          |t| <= (1 / 2 : Real) ^ d ->
-            ∀ L : Real,
-              L <=
-                (Measure.pi (fun i : Fin n =>
-                  Problem520.harperGaussianBlockLaw y
-                    (Problem520.harperScheduledPrimeBlock y
-                      (start + (i : Nat))) t t)).real
-                  (harper1144ContractedGaussianLogBallotEvent start n) ->
-              (Measure.pi (fun i : Fin n =>
-                Problem520.harperGaussianBlockLaw y
-                  (Problem520.harperScheduledPrimeBlock y
-                    (start + (i : Nat))) t t)).real
-                (Problem520.harperCoordinateBox
-                  (Problem520.harperScheduledModerateRadius start n))ᶜ <=
-                  (1 / 2 : Real) * L ->
-              (3 / 8 : Real) * L <=
-                (Problem520.harperTiltedCubeLaw y t).real
-                  (harper1144LogBallotCubeEvent y start n t) := by
-  obtain ⟨J, hJ⟩ :=
-    exists_three_fourths_mul_gaussianLogBallot_sub_boxTail_le_tiltedLogBallot
-  refine ⟨J, ?_⟩
-  intro d start hstart n y hy t htLower htUpper L hL hbox
-  have hmain := hJ d start hstart n y hy t htLower htUpper L hL
-  have hremain : (1 / 2 : Real) * L <= L -
-      (Measure.pi (fun i : Fin n =>
-        Problem520.harperGaussianBlockLaw y
-          (Problem520.harperScheduledPrimeBlock y
-            (start + (i : Nat))) t t)).real
-        (Problem520.harperCoordinateBox
-          (Problem520.harperScheduledModerateRadius start n))ᶜ := by
-    linarith
-  calc
-    (3 / 8 : Real) * L =
-        (3 / 4 : Real) * ((1 / 2 : Real) * L) := by ring
-    _ <= (3 / 4 : Real) *
-        (L -
-          (Measure.pi (fun i : Fin n =>
-            Problem520.harperGaussianBlockLaw y
-              (Problem520.harperScheduledPrimeBlock y
-                (start + (i : Nat))) t t)).real
-            (Problem520.harperCoordinateBox
-              (Problem520.harperScheduledModerateRadius start n))ᶜ) := by
-      gcongr
-    _ <= (Problem520.harperTiltedCubeLaw y t).real
-          (harper1144LogBallotCubeEvent y start n t) := hmain
-
-#print axioms Erdos.Problem1144.exists_three_fourths_mul_contractedGaussianLogBallot_inter_box_le_tiltedLogBallot
-#print axioms Erdos.Problem1144.exists_three_eighths_mul_gaussianLogBallot_le_tiltedLogBallot
-#print axioms Erdos.Problem1144.harper1144GaussianLogBallotCoreEvent_subset_contracted
 
 end
 

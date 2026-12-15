@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperRankinRestrictedGraph
+module
+
+public import Erdos.Problem1144.HarperRankinRestrictedGraph
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped ENNReal
@@ -16,7 +21,7 @@ theorem candidate_rankinRestrictedGraphEnergy_le_uniformBound
         harperRankinEulerDensity y a w.2 w.1) (t, omega)
   let U : Real := harperRankinEulerDensityUniformBound y a
   have hrestricted : IntegrableOn restricted harperLowerVerticalBand := by
-    simpa only [restricted] using
+    simpa only [restricted] using!
       integrableOn_harperRankinRestrictedGraphDensity y a hG omega
   have hfinite : volume harperLowerVerticalBand ≠ ∞ := by
     simp [harperLowerVerticalBand, Real.volume_Icc]
@@ -25,7 +30,7 @@ theorem candidate_rankinRestrictedGraphEnergy_le_uniformBound
   have hpoint (t : Real) (_ht : t ∈ harperLowerVerticalBand) :
       restricted t <= U := by
     by_cases hmem : (t, omega) ∈ G
-    · simpa only [restricted, Set.indicator_of_mem hmem, U] using
+    · simpa only [restricted, Set.indicator_of_mem hmem, U] using!
         harperRankinEulerDensity_le_uniformBound y a omega t
     · simp [restricted, hmem, U,
         harperRankinEulerDensityUniformBound_nonneg]
@@ -71,7 +76,7 @@ theorem candidate_integrable_sq_rankinRestrictedGraphEnergy
   exact ae_of_all Problem520.μ fun omega => by
     have hnonneg := harperRankinRestrictedGraphEnergy_nonneg hy a G omega
     have hle : harperRankinRestrictedGraphEnergy y a G omega <= C := by
-      simpa only [C] using
+      simpa only [C] using!
         candidate_rankinRestrictedGraphEnergy_le_uniformBound hy a hG omega
     rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
     exact pow_le_pow_left₀ hnonneg hle 2

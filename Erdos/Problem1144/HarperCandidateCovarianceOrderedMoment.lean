@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceResonanceGapIntegralEnvelope
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceResonanceGapIntegralEnvelope
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Finset Set
 open scoped BigOperators

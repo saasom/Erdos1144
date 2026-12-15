@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceScreenWhiteKernel
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceScreenWhiteKernel
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 
@@ -34,7 +39,7 @@ private theorem measurable_screenInverse_joint (A : Omega → ℝ → ℂ)
       ∫ τ in S z.1, A z.1 τ * candidateCovariancePhase (z.2 * τ) := by
     dsimp only [f]
     rw [integral_indicator (candidate_measurableSet_randomScreen_section S hS z.1)]
-  simpa only [he, candidateCovarianceScreenInverse] using hc
+  simpa only [he, candidateCovarianceScreenInverse] using! hc
 
 /-- The literal inverse on a random measurable frequency screen is jointly
 measurable in the signs and the time endpoint. No pathwise continuity of the

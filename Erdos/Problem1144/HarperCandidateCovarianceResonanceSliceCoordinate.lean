@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceResonanceSliceProduct
-import Mathlib.Algebra.BigOperators.Fin
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceResonanceSliceProduct
+public import Mathlib.Algebra.BigOperators.Fin
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped BigOperators ENNReal
@@ -43,13 +48,13 @@ theorem candidate_integral_coordinate_resonanceSlice_le
       simp [hins]
     by_cases hz : |a * z.1 + b z.2 - (m : ℝ)| ≤ ε
     · have hleft : e.symm z ∈ {x : Fin (n + 1) → ℝ |
-          |a * x j + b (j.removeNth x) - (m : ℝ)| ≤ ε} := by simpa [hins] using hz
+          |a * x j + b (j.removeNth x) - (m : ℝ)| ≤ ε} := by simpa [hins] using! hz
       have hright : z ∈ candidateAffineResonanceGraph a b m ε := hz
       change _ = (candidateAffineResonanceGraph a b m ε).indicator _ z
       rw [Set.indicator_of_mem hright]
       exact (Set.indicator_of_mem hleft _).trans hprod
     · have hleft : e.symm z ∉ {x : Fin (n + 1) → ℝ |
-          |a * x j + b (j.removeNth x) - (m : ℝ)| ≤ ε} := by simpa [hins] using hz
+          |a * x j + b (j.removeNth x) - (m : ℝ)| ≤ ε} := by simpa [hins] using! hz
       have hright : z ∉ candidateAffineResonanceGraph a b m ε := hz
       change _ = (candidateAffineResonanceGraph a b m ε).indicator _ z
       rw [Set.indicator_of_notMem hright]
@@ -69,7 +74,7 @@ theorem candidate_integral_coordinate_resonanceSlice_le
     (hwn j) hwb V hiV hnV
   change (∫ x, F x ∂Measure.pi μ) ≤ _
   rw [← hp.symm.integral_comp' F, heq]
-  convert h using 1
+  convert! h using 1
   unfold V ν
   rw [integral_fintype_prod_eq_prod]
 

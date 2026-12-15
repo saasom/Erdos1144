@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateCovarianceBarrierDeletionEuler
-import Erdos.Problem1144.HarperCandidateCovarianceBarrierDeletionTilted
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceBarrierDeletionEuler
+public import Erdos.Problem1144.HarperCandidateCovarianceBarrierDeletionTilted
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal NNReal
@@ -47,7 +52,7 @@ private theorem euler_internalBarrier_subset
   refine ⟨lower, ?_, ?_⟩
   · intro k hk
     dsimp [lower]
-    rw [if_pos hk]
+    rw [ite_eq_left hk]
     linarith
   · intro η hη
     apply Problem520.mem_harperPartialSumBarrierSet.mpr
@@ -67,31 +72,6 @@ private theorem euler_internalBarrier_subset
           (fun ζ _ => abs_nonneg _) (Finset.mem_univ η)
       dsimp [L]
       exact (neg_le_neg habs).trans (neg_abs_le _)
-
-/-- Actual noncentral Euler-prefix deletion at one interior location. No
-barrier approximation or probability estimate remains among the premises. -/
-theorem candidate_exists_euler_internalBarrier_probability_le (M : ℕ) :
-    ∃ C ≥ 0, ∃ J : ℕ, ∀ start : ℕ, J ≤ start →
-      ∀ m q : ℕ, 3 ≤ m → 0 < q → ∀ y : ℕ,
-      Problem520.harperBlockEndpoint (start + (m + q)) ≤ y →
-      ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M →
-      ∀ x r : ℝ, 0 ≤ x → 0 ≤ r →
-      (Problem520.harperTiltedCubeLaw y t).real
-        (candidateEulerInternalBarrierEvent y start (m + q) m t x r) ≤
-      candidateEulerDeletionPrefactor C x r /
-        ((Real.sqrt ((m / 3 : ℕ) : ℝ)) ^ 3 * Real.sqrt (q : ℝ)) +
-          64 * (1 / 2 : ℝ) ^ start := by
-  obtain ⟨C, hC, Jc, hc, _⟩ := candidate_exists_eulerPrefixLog_centered_close
-  obtain ⟨Jp, hp⟩ := candidate_exists_tilted_internalBarrier_probability_le M
-  refine ⟨C, hC, max (Jc + Nat.clog 2 (M + 1)) Jp, ?_⟩
-  intro start hstart m q hm hq y hy t htlo hthi x r hx hr
-  obtain ⟨lower, hlower, hsubset⟩ := euler_internalBarrier_subset
-    y start (m + q) m t x r C (hc M start (m + q) y (by omega) hy t htlo hthi)
-  have h := hp start (by omega) m q hm hq y hy t htlo hthi (fun _ => t)
-    (by intro i; simp) (x + C) (r + 2 * C) (by positivity) (by positivity)
-    lower (fun _ => x + C) (fun _ => le_rfl) hlower
-  refine (measureReal_mono hsubset).trans ?_
-  convert h using 1 <;> unfold candidateEulerDeletionPrefactor <;> ring
 
 /-- The same literal deletion estimate uniformly over all central bands,
 with the explicit required initial shift `start ≥ J+d`. -/
@@ -116,8 +96,7 @@ theorem candidate_exists_centralBand_euler_internalBarrier_probability_le :
     (by intro i; simp) (x + C) (r + 2 * C) (by positivity) (by positivity)
     lower (fun _ => x + C) (fun _ => le_rfl) hlower
   refine (measureReal_mono hsubset).trans ?_
-  convert h using 1 <;> unfold candidateEulerDeletionPrefactor <;> ring
-
+  convert! h using 1; unfold candidateEulerDeletionPrefactor; ring
 
 /-- The suffix ballot costs sum to at most twice the square root of the
 available time. -/
@@ -248,42 +227,6 @@ private theorem deletion_probability_le
     _ ≤ _ := add_le_add
       (mul_le_mul_of_nonneg_left (candidate_sum_internalBarrier_kernel_le N a ha s hs) hP) le_rfl
 
-
-/-- Summed strong-barrier deletion for the actual Euler weight on the
-infinite fair-sign space. The first allowed violation location `a` is
-explicit, as is the negligible finite-slicing error. -/
-theorem candidate_exists_eulerWeighted_strongBarrier_deletion_le (M : ℕ) :
-    ∃ C ≥ 0, ∃ J : ℕ, ∀ start : ℕ, J ≤ start →
-      ∀ N a : ℕ, 3 ≤ a → ∀ s : Finset ℕ,
-      (∀ j ∈ s, a ≤ j ∧ j < N) → ∀ y : ℕ,
-      Problem520.harperBlockEndpoint (start + N) ≤ y →
-      ∀ t : ℝ, 1 ≤ |t| → |t| ≤ M → ∀ x r : ℝ, 0 ≤ x → 0 ≤ r →
-      (∫ ω in Problem520.harperPrimeRestriction y ⁻¹'
-        candidateEulerStrongBarrierDeletionEvent y start N t x r s,
-        Problem520.harperEulerDensity y ω t ∂Problem520.μ) ≤
-      Problem520.primeEnergyNormalizer y *
-        (candidateEulerDeletionPrefactor C x r *
-          (2 * Real.sqrt (N : ℝ) / (Real.sqrt ((a / 3 : ℕ) : ℝ)) ^ 3) +
-          (s.card : ℝ) * (64 * (1 / 2 : ℝ) ^ start)) := by
-  obtain ⟨C, hC, J, hp⟩ := candidate_exists_euler_internalBarrier_probability_le M
-  refine ⟨C, hC, J, ?_⟩
-  intro start hstart N a ha s hs y hy t htlo hthi x r hx hr
-  have hprob := deletion_probability_le y start N a ha s hs t x r C hC hx hr
-    (fun j hj => by
-      have hjN := (hs j hj).2
-      have hN : j + (N - j) = N := Nat.add_sub_of_le hjN.le
-      have h := hp start hstart j (N - j) (by have := (hs j hj).1; omega)
-        (by omega) y (by simpa only [hN] using hy) t htlo hthi x r hx hr
-      simpa only [hN] using h)
-  have hdensity : (fun ω => Problem520.harperEulerDensity y ω t) =
-      fun ω => Problem520.primeEnergyNormalizer y *
-        Problem520.normalizedHarperEulerDensity y ω t := by
-    funext ω
-    unfold Problem520.normalizedHarperEulerDensity
-    exact (mul_div_cancel₀ _ (Problem520.primeEnergyNormalizer_pos y).ne').symm
-  rw [hdensity, integral_const_mul, ← Problem520.harperTiltedCubeLaw_real_apply_eq_omega]
-  exact mul_le_mul_of_nonneg_left hprob (Problem520.primeEnergyNormalizer_pos y).le
-
 /-- The complete summed Euler-weighted deletion estimate on shrinking
 central bands. Both numerical constants are uniform in the band depth. -/
 theorem candidate_exists_centralBand_eulerWeighted_strongBarrier_deletion_le :
@@ -308,8 +251,8 @@ theorem candidate_exists_centralBand_eulerWeighted_strongBarrier_deletion_le :
       have hjN := (hs j hj).2
       have hN : j + (N - j) = N := Nat.add_sub_of_le hjN.le
       have h := hp d start hstart j (N - j) (by have := (hs j hj).1; omega)
-        (by omega) y (by simpa only [hN] using hy) t htlo hthi x r hx hr
-      simpa only [hN] using h)
+        (by omega) y (by simpa only [hN] using! hy) t htlo hthi x r hx hr
+      simpa only [hN] using! h)
   have hdensity : (fun ω => Problem520.harperEulerDensity y ω t) =
       fun ω => Problem520.primeEnergyNormalizer y *
         Problem520.normalizedHarperEulerDensity y ω t := by
@@ -318,7 +261,6 @@ theorem candidate_exists_centralBand_eulerWeighted_strongBarrier_deletion_le :
     exact (mul_div_cancel₀ _ (Problem520.primeEnergyNormalizer_pos y).ne').symm
   rw [hdensity, integral_const_mul, ← Problem520.harperTiltedCubeLaw_real_apply_eq_omega]
   exact mul_le_mul_of_nonneg_left hprob (Problem520.primeEnergyNormalizer_pos y).le
-
 
 /-- Full cutoff Euler products with an initial-prefix corridor. Subtracting
 `j log 2` expresses both upper barriers on the same amplitude scale. -/

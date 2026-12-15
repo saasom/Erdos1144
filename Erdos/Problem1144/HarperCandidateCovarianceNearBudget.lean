@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceNearNumerical
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceNearNumerical
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter
 open scoped Topology
@@ -7,7 +12,7 @@ noncomputable section
 set_option maxHeartbeats 0
 
 private theorem pow_scale {q : ℝ} (hq : 1 ≤ q) {k : ℕ} (hk : 1 ≤ k) (n : ℕ) :
-    q ^ n ≤ q ^ (n * k) := pow_le_pow_right₀ hq (by simpa using Nat.mul_le_mul_left n hk)
+    q ^ n ≤ q ^ (n * k) := pow_le_pow_right₀ hq (by simpa using! Nat.mul_le_mul_left n hk)
 
 /-- The full printed near budget, including factorials, labels and the
 harmonic sum, is bounded by three explicit terms. This is uniform in the
@@ -60,10 +65,10 @@ theorem candidate_eventually_scheduledNearBudget_le (C D : ℝ) (hC : 0 ≤ C)
   have hfac : (Nat.factorial (2 * k) : ℝ) ≤ q ^ (2 * k) := by
     calc
       _ ≤ (((2 * k : ℕ) : ℝ)) ^ (2 * k) := by exact_mod_cast Nat.factorial_le_pow (2 * k)
-      _ ≤ q ^ (2 * k) := pow_le_pow_left₀ (Nat.cast_nonneg _) (by simpa using hk2) _
+      _ ≤ q ^ (2 * k) := pow_le_pow_left₀ (Nat.cast_nonneg _) (by simpa using! hk2) _
   have htwo : (2 : ℝ) ^ (2 * k) ≤ q ^ (2 * k) := pow_le_pow_left₀ (by norm_num) hq2 _
   have hfour : (4 : ℝ) ^ (2 * k) ≤ q ^ (2 * k) := pow_le_pow_left₀ (by norm_num) hq4 _
-  have hlog : 1 / Real.log 3 ≤ q ^ k := hqlog.trans (by simpa using pow_scale hq1 hk1 1)
+  have hlog : 1 / Real.log 3 ≤ q ^ k := hqlog.trans (by simpa using! pow_scale hq1 hk1 1)
   have hW : q ^ (12 * (2 * k - 1)) ≤ q ^ (24 * k) :=
     pow_le_pow_right₀ hq1 (by omega)
   have hlabel' : 4 * k * M + 2 ≤ q ^ (4 * k) := hlabel.trans (pow_scale hq1 hk1 4)
@@ -88,7 +93,7 @@ theorem candidate_eventually_scheduledNearBudget_le (C D : ℝ) (hC : 0 ≤ C)
       q ^ (2 * k) * candidateCovarianceScheduleWidth T := by
     exact hη.trans (mul_le_mul_of_nonneg_right (pow_scale hq1 hk1 2) hd)
   have hNN' : (N : ℝ) + 1 ≤ q ^ k * T :=
-    hNN.trans (mul_le_mul_of_nonneg_right (by simpa using pow_scale hq1 hk1 1) hT.le)
+    hNN.trans (mul_le_mul_of_nonneg_right (by simpa using! pow_scale hq1 hk1 1) hT.le)
   have hhar' : (1 + (harmonic N : ℝ)) / 2 ≤ q ^ (2 * k) := hhar.trans (pow_scale hq1 hk1 2)
   have hhar0 : 0 ≤ (1 + (harmonic N : ℝ)) / 2 := by
     have hh : (0 : ℝ) ≤ harmonic N := by exact_mod_cast (show (0 : ℚ) ≤ harmonic N by unfold harmonic; positivity)

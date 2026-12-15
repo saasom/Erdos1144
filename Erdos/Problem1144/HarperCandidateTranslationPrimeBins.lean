@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidateTranslationRates
-import Erdos.Problem1144.HarperCandidatePrimeBins
+module
+
+public import Erdos.Problem1144.HarperCandidateTranslationRates
+public import Erdos.Problem1144.HarperCandidatePrimeBins
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped BigOperators Topology
@@ -38,42 +43,6 @@ theorem candidate_logPrimeBin_weight_nonneg {z h : ℝ} {p : ℕ}
   apply div_nonneg (Real.log_nonneg _) (Nat.cast_nonneg p)
   exact_mod_cast hpP.one_le
 
-theorem candidate_logPrimeBin_mass (z h : ℝ) :
-    (∑ p ∈ candidateLogPrimeBin z h, Real.log (p : ℝ) / p) =
-      Problem520.weightedPrimeReciprocalBlock ⌊Real.exp z⌋₊ ⌊Real.exp (z + h)⌋₊ := rfl
-
-/-- The prime-bin coefficient is exactly the original prime Gaussian
-coefficient written with the logarithmic prime-mass factor. -/
-theorem candidate_prime_logCoefficient_factor (ω : Omega) (t : ℝ) {p : ℕ}
-    (hp : Nat.Prime p) :
-    Real.sqrt (Real.log (p : ℝ) / p) *
-      (harperCandidateLogProcess ω (t - Real.log (p : ℝ)) / Real.sqrt (Real.log (p : ℝ))) =
-        harperCandidateLogProcess ω (t - Real.log (p : ℝ)) / Real.sqrt (p : ℝ) := by
-  have hp1 : (1 : ℝ) < p := by exact_mod_cast hp.one_lt
-  have hlog := Real.log_pos hp1
-  rw [Real.sqrt_div hlog.le]
-  field_simp
-
-/-- Primes beyond the coordinate's real endpoint contribute exactly zero. -/
-theorem candidate_prime_logCoefficient_eq_zero (ω : Omega) {t : ℝ} {p : ℕ}
-    (ht : t < Real.log (p : ℝ)) :
-    harperCandidateLogProcess ω (t - Real.log (p : ℝ)) / Real.sqrt (Real.log (p : ℝ)) = 0 := by
-  simp [harperCandidateLogProcess, not_le.mpr (sub_neg.mpr ht)]
-
-/-- Every whole bin beyond the coordinate's endpoint has zero replacement
-energy; the crossing bin is retained and covered by the earlier envelope. -/
-theorem candidate_primeStepBinEnergy_eq_zero (ω : Omega) {t z h : ℝ} (htz : t ≤ z) :
-    (∑ p ∈ candidateLogPrimeBin z h, (Real.log (p : ℝ) / p) *
-      (harperCandidateLogProcess ω (t - Real.log (p : ℝ)) / Real.sqrt (Real.log (p : ℝ)) -
-        harperCandidateLogProcess ω (t - (z + h)) / Real.sqrt (z + h)) ^ 2) = 0 := by
-  apply Finset.sum_eq_zero
-  intro p hp
-  have hb := (candidate_mem_logPrimeBin_log_bounds hp).2
-  have hpast : t < Real.log (p : ℝ) := htz.trans_lt hb.1
-  have hend : t < z + h := hpast.trans_le hb.2
-  rw [candidate_prime_logCoefficient_eq_zero ω hpast]
-  simp [harperCandidateLogProcess, not_le.mpr (sub_neg.mpr hend)]
-
 /-- The actual squared prime coefficient replacement energy, before averaging
 in the multiplicative signs. -/
 noncomputable def candidatePrimeStepEnergy (ω : Omega) (t T h : ℝ) (n : ℕ) : ℝ :=
@@ -83,19 +52,11 @@ noncomputable def candidatePrimeStepEnergy (ω : Omega) (t T h : ℝ) (n : ℕ) 
         harperCandidateLogProcess ω (t - (T + (j : ℝ) * h + h)) /
           Real.sqrt (T + (j : ℝ) * h + h)) ^ 2
 
-theorem candidatePrimeStepEnergy_nonneg (ω : Omega) (t T h : ℝ) (n : ℕ) :
-    0 ≤ candidatePrimeStepEnergy ω t T h n := by
-  apply Finset.sum_nonneg
-  intro j _
-  apply Finset.sum_nonneg
-  intro p hp
-  exact mul_nonneg (candidate_logPrimeBin_weight_nonneg hp) (sq_nonneg _)
-
 theorem candidate_integrable_primeStepEnergy (t T h : ℝ) (n : ℕ) :
     Integrable (fun ω ↦ candidatePrimeStepEnergy ω t T h n) mu := by
-  apply integrable_finset_sum
+  apply integrable_finsetSum
   intro j _
-  apply integrable_finset_sum
+  apply integrable_finsetSum
   intro p _
   exact (candidate_integrable_logCoefficient_difference_sq
     (Real.log (p : ℝ)) (T + (j : ℝ) * h + h)
@@ -110,15 +71,15 @@ theorem candidate_integral_primeStepEnergy_eq_sum (t T h : ℝ) (n : ℕ) :
               harperCandidateLogProcess ω (t - (T + (j : ℝ) * h + h)) /
                 Real.sqrt (T + (j : ℝ) * h + h)) ^ 2 ∂mu) := by
   unfold candidatePrimeStepEnergy
-  rw [integral_finset_sum]
+  rw [integral_finsetSum]
   · apply Finset.sum_congr rfl
     intro j _
-    rw [integral_finset_sum]
+    rw [integral_finsetSum]
     · simp_rw [integral_const_mul]
     · intro p _
       exact (candidate_integrable_logCoefficient_difference_sq _ _ _ _).const_mul _
   · intro j _
-    exact integrable_finset_sum _ fun p _ ↦
+    exact integrable_finsetSum _ fun p _ ↦
       (candidate_integrable_logCoefficient_difference_sq _ _ _ _).const_mul _
 
 /-- Finite-scale replacement bound for the actual primes in every bin. -/
@@ -225,7 +186,7 @@ theorem candidate_eventually_scaled_primeStepEnergy_lt
   let C := 2 * ((D + 2) * (4 * (D + 1) * Real.exp 1 + 3 * D))
   have hC : 0 ≤ C := by dsimp only [C]; positivity
   have hrate : Tendsto (fun T : ℝ ↦ C * (T ^ (q + 2) * Real.exp (-(T ^ ν))))
-      atTop (𝓝 0) := by simpa using (candidate_tendsto_rpow_mul_mesh (q + 2) hν).const_mul C
+      atTop (𝓝 0) := by simpa using! (candidate_tendsto_rpow_mul_mesh (q + 2) hν).const_mul C
   have hpnt := candidate_eventually_log_prime_bin_relative_error (D + 1) 0 hνPNT
     (by norm_num : (0 : ℝ) < 1)
   filter_upwards [eventually_ge_atTop (1 : ℝ),
@@ -243,7 +204,7 @@ theorem candidate_eventually_scaled_primeStepEnergy_lt
     have hjh := mul_le_mul_of_nonneg_right hjR hh.le
     have hm := hpntT (T + (j : ℝ) * h)
       ⟨le_add_of_nonneg_right (mul_nonneg (Nat.cast_nonneg j) hh.le), by linarith⟩
-    simpa only [Real.rpow_zero, one_mul] using hm.le
+    simpa only [Real.rpow_zero, one_mul] using! hm.le
   have hfinite := candidate_integral_primeStepEnergy_le (t := t) (T := T) (h := h)
     (L := D * T + 1) (n := n) hT0 hh (by positivity) (by linarith) herr
   have hpoly := candidate_whiteStep_bound_le_polynomial hT hh.le hh1 hD

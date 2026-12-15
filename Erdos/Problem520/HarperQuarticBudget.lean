@@ -1,4 +1,9 @@
-import Erdos.Problem520.HarperBlockLaw
+module
+
+public import Erdos.Problem520.HarperBlockLaw
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset
 open scoped BigOperators
@@ -156,7 +161,7 @@ theorem harperScheduledBlockEsseenIntegral_le_explicit
         _ ≤ 1 / 2 := by
           rw [div_le_div_iff_of_pos_right (by norm_num : (0 : ℝ) < 2)]
           rw [mul_inv_le_iff₀ hpR]
-          simpa using hvSq)
+          simpa using! hvSq)
   calc
     harperEsseenIntegral
         (fun v ↦ harperTiltedLinearPrimeBlockCharacteristic y

@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperRankinTwoHeightVectorLaw
-import Erdos.Problem520.HarperBlockIndependence
+module
+
+public import Erdos.Problem1144.HarperRankinTwoHeightVectorLaw
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal NNReal
@@ -94,56 +98,6 @@ theorem iIndepFun_harperRankinTwoHeightScheduledBlockVectors
         (Problem520.harperScheduledPrimeBlock y (start + j.val))
         (fun p ↦ harperRankinTwoHeightPrimeFluctuation
           p.1 a t s s (eta p))
-
-theorem map_harperRankinTwoHeightScheduledBlockVectors_eq_pi
-    (y start n : ℕ) (a : ℝ) (ha : 0 ≤ a) (t s : ℝ) :
-    Measure.map
-        (fun eta : Problem520.HarperPrimeCube y ↦ fun j : Fin n ↦
-          harperRankinTwoHeightPrimeBlockVector y
-            (Problem520.harperScheduledPrimeBlock y (start + j.val))
-            a t s eta)
-        (harperRankinTwoHeightCubeLaw y a ha t s) =
-      Measure.pi (fun j : Fin n ↦
-        harperRankinTwoHeightPrimeBlockVectorLaw y
-          (Problem520.harperScheduledPrimeBlock y (start + j.val))
-          a ha t s) := by
-  have hmeas : ∀ j : Fin n, Measurable
-      (fun eta : Problem520.HarperPrimeCube y ↦
-        harperRankinTwoHeightPrimeBlockVector y
-          (Problem520.harperScheduledPrimeBlock y (start + j.val))
-          a t s eta) := fun _j ↦ measurable_of_finite _
-  have h := (iIndepFun_iff_map_fun_eq_pi_map
-    (fun j ↦ (hmeas j).aemeasurable)).mp
-      (iIndepFun_harperRankinTwoHeightScheduledBlockVectors
-        y start n a ha t s)
-  simpa only [harperRankinTwoHeightPrimeBlockVectorLaw] using h
-
-theorem harperRankinTwoHeightCubeLaw_real_preimage_scheduledBlockVectors_eq_pi
-    (y start n : ℕ) (a : ℝ) (ha : 0 ≤ a) (t s : ℝ)
-    (A : Set (Fin n → ℝ × ℝ)) (hA : MeasurableSet A) :
-    (harperRankinTwoHeightCubeLaw y a ha t s).real
-        ((fun eta : Problem520.HarperPrimeCube y ↦ fun j : Fin n ↦
-          harperRankinTwoHeightPrimeBlockVector y
-            (Problem520.harperScheduledPrimeBlock y (start + j.val))
-              a t s eta) ⁻¹' A) =
-      (Measure.pi (fun j : Fin n ↦
-        harperRankinTwoHeightPrimeBlockVectorLaw y
-          (Problem520.harperScheduledPrimeBlock y (start + j.val))
-            a ha t s)).real A := by
-  let F : Problem520.HarperPrimeCube y → Fin n → ℝ × ℝ :=
-    fun eta j ↦ harperRankinTwoHeightPrimeBlockVector y
-      (Problem520.harperScheduledPrimeBlock y (start + j.val))
-      a t s eta
-  have hF : Measurable F :=
-    measurable_pi_iff.mpr fun _j ↦ measurable_of_finite _
-  have hmap := map_measureReal_apply
-    (μ := harperRankinTwoHeightCubeLaw y a ha t s) hF hA
-  rw [map_harperRankinTwoHeightScheduledBlockVectors_eq_pi] at hmap
-  simpa only [F] using hmap.symm
-
-#print axioms Erdos.Problem1144.iIndepFun_harperRankinTwoHeightScheduledBlockVectors
-#print axioms Erdos.Problem1144.map_harperRankinTwoHeightScheduledBlockVectors_eq_pi
-#print axioms Erdos.Problem1144.harperRankinTwoHeightCubeLaw_real_preimage_scheduledBlockVectors_eq_pi
 
 end
 end Problem1144

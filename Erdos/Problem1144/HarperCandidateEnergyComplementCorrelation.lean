@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperCandidateEnergySubsetCorrelation
-import Erdos.Problem1144.HarperPartialBlockScreen
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergySubsetCorrelation
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset
 open Erdos.Problem520
@@ -62,7 +66,7 @@ private theorem critical_terminal_complement_with_gap :
     omega
   have hset := harperScheduledPrimeRangeFrom_compl_eq_prefix_union_tail_union_partial
     (y := y) (start := start) (r := n) (n := n + gap) (by omega)
-    (by simpa [Nat.add_assoc] using hlow) (by simpa [Nat.add_assoc] using hupp)
+    (by simpa [Nat.add_assoc] using! hlow) (by simpa [Nat.add_assoc] using! hupp)
   have hdispart := disjoint_harperPrefix_union_tail_partialBlock y start n (n + gap) (by omega)
   simp only [Nat.add_sub_cancel_left] at hset hdispart
   rw [hset, harperSubsetCorrelation_union y hdispart, harperSubsetCorrelation_union y hdis]
@@ -127,7 +131,7 @@ theorem candidate_exists_rankinLogBallot_terminal_correlation_probability_le :
         B * (2 : ℝ) ^ n / (n : ℝ) ^ 4 := by
     have h := hcap start n y (by omega)
       ((monotone_harperBlockEndpoint (by omega)).trans hlow) a ha s hs eta heta.2 k
-    simpa only [hk] using h
+    simpa only [hk] using! h
   have hprob := candidate_rankinTwoHeightCorrelation_mul_probability_le_of_prefixCap
     y (harperScheduledPrimeRangeFrom y start n) ha t s _ _ (by positivity) hcap'
   have hcomp := hcorr V hV start n gap y (by omega) hlow hupp hsize t ht s hs

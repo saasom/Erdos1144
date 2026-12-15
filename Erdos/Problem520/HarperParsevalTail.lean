@@ -1,5 +1,11 @@
-import Erdos.Problem520.HarperParsevalAssembly
-import Erdos.Problem520.MertensProduct
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem520.HarperParsevalAssembly
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal
@@ -66,7 +72,7 @@ theorem harperEulerDensity_le_uniformBound
     harperEulerDensity y omega t ≤ harperEulerDensityUniformBound y := by
   classical
   unfold harperEulerDensity harperEulerDensityUniformBound
-  apply Finset.prod_le_prod
+  apply Finset.prod_le_prod₀
   · intro p hp
     exact harperEulerFactor_nonneg omega p t
   · intro p hp
@@ -101,7 +107,7 @@ theorem integrable_one_div_harperCauchyKernel :
       omega
     · intro hp
       simp at hp
-  simpa [harperEulerDensity, hempty] using h
+  simpa [harperEulerDensity, hempty] using! h
 
 /-- The unnormalized Cauchy-weighted Euler mass outside `[-M,M]`. -/
 noncomputable def harperEulerTailMass
@@ -138,7 +144,7 @@ theorem integrable_harperEulerDensity_div_cauchyKernel_prod_tail
     harperEulerDensity y w.2 w.1 /
       ((1 / 2 : ℝ) ^ 2 + w.1 ^ 2)
   have hk : Integrable k ν := by
-    simpa only [ν, k] using
+    simpa only [ν, k] using!
       integrable_one_div_harperCauchyKernel.integrableOn
   have hmajor : Integrable
       (fun w : ℝ × Omega ↦ (B * k w.1) * (1 : ℝ)) (ν.prod μ) :=
@@ -156,7 +162,7 @@ theorem integrable_harperEulerDensity_div_cauchyKernel_prod_tail
         (harperEulerDensity_le_uniformBound y w.2 w.1)
     rw [Real.norm_eq_abs,
       abs_of_nonneg (div_nonneg (harperEulerDensity_nonneg y w.2 w.1) hden.le)]
-    simpa only [F, B, k, mul_one, one_mul, div_eq_mul_inv] using hquot
+    simpa only [F, B, k, mul_one, one_mul, div_eq_mul_inv] using! hquot
 
 theorem integrable_harperEulerTailMass (y M : ℕ) :
     Integrable (harperEulerTailMass y M) μ := by
@@ -165,16 +171,9 @@ theorem integrable_harperEulerTailMass (y M : ℕ) :
     harperEulerDensity y w.2 w.1 /
       ((1 / 2 : ℝ) ^ 2 + w.1 ^ 2)
   have hF : Integrable F (ν.prod μ) := by
-    simpa only [ν, F] using
+    simpa only [ν, F] using!
       integrable_harperEulerDensity_div_cauchyKernel_prod_tail y M
-  simpa only [harperEulerTailMass, ν, F] using hF.integral_prod_right
-
-theorem harperEulerTailMass_nonneg
-    (y M : ℕ) (omega : Omega) :
-    0 ≤ harperEulerTailMass y M omega := by
-  unfold harperEulerTailMass
-  exact setIntegral_nonneg (measurableSet_harperEulerTailSet M)
-    fun t ht ↦ div_nonneg (harperEulerDensity_nonneg y omega t) (by positivity)
+  simpa only [harperEulerTailMass, ν, F] using! hF.integral_prod_right
 
 /-- Fubini turns the mean tail mass into the deterministic Cauchy-kernel
 tail times the exact Euler normalizer. -/
@@ -188,7 +187,7 @@ theorem integral_harperEulerTailMass (y M : ℕ) :
     harperEulerDensity y w.2 w.1 /
       ((1 / 2 : ℝ) ^ 2 + w.1 ^ 2)
   have hF : Integrable F (ν.prod μ) := by
-    simpa only [ν, F] using
+    simpa only [ν, F] using!
       integrable_harperEulerDensity_div_cauchyKernel_prod_tail y M
   calc
     (∫ omega, harperEulerTailMass y M omega ∂μ) =
@@ -280,7 +279,7 @@ theorem integral_Iic_neg_one_div_harperCauchyKernel_eq_Ici
       unfold k
       ring
     _ = ∫ t in Ioi m, k t := by
-      simpa only [neg_neg] using integral_comp_neg_Iic (-m) k
+      simpa only [neg_neg] using! integral_comp_neg_Iic (-m) k
     _ = ∫ t in Ici m, k t := integral_Ici_eq_integral_Ioi.symm
 
 /-- The complete two-sided scalar tail is at most `2/M`. -/
@@ -331,7 +330,7 @@ theorem integral_harperEulerTailRemainder_le
       primeEnergyNormalizer y / Real.log (y : ℝ) ≤
         harperExplicitMertensConstant := by
     apply (div_le_iff₀ hlog).2
-    simpa only [harperExplicitMertensConstant] using
+    simpa only [harperExplicitMertensConstant] using!
       primeEnergyNormalizer_le_mertensConstant_mul_log hy
   have hkernel_nonneg :
       0 ≤ ∫ t in harperEulerTailSet M,
@@ -378,7 +377,7 @@ theorem integral_harperEulerTailRemainder_twoThird_le_rpow_integral
   let R : Omega → ℝ := harperEulerTailRemainder y M
   have hR : Integrable R μ := integrable_harperEulerTailRemainder y M
   have hRq : Integrable (g ∘ R) μ := by
-    simpa only [g, R, Function.comp_apply] using
+    simpa only [g, R, Function.comp_apply] using!
       integrable_harperEulerTailRemainder_twoThird hy M
   have hJ :=
     (Real.concaveOn_rpow
@@ -390,7 +389,7 @@ theorem integral_harperEulerTailRemainder_twoThird_le_rpow_integral
       (ae_of_all μ fun omega ↦
         harperEulerTailRemainder_nonneg hy M omega)
       hR hRq
-  simpa only [g, R, Function.comp_apply] using hJ
+  simpa only [g, R, Function.comp_apply] using! hJ
 
 /-- Explicit polynomial decay of the exact omitted tail in the `2/3`
 moment required by `HarperWeightedAssembly`. -/
@@ -419,7 +418,7 @@ theorem integrable_harperEulerDensity_prod_unitInterval
       ((volume.restrict (harperEulerUnitInterval positive n)).prod μ) := by
   cases positive with
   | false =>
-      simp only [harperEulerUnitInterval, Bool.false_eq_true, if_false]
+      simp only [harperEulerUnitInterval, Bool.false_eq_true, ite_false]
       apply Integrable.of_bound
         (measurable_harperEulerDensity_joint y).aestronglyMeasurable
         (harperEulerDensityUniformBound y)
@@ -428,7 +427,7 @@ theorem integrable_harperEulerDensity_prod_unitInterval
           abs_of_nonneg (harperEulerDensity_nonneg y w.2 w.1)]
         exact harperEulerDensity_le_uniformBound y w.2 w.1
   | true =>
-      simp only [harperEulerUnitInterval, if_true]
+      simp only [harperEulerUnitInterval, ite_true]
       apply Integrable.of_bound
         (measurable_harperEulerDensity_joint y).aestronglyMeasurable
         (harperEulerDensityUniformBound y)
@@ -444,11 +443,11 @@ theorem integrable_harperEulerLocalEnergy
     volume.restrict (harperEulerUnitInterval positive n)
   let F : ℝ × Omega → ℝ := fun w ↦ harperEulerDensity y w.2 w.1
   have hF : Integrable F (ν.prod μ) := by
-    simpa only [ν, F] using
+    simpa only [ν, F] using!
       integrable_harperEulerDensity_prod_unitInterval y positive n
   have hinner : Integrable (fun omega ↦ ∫ t, F (t, omega) ∂ν) μ :=
     hF.integral_prod_right
-  simpa only [harperEulerLocalEnergy, ν, F] using
+  simpa only [harperEulerLocalEnergy, ν, F] using!
     hinner.div_const (Real.log (y : ℝ))
 
 theorem integrable_harperEulerLocalEnergy_twoThird

@@ -1,7 +1,14 @@
-import Erdos.Problem1144.HarperCandidateSpectralTransform
-import Erdos.Problem1144.HarperCandidateGaussianVariance
-import Erdos.Problem1144.HarperCandidateLaplaceIntegrability
-import Erdos.Problem520.CaichWoverX
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateSpectralTransform
+public import Erdos.Problem1144.HarperCandidateGaussianVariance
+public import Erdos.Problem1144.HarperCandidateLaplaceIntegrability
+public import Erdos.Problem520.CaichWoverX
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped BigOperators
@@ -12,7 +19,7 @@ namespace Erdos.Problem1144
 theorem candidate_integral_GSquarefree_sq_le (N : ℕ) :
     (∫ ω, GSquarefree ω N ^ 2 ∂mu) ≤ (N : ℝ) := by
   simpa only [GSquarefree, candidate_gSquarefree_eq_problem520,
-    Nat.card_Icc, Nat.add_sub_cancel] using
+    Nat.card_Icc, Nat.add_sub_cancel] using!
       Problem520.integral_sq_sum_f_finset_le_card (Finset.Icc 1 N)
 
 /-- All fixed-time squarefree powers are integrable under the sign law. -/
@@ -45,7 +52,7 @@ theorem candidate_integral_squarefreeLog_sq_le_one (t : ℝ) :
 theorem candidate_integral_abs_squarefreeLog_le_two (t : ℝ) :
     (∫ ω, |harperCandidateSquarefreeLogProcess ω t| ∂mu) ≤ 2 := by
   have hfirst : Integrable (fun ω => harperCandidateSquarefreeLogProcess ω t) mu := by
-    simpa only [pow_one] using candidate_integrable_squarefreeLog_pow t 1
+    simpa only [pow_one] using! candidate_integrable_squarefreeLog_pow t 1
   have hsecond := candidate_integrable_squarefreeLog_pow t 2
   have h := integral_mono hfirst.abs (hsecond.add (integrable_const (1 : ℝ)))
     (fun ω => show |harperCandidateSquarefreeLogProcess ω t| ≤
@@ -74,7 +81,7 @@ theorem candidate_integrable_squarefree_damped_product {σ : ℝ} (hσ : 0 < σ)
   · apply ae_of_all
     intro t
     have hi : Integrable (fun ω => harperCandidateSquarefreeLogProcess ω t) mu := by
-      simpa only [pow_one] using candidate_integrable_squarefreeLog_pow t 1
+      simpa only [pow_one] using! candidate_integrable_squarefreeLog_pow t 1
     exact hi.const_mul (Real.exp (-σ * t))
   · apply (hexp.mul_const 2).mono'
       hF.norm.aestronglyMeasurable.integral_prod_right'
@@ -104,7 +111,7 @@ theorem candidate_squarefree_damped_integrable_of_integrableOn
       harperCandidateSquarefreeLogProcess ω t) (Ici 0) :=
     (integrableOn_Ici_iff_integrableOn_Ioi'
       (by simp : volume ({(0 : ℝ)} : Set ℝ) ≠ ⊤)).mpr h
-  simpa only [Iio_union_Ici, integrableOn_univ] using hneg.union hpos
+  simpa only [Iio_union_Ici, integrableOn_univ] using! hneg.union hpos
 
 /-- Every positive damping rate gives an integrable squarefree path almost
 surely; this is proved from orthogonality, without a spectral assumption. -/
@@ -137,25 +144,4 @@ theorem candidate_ae_fourier_angular_eq_zeta_mul {σ : ℝ} (hσ : 0 < σ) :
   filter_upwards [candidate_ae_integrable_squarefree_damped hσ] with ω hω
   exact harperCandidateLogProcess_fourier_angular_eq_zeta_mul ω hσ hω.ofReal
 
-/-- The actual spectral factorization is valid under every finite-prefix
-conditioning, with no remaining integrability or factorization premise. -/
-theorem candidateCylinderLaw_ae_fourier_angular_eq_zeta_mul
-    (s : Finset ℕ) (η : s → Bool) {σ : ℝ} (hσ : 0 < σ) :
-    ∀ᵐ ω ∂candidateCylinderLaw s η, ∀ τ : ℝ,
-      Fourier.fourierIntegral Real.fourierChar volume
-        (fun t => ((Real.exp (-σ * t) * harperCandidateLogProcess ω t : ℝ) : ℂ))
-        (τ / (2 * Real.pi)) =
-      riemannZeta (((1 + 2 * σ : ℝ) : ℂ) + ((2 * τ : ℝ) : ℂ) * Complex.I) *
-      Fourier.fourierIntegral Real.fourierChar volume
-        (fun t => ((Real.exp (-σ * t) *
-          harperCandidateSquarefreeLogProcess ω t : ℝ) : ℂ)) (τ / (2 * Real.pi)) :=
-  ProbabilityTheory.cond_absolutelyContinuous.ae_le
-    (candidate_ae_fourier_angular_eq_zeta_mul hσ)
-
 end Erdos.Problem1144
-
-#print axioms Erdos.Problem1144.candidate_integral_GSquarefree_sq_le
-#print axioms Erdos.Problem1144.candidate_integral_squarefreeLog_sq_le_one
-#print axioms Erdos.Problem1144.candidate_ae_integrable_squarefree_damped
-#print axioms Erdos.Problem1144.candidate_ae_fourier_angular_eq_zeta_mul
-#print axioms Erdos.Problem1144.candidateCylinderLaw_ae_fourier_angular_eq_zeta_mul

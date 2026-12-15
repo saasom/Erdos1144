@@ -1,5 +1,12 @@
-import Erdos.Problem1144.HarperCandidateCovarianceGrowingHeight
-import Erdos.Problem520.HarperMovingHeightCumulative
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateCovarianceGrowingHeight
+public import Erdos.Problem520.HarperMovingHeightCumulative
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Set Filter Finset MeasureTheory ProbabilityTheory
 open scoped BigOperators Topology
@@ -28,12 +35,12 @@ theorem candidate_exists_growingHeight_variance_quarter_half :
     have hq : Tendsto (fun j : ℕ => (1 / 2 : ℝ) ^ j) atTop (𝓝 0) :=
       tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
     have hq2 : Tendsto (fun j : ℕ => (1 / 2 : ℝ) ^ (2 * j)) atTop (𝓝 0) := by
-      convert hq.pow 2 using 1
+      convert! hq.pow 2 using 1
       · funext j
         rw [← pow_mul, Nat.mul_comm]
       · norm_num
     have h := hq.add (hq2.const_mul K)
-    simpa only [mul_zero, add_zero] using
+    simpa only [mul_zero, add_zero] using!
       (tendsto_order.mp h).2 (1 / 1000 : ℝ) (by norm_num)
   obtain ⟨Js, hs⟩ := Filter.eventually_atTop.mp hsmall
   obtain ⟨Jmass, hmass⟩ := Problem520.exists_eventually_harperScheduledPrimeBlock_inv_close_log_two

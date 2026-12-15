@@ -1,5 +1,12 @@
-import Erdos.Problem1144.HarperCandidateCovarianceGrowingHeight
-import Mathlib.Algebra.BigOperators.Intervals
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateCovarianceGrowingHeight
+public import Mathlib.Algebra.BigOperators.Intervals
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset Filter
 open scoped BigOperators Topology
@@ -123,9 +130,9 @@ theorem candidate_exists_growingHeight_primeTail_bound :
     induction n with
     | zero =>
         intro j hj z hz hz'
-        have he : z = Problem520.harperBlockEndpoint j := by simpa using Nat.le_antisymm hz' hz
+        have he : z = Problem520.harperBlockEndpoint j := by simpa using! Nat.le_antisymm hz' hz
         subst z
-        simpa using hP0 j
+        simpa using! hP0 j
     | succ n ih =>
         intro j hj z hz hz'
         by_cases hshort : z ≤ Problem520.harperBlockEndpoint (j + 1)
@@ -136,7 +143,7 @@ theorem candidate_exists_growingHeight_primeTail_bound :
               Problem520.harperBlockEndpoint (j + 1) :=
             Problem520.monotone_harperBlockEndpoint (by omega)
           have hrest := ih (j + 1) (by omega) z hnext (by
-            simpa only [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using hz')
+            simpa only [Nat.add_assoc, Nat.add_comm, Nat.add_left_comm] using! hz')
           have hsplit : (∑ p ∈ (Ioc (Problem520.harperBlockEndpoint j) z).filter Nat.Prime,
               Real.cos (τ * Real.log (p : ℝ)) / p) =
               (∑ p ∈ (Ioc (Problem520.harperBlockEndpoint j)

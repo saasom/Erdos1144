@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateLogScreen
-import Erdos.Problem1144.HarperCandidateNegativeTail
-import Erdos.Problem1144.HarperCandidateGridAveraging
+module
+
+public import Erdos.Problem1144.HarperCandidateLogScreen
+public import Erdos.Problem1144.HarperCandidateNegativeTail
+public import Erdos.Problem1144.HarperCandidateGridAveraging
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped BigOperators
@@ -44,7 +49,7 @@ theorem candidateCylinderLaw_logOld_negative_le_twice_logProcess
   have h := candidate_measureReal_old_negative_le_twice_full hflip
     (fun ω => harperCandidateLogOld ω X t) (fun ω => harperCandidateLogFresh ω X t)
     b hA hZ
-  simpa only [harperCandidateLogProcess_eq_logOld_add_logFresh _ ht hcut] using h
+  simpa only [harperCandidateLogProcess_eq_logOld_add_logFresh _ ht hcut] using! h
 
 /-- A deterministic block and shift satisfying candidate equation (37), with
 its exact covered-length denominator and no additional block-count loss.
@@ -98,7 +103,7 @@ theorem candidate_exists_log_grid_old_negative_average_le
       (Q := Q) (a := fun z => harperCandidateLogProcess z.1 z.2)
       measurable_harperCandidateLogProcess (measurableSet_candidateUpperEnvelope M)
       (Nat.cast_nonneg M) hb hT hα hαβ hpathFull
-    simpa only [probReal_compl_eq_one_sub (measurableSet_candidateUpperEnvelope M)] using ht
+    simpa only [probReal_compl_eq_one_sub (measurableSet_candidateUpperEnvelope M)] using! ht
   have hpoint : ∀ᵐ t ∂volume.restrict (Ioc (α * T) (β * T)), F t ≤ 2 * G t := by
     filter_upwards [ae_restrict_mem measurableSet_Ioc] with t ht
     have ht0 : 0 ≤ t := (mul_nonneg hα hT.le).trans ht.1.le
@@ -122,6 +127,3 @@ theorem candidate_exists_log_grid_old_negative_average_le
     exact div_le_div_of_nonneg_right hfold (by positivity)
 
 end Erdos.Problem1144
-
-#print axioms Erdos.Problem1144.candidateCylinderLaw_logOld_negative_le_twice_logProcess
-#print axioms Erdos.Problem1144.candidate_exists_log_grid_old_negative_average_le

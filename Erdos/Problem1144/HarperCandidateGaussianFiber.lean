@@ -1,5 +1,12 @@
-import Erdos.Problem1144.HarperCandidateGaussianFresh
-import Erdos.Problem1144.HarperCandidateLogScreen
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateGaussianFresh
+public import Erdos.Problem1144.HarperCandidateLogScreen
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal
@@ -21,7 +28,7 @@ private theorem candidateFreshFlipSet_mem {n : ℕ} (q : Fin n → ℕ)
     true_and]
   constructor
   · rintro ⟨j, hj, hp⟩
-    simpa only [hq hp] using hj
+    simpa only [hq hp] using! hj
   · intro hp
     exact ⟨p, hp, rfl⟩
 
@@ -75,7 +82,7 @@ theorem candidate_selected_freshFlip_fiber_eq {n m : ℕ}
             eps (freshSignFlip (candidateFreshFlipSet q b) omega) (q p)|} := by
   have hE : MeasurableSet {v : Fin n → ℝ |
       ∃ i ∈ J omega, K < |∑ p, a omega p i * v p|} := by
-    simp only [Set.setOf_exists]
+    simp only [Set.ofPred_exists]
     apply MeasurableSet.iUnion
     intro i
     by_cases hi : i ∈ J omega
@@ -85,7 +92,7 @@ theorem candidate_selected_freshFlip_fiber_eq {n m : ℕ}
     · simp [hi]
   rw [← candidate_freshFlip_eps_law q hq omega, measureReal_def,
     Measure.map_apply (measurable_of_finite _) hE]
-  simp only [ha, hJ, measureReal_def, Set.preimage_setOf_eq]
+  simp only [ha, hJ, measureReal_def, Set.preimage_ofPred_eq]
 
 /-- Averaging fair finite fresh-flip fibers recovers the original event
 probability under every law preserved by those flips. -/
@@ -110,17 +117,17 @@ theorem candidate_freshFlip_fiber_average {n : ℕ}
     rw [integral_fintype ((integrable_const (1 : ℝ)).indicator hD)]
     apply Finset.sum_congr rfl
     intro b _
-    simp only [smul_eq_mul, D, Set.indicator, Set.mem_preimage, Set.mem_setOf_eq]
+    simp only [smul_eq_mul, D, Set.indicator, Set.mem_preimage, Set.mem_ofPred_eq]
   change (∫ omega, B.real {b | freshSignFlip (candidateFreshFlipSet q b) omega ∈ E} ∂P) = _
   simp_rw [hpoint]
-  rw [integral_finset_sum]
+  rw [integral_finsetSum]
   · simp_rw [integral_const_mul]
     have hterm (b : Fin n → Bool) :
         (∫ omega, (freshSignFlip (candidateFreshFlipSet q b) ⁻¹' E).indicator
           (fun _ => (1 : ℝ)) omega ∂P) = P.real E := by
       calc
         _ = P.real (freshSignFlip (candidateFreshFlipSet q b) ⁻¹' E) := by
-          simpa using integral_indicator_one (μ := P) (hE.preimage (hP b).measurable)
+          simpa using! integral_indicator_one (μ := P) (hE.preimage (hP b).measurable)
         _ = P.real E := (hP b).measureReal_preimage hE.nullMeasurableSet
     simp_rw [hterm]
     rw [← Finset.sum_mul]

@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceRowContraction
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceRowContraction
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Finset Set
 open scoped BigOperators
@@ -46,8 +51,8 @@ theorem candidate_integral_screened_white_row_contraction (H : ℝ)
   have hC : 0 ≤ Real.log (B / T) := (norm_nonneg _).trans (candidate_whiteKernel_norm_le_log hT hTB 0)
   have hwC (x : ℝ × ℝ) : w x ≤ Real.log (B / T) := by
     by_cases hx : x.1 - x.2 ∈ Icc (-d) d
-    · simpa only [w, indicator_of_mem hx] using candidate_whiteKernel_norm_le_log hT hTB (x.1 - x.2)
-    · simpa only [w, indicator_of_notMem hx] using hC
+    · simpa only [w, indicator_of_mem hx] using! candidate_whiteKernel_norm_le_log hT hTB (x.1 - x.2)
+    · simpa only [w, indicator_of_notMem hx] using! hC
   have hrow (x : ℝ) : (∫ y, w (x, y) ∂μ₀) ≤ candidateCovarianceLocalKernelMass T B d :=
     candidate_integral_local_whiteKernel_row_le hT hTB d x (Icc (-H) H)
   have hc := candidate_integral_row_kernel_contraction μ μ₀ k hFm hFi hF hwM hw hC
@@ -138,7 +143,7 @@ theorem candidate_integral_resonant_euler_first_contraction (Y : ℕ) (ω : Omeg
     unfold candidateRowPowerFrequency
     exact measurableSet_le (by fun_prop) measurable_const
   rw [← integral_indicator hAc, ← integral_indicator hA]
-  convert hc using 1
+  convert! hc using 1
   apply integral_congr_ae
   exact ae_of_all _ fun z => by
     by_cases hz : |candidateRowPowerFrequency Prod.fst z - m| ≤ ε

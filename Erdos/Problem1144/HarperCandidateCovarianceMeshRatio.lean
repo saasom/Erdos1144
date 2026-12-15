@@ -1,5 +1,12 @@
-import Erdos.Problem1144.HarperCandidateWeightedEulerRatio
-import Erdos.Problem1144.HarperCandidateCovarianceScreen
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateWeightedEulerRatio
+public import Erdos.Problem1144.HarperCandidateCovarianceScreen
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal
@@ -32,7 +39,7 @@ theorem candidate_integral_weighted_eulerRatio_prime_le {p : ℕ}
   have hs : Real.sqrt (p : ℝ) ≠ 0 := (Real.sqrt_pos.mpr hpR).ne'
   have hs2 := Real.sq_sqrt hpR.le
   have hinv : (p : ℝ)⁻¹ ≤ 1 / 2 := by
-    simpa using inv_anti₀ (by norm_num : (0 : ℝ) < 2) hp2
+    simpa using! inv_anti₀ (by norm_num : (0 : ℝ) < 2) hp2
   have hc : c ^ 2 ≤ 4 * (p : ℝ)⁻¹ := by
     have hcos : Real.cos (u * Real.log (p : ℝ)) ^ 2 ≤ 1 := by
       nlinarith [Real.sin_sq_add_cos_sq (u * Real.log (p : ℝ)),
@@ -76,11 +83,11 @@ theorem candidate_integral_weighted_eulerRatio_prime_le {p : ℕ}
       a * (1 + (b - c) ^ 2 / (a ^ 2 - c ^ 2)) := by
     rw [Problem520.integral_coin_bool]
     simp only [Problem520.harperCoordinateFactor, Problem520.harperEulerFactor_eq _ hp.pos,
-      Problem520.ε, Bool.false_eq_true, if_false, if_true]
-    convert scalar_weighted_ratio hm hp' using 1 <;> dsimp only [a, b, c] <;> ring
+      Problem520.ε, Bool.false_eq_true, ite_false, ite_true]
+    convert! scalar_weighted_ratio hm hp' using 1; dsimp only [a, b, c]; ring
   rw [heq]
   apply mul_le_mul_of_nonneg_left _ (by dsimp only [a]; positivity)
-  exact (add_le_add (le_refl 1) hratio).trans (by simpa only [add_comm] using Real.add_one_le_exp (16 * (t - u) ^ 2 * Real.log (p : ℝ) ^ 2 / (p : ℝ)))
+  exact (add_le_add (le_refl 1) hratio).trans (by simpa only [add_comm] using! Real.add_one_le_exp (16 * (t - u) ^ 2 * Real.log (p : ℝ) ^ 2 / (p : ℝ)))
 
 /-- Finite products of literal coin observables are integrable on the
 original infinite sign space. -/
@@ -90,7 +97,7 @@ theorem candidate_integrable_finiteCoinProduct (S : Finset ℕ) (g : ℕ → Boo
   have hm := (measurable_of_finite F).stronglyMeasurable.comp_measurable
     (Problem520.measurable_restrict_piFinset S)
   have hi := Problem520.integrable_of_stronglyMeasurable_piFinset hm
-  convert hi using 1
+  convert! hi using 1
   funext ω
   exact (Finset.prod_coe_sort S (fun p => g p (ω p))).symm
 
@@ -158,7 +165,7 @@ theorem candidate_integral_weighted_eulerRatio_le_exp {B y : ℕ} (hBy : B ≤ y
     16 * (t - u) ^ 2 * Real.log (p : ℝ) ^ 2 / (p : ℝ) else 0
   calc
     _ ≤ ∏ p ∈ (y + 1).primesBelow, (1 + (p : ℝ)⁻¹) * Real.exp (L p) := by
-      apply Finset.prod_le_prod
+      apply Finset.prod_le_prod₀
       · intro p hp
         exact integral_nonneg fun b => mul_nonneg
           (Problem520.harperCoordinateFactor_nonneg _ _ _) (by
@@ -168,7 +175,7 @@ theorem candidate_integral_weighted_eulerRatio_le_exp {B y : ℕ} (hBy : B ≤ y
             · norm_num)
       · intro p hp
         by_cases hpB : p ∈ (B + 1).primesBelow
-        · simp only [hpB, if_true, L]
+        · simp only [hpB, ite_true, L]
           have heq : (fun b => Problem520.harperCoordinateFactor p t b *
               (Problem520.harperCoordinateFactor p t b / Problem520.harperCoordinateFactor p u b)) =
               fun b => Problem520.harperCoordinateFactor p t b ^ 2 / Problem520.harperCoordinateFactor p u b := by
@@ -176,7 +183,7 @@ theorem candidate_integral_weighted_eulerRatio_le_exp {B y : ℕ} (hBy : B ≤ y
             ring
           rw [heq]
           exact candidate_integral_weighted_eulerRatio_prime_le (Nat.prime_of_mem_primesBelow hp) t u
-        · simp only [hpB, if_false, L, Real.exp_zero, mul_one]
+        · simp only [hpB, ite_false, L, Real.exp_zero, mul_one]
           exact (Problem520.integral_coin_harperCoordinateFactor p t).le
     _ = _ := by
       rw [Finset.prod_mul_distrib, ← Real.exp_sum]
@@ -199,10 +206,10 @@ theorem candidate_integral_weighted_eulerRatio_local_le {B y : ℕ}
   have hly : 0 < Real.log (B : ℝ) := Real.log_pos (by exact_mod_cast (by omega : 1 < B))
   have h2y : Real.log 2 ≤ Real.log (B : ℝ) := Real.log_le_log (by norm_num) (by exact_mod_cast hB)
   have ht2 : (t - u) ^ 2 ≤ (Real.log (B : ℝ))⁻¹ ^ 2 := by
-    simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) htu 2
+    simpa only [sq_abs] using! pow_le_pow_left₀ (abs_nonneg _) htu 2
   have hlocal : (t - u) ^ 2 * Real.log (B : ℝ) ^ 2 ≤ 1 := by
     have h := mul_le_mul_of_nonneg_right ht2 (sq_nonneg (Real.log (B : ℝ)))
-    simpa [← mul_pow, hly.ne'] using h
+    simpa [← mul_pow, hly.ne'] using! h
   apply (candidate_integral_weighted_eulerRatio_le_exp hBy t u).trans
   apply mul_le_mul_of_nonneg_left _ (Problem520.primeEnergyNormalizer_pos y).le
   apply Real.exp_le_exp.mpr
@@ -251,7 +258,7 @@ theorem candidate_integral_eulerDensity_div_prefix_le {B y : ℕ} (hBy : B ≤ y
   rw [funext (density_div_prefix_eq_product hBy t), candidate_integral_finiteCoinProduct _
     (fun p b => if p ∈ (B + 1).primesBelow then 1 else Problem520.harperCoordinateFactor p t b)]
   unfold Problem520.primeEnergyNormalizer
-  apply Finset.prod_le_prod
+  apply Finset.prod_le_prod₀
   · intro p hp
     exact integral_nonneg fun b => by
       split_ifs
@@ -259,9 +266,9 @@ theorem candidate_integral_eulerDensity_div_prefix_le {B y : ℕ} (hBy : B ≤ y
       · exact Problem520.harperCoordinateFactor_nonneg _ _ _
   · intro p hp
     by_cases h : p ∈ (B + 1).primesBelow
-    · simp only [h, if_true, integral_const, measureReal_univ_eq_one, smul_eq_mul, one_mul]
+    · simp only [h, ite_true, integral_const, probReal_univ, smul_eq_mul, one_mul]
       linarith [inv_nonneg.mpr (show (0 : ℝ) ≤ (p : ℝ) by positivity)]
-    · simp only [h, if_false]
+    · simp only [h, ite_false]
       exact (Problem520.integral_coin_harperCoordinateFactor _ _).le
 
 end Erdos.Problem1144

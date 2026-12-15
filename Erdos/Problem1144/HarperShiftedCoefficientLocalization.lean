@@ -1,4 +1,11 @@
-import Erdos.Problem1144.HarperCoefficientScaleEnergy
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCoefficientScaleEnergy
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 
@@ -77,7 +84,7 @@ theorem measurable_harperSquarefreeShiftedSmoothEnergy (y : ℕ) (a : ℝ) :
   have hinner : Measurable fun omega : Problem520.Omega ↦
       ∫ z, F (omega, z) ∂ν :=
     hF.stronglyMeasurable.integral_prod_right.measurable
-  simpa only [harperSquarefreeShiftedSmoothEnergy, ν, F] using hinner
+  simpa only [harperSquarefreeShiftedSmoothEnergy, ν, F] using! hinner
 
 /-- Every nonnegative Rankin shift is pointwise dominated by the existing
 unshifted full smooth energy.  Hence all previously proved upper fractional
@@ -161,7 +168,7 @@ theorem integrable_harperSquarefreeShiftedNormalizedEnergy_half
       have hZpow := Real.rpow_nonneg hZ0 ((1 : ℝ) / 2)
       have hHpow := Real.rpow_nonneg hH0 ((1 : ℝ) / 2)
       simpa only [Real.norm_eq_abs, abs_of_nonneg hZpow,
-        abs_of_nonneg hHpow] using hpow
+        abs_of_nonneg hHpow] using! hpow
 
 theorem integrable_harperSquarefreeShiftedNormalizedEnergy_twoThird
     {y : ℕ} (a : ℝ) (hy : 1 < y) (ha : 0 ≤ a) :
@@ -190,7 +197,7 @@ theorem integrable_harperSquarefreeShiftedNormalizedEnergy_twoThird
       have hZpow := Real.rpow_nonneg hZ0 Problem520.harperTwoThird
       have hHpow := Real.rpow_nonneg hH0 Problem520.harperTwoThird
       simpa only [Real.norm_eq_abs, abs_of_nonneg hZpow,
-        abs_of_nonneg hHpow, Z, H] using hpow
+        abs_of_nonneg hHpow, Z, H] using! hpow
 
 theorem integral_harperSquarefreeShiftedNormalizedEnergy_twoThird_le_of_harperBound
     {C a : ℝ} {Y y : ℕ}
@@ -234,14 +241,14 @@ theorem integral_rpow_half_le_integral_rpow_twoThird_threeQuarter
   have hJ := Problem520.integralOn_rpow_le_rpow_integralOn_of_le_one
     (ν := Problem520.μ) (Z := W) (G := Set.univ)
     MeasurableSet.univ (q := (3 : ℝ) / 4) (by norm_num) (by norm_num)
-    (by simpa only [W] using htwo) hW0
+    (by simpa only [W] using! htwo) hW0
   have hpow : ∀ omega,
       W omega ^ ((3 : ℝ) / 4) = Z omega ^ ((1 : ℝ) / 2) := by
     intro omega
     simp only [W]
     rw [← Real.rpow_mul (hZ0 omega)]
     norm_num
-  simpa only [Measure.restrict_univ, hpow, W] using hJ
+  simpa only [Measure.restrict_univ, hpow, W] using! hJ
 
 /-- The inherited upper `2/3` moment gives the correctly scaled upper half
 moment for every nonnegative Rankin shift. -/
@@ -259,7 +266,7 @@ theorem integral_harperSquarefreeShiftedNormalizedEnergy_half_le_of_harperBound
     a hy1 ha
   have hJ := integral_rpow_half_le_integral_rpow_twoThird_threeQuarter
     (fun omega ↦ harperSquarefreeShiftedNormalizedEnergy_nonneg a hy1 omega)
-    (by simpa only [Problem520.harperTwoThird] using htwoInt)
+    (by simpa only [Problem520.harperTwoThird] using! htwoInt)
   have htwo :=
     integral_harperSquarefreeShiftedNormalizedEnergy_twoThird_le_of_harperBound
       hHarper hY (by omega) ha
@@ -277,7 +284,7 @@ theorem integral_harperSquarefreeShiftedNormalizedEnergy_half_le_of_harperBound
         ∂Problem520.μ) ^ ((3 : ℝ) / 4) ≤
         (C / (1 + Problem520.logLogNat y) ^ ((1 : ℝ) / 3)) ^
           ((3 : ℝ) / 4) := by
-      simpa only [Problem520.harperTwoThird] using hraised
+      simpa only [Problem520.harperTwoThird] using! hraised
     _ = C ^ ((3 : ℝ) / 4) *
         harperInitialCriticalScale y ^ ((1 : ℝ) / 2) := by
       have hL : 0 < 1 + Problem520.logLogNat y :=
@@ -290,7 +297,7 @@ theorem integral_harperSquarefreeShiftedNormalizedEnergy_half_le_of_harperBound
       rw [← Real.rpow_mul hL.le]
       rw [← Real.rpow_mul hL.le]
       rw [div_eq_mul_inv, ← Real.rpow_neg hL.le]
-      congr 1 <;> norm_num
+      congr 1; norm_num
 
 /-- The shifted energy splits exactly at the coefficient boundary. -/
 theorem harperSquarefreeShiftedSmoothEnergy_eq_prefix_add_tail
@@ -446,12 +453,12 @@ theorem harperSquarefreePrefixEnergy_ge_rankinShift_sub_exp
   exact hmain
 
 private theorem sqrt_le_sqrt_add_sqrt_of_le_add
-    {A P Q : ℝ} (hA : 0 ≤ A) (hP : 0 ≤ P) (hQ : 0 ≤ Q)
+    {A P Q : ℝ} (_hA : 0 ≤ A) (hP : 0 ≤ P) (hQ : 0 ≤ Q)
     (h : A ≤ P + Q) :
     Real.sqrt A ≤ Real.sqrt P + Real.sqrt Q := by
   rw [Real.sqrt_le_left
     (add_nonneg (Real.sqrt_nonneg _) (Real.sqrt_nonneg _))]
-  nlinarith [Real.sq_sqrt hA, Real.sq_sqrt hP, Real.sq_sqrt hQ,
+  nlinarith [Real.sq_sqrt hP, Real.sq_sqrt hQ,
     mul_nonneg (Real.sqrt_nonneg P) (Real.sqrt_nonneg Q)]
 
 private theorem sqrt_exp_neg_two_mul (V : ℝ) :
@@ -485,8 +492,8 @@ theorem harperSquarefreeNormalizedPrefix_ge_rankinShift_sub_exp
     y omega hy hV
   have hscaled := mul_le_mul_of_nonneg_left hmain hscale
   simpa only [harperSquarefreeShiftedNormalizedEnergy,
-    harperSquarefreeCoefficientNormalizedEnergy, scale] using (by
-      convert hscaled using 1 <;> ring)
+    harperSquarefreeCoefficientNormalizedEnergy, scale] using! (by
+      convert! hscaled using 1 <;> ring)
 
 /-- At the half-moment level, the exponentially damped Rankin tail costs only
 `exp (-V)`. -/
@@ -525,7 +532,7 @@ theorem rankinShiftedNormalizedEnergy_half_le_prefix_add_tail
   have hsqrt := sqrt_le_sqrt_add_sqrt_of_le_add hA hP hQ hloc
   rw [Real.sqrt_mul (Real.exp_pos _).le,
     sqrt_exp_neg_two_mul] at hsqrt
-  simpa only [A, P, B, Q, Real.sqrt_eq_rpow] using hsqrt
+  simpa only [A, P, B, Q, Real.sqrt_eq_rpow] using! hsqrt
 
 /-- Integrated half-moment transfer.  This is the exact final analytic
 interface: a shifted lower half moment minus an `exp (-V)` multiple of an
@@ -625,16 +632,16 @@ theorem harperSquarefreeCoefficientHalfMomentLowerStatement_of_rankinShifted
   have hK : 0 ≤ K := Real.rpow_nonneg
     (harperInitialCriticalScale_pos hy4).le _
   have hLower : c * K ≤ A := by
-    simpa only [A, K] using hshiftLower y hyShift hy4
+    simpa only [A, K] using! hshiftLower y hyShift hy4
   have hTransfer : A ≤ P + Real.exp (-V) * B := by
-    simpa only [A, P, B] using
+    simpa only [A, P, B] using!
       integral_rankinShiftedNormalizedEnergy_half_le_prefix_add_tail
         y (by omega) hV
   have hTail : B ≤ C ^ ((3 : ℝ) / 4) * K := by
     have hlog : 0 < Real.log (y : ℝ) :=
       Real.log_pos (by exact_mod_cast (show 1 < y by omega))
     have ha : 0 ≤ (4 * V / Real.log (y : ℝ)) / 2 := by positivity
-    simpa only [B, K] using
+    simpa only [B, K] using!
       integral_harperSquarefreeShiftedNormalizedEnergy_half_le_of_harperBound
         hC.le htwo hyTwo hy4 ha
   have hExp : 0 ≤ Real.exp (-V) := (Real.exp_pos _).le
@@ -665,12 +672,3 @@ theorem exists_harperSquarefreeCoefficientCriticalEnergy_fixedProbability_of_ran
 
 end Problem1144
 end Erdos
-
-#print axioms Erdos.Problem1144.harperSquarefreePrefixEnergy_ge_shifted_sub_boundary
-#print axioms Erdos.Problem1144.harperSquarefreeShiftedSmoothEnergy_le_smoothEnergy
-#print axioms Erdos.Problem1144.harperRankinBoundaryWeight_eq_exp
-#print axioms Erdos.Problem1144.harperSquarefreePrefixEnergy_ge_rankinShift_sub_exp
-#print axioms Erdos.Problem1144.integral_harperSquarefreeShiftedNormalizedEnergy_half_le_of_harperBound
-#print axioms Erdos.Problem1144.integral_rankinShiftedNormalizedEnergy_half_le_prefix_add_tail
-#print axioms Erdos.Problem1144.harperSquarefreeCoefficientHalfMomentLowerStatement_of_rankinShifted
-#print axioms Erdos.Problem1144.exists_harperSquarefreeCoefficientCriticalEnergy_fixedProbability_of_rankinShifted

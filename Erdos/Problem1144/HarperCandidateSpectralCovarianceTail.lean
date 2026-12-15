@@ -1,4 +1,11 @@
-import Erdos.Problem1144.HarperCandidateSpectralCovariance
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateSpectralCovariance
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 
@@ -49,7 +56,7 @@ theorem candidateSpectralCovariance_split {ι : Type*}
       _ = 2 := by norm_num
   have heq := (integral_add_compl hS hF).symm
   rw [← integral_indicator hS, ← integral_indicator hS.compl] at heq
-  convert heq using 1
+  convert! heq using 1
   congr 1 <;> apply integral_congr_ae <;> filter_upwards [] with τ <;>
     by_cases hτ : τ ∈ S <;> simp [hτ]
 
@@ -72,9 +79,9 @@ theorem measurable_candidateSpectralCovariance {Ω ι : Type*}
     (u : ι → ℝ) {w : Ω → ℝ → ℝ}
     (hw : Measurable fun z : Ω × ℝ => w z.1 z.2) :
     Measurable (fun ω => candidateSpectralCovariance μ u (w ω)) := by
-  apply measurable_pi_lambda
+  apply Measurable.of_eval
   intro i
-  apply measurable_pi_lambda
+  apply Measurable.of_eval
   intro j
   have hc : Measurable fun z : Ω × ℝ =>
       w z.1 z.2 * Real.cos (u i * z.2) * Real.cos (u j * z.2) := by
@@ -88,15 +95,6 @@ theorem measurable_candidateSpectralCovariance {Ω ι : Type*}
       (StronglyMeasurable.integral_prod_right
         (f := fun ω τ => w ω τ * Real.sin (u i * τ) * Real.sin (u j * τ))
         hs.stronglyMeasurable (ν := μ)).measurable
-
-/-- The actual low-frequency squarefree covariance is a measurable matrix. -/
-theorem measurable_candidateSquarefreeLowCovariance {ι : Type*}
-    (σ H : ℝ) (u : ι → ℝ) :
-    Measurable (fun ω => candidateSquarefreeLowCovariance ω σ H u) := by
-  apply measurable_candidateSpectralCovariance
-    (volume.restrict {τ : ℝ | |τ| ≤ H}) u
-  exact ((measurable_candidateSquarefreeAngularFourier σ).norm.pow_const 2).div_const
-    (2 * Real.pi * (1 / σ))
 
 /-- The actual high-frequency squarefree covariance is a measurable matrix. -/
 theorem measurable_candidateSquarefreeHighCovariance {ι : Type*}
@@ -134,7 +132,7 @@ theorem candidateCylinderLaw_ae_squarefree_covariance_split
   · rw [candidateStationaryCovariance_eq_spectral _ u σ (1 / σ) hω.2.1 hω.2.2,
       candidateSpectralCovariance_split volume u hw hLo]
     simp only [candidateSquarefreeLowCovariance, candidateSquarefreeHighCovariance,
-      w, Set.compl_setOf, not_le]
+      w, Set.compl_ofPred, not_le]
   · exact candidateSpectralCovariance_posSemidef _ u hw.integrableOn (ae_of_all _ hn)
   · exact candidateSpectralCovariance_posSemidef _ u hw.integrableOn (ae_of_all _ hn)
   · intro i

@@ -1,5 +1,10 @@
-import Erdos.Problem520.HarperQuarticBudget
-import Erdos.Problem520.HarperBlockIndependence
+module
+
+public import Erdos.Problem520.HarperQuarticBudget
+public import Erdos.Problem520.HarperBlockIndependence
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset
 open scoped BigOperators
@@ -34,13 +39,13 @@ theorem exists_harperBlock_bracket_from_iff (start n m : ℕ) :
           have hmono : harperBlockEndpoint start ≤
               harperBlockEndpoint (start + n) :=
             monotone_harperBlockEndpoint (by omega)
-          exact ⟨hmono.trans_lt hklo, by simpa [Nat.add_assoc] using hkhi⟩
+          exact ⟨hmono.trans_lt hklo, by simpa [Nat.add_assoc] using! hkhi⟩
       · rintro ⟨hstart, htop⟩
         by_cases hm : m ≤ harperBlockEndpoint (start + n)
         · obtain ⟨k, hk, hklo, hkhi⟩ := ih.mpr ⟨hstart, hm⟩
           exact ⟨k, by omega, hklo, hkhi⟩
         · refine ⟨n, by omega, Nat.lt_of_not_ge hm, ?_⟩
-          simpa [Nat.add_assoc] using htop
+          simpa [Nat.add_assoc] using! htop
 
 /-- Union of `n` scheduled blocks starting at block `start`. -/
 def harperScheduledPrimeRangeFrom (y start n : ℕ) :
@@ -57,13 +62,6 @@ def harperScheduledPrimeRangeFrom (y start n : ℕ) :
   simp only [Finset.mem_biUnion, Finset.mem_range,
     mem_harperScheduledPrimeBlock]
   exact exists_harperBlock_bracket_from_iff start n p.1
-
-theorem harperScheduledPrimeRangeFrom_eq_interval (y start n : ℕ) :
-    harperScheduledPrimeRangeFrom y start n =
-      harperPrimeInterval y (harperBlockEndpoint start)
-        (harperBlockEndpoint (start + n)) := by
-  ext p
-  simp
 
 theorem pairwiseDisjoint_harperScheduledPrimeBlock_add
     (y start n : ℕ) :
@@ -87,7 +85,7 @@ theorem sum_harperCenteredLinearPrimeBlockSum_eq_rangeFrom
       harperCenteredLinearPrimeIncrement p.1 t u (eta p))
     (pairwiseDisjoint_harperScheduledPrimeBlock_add y start n)
   simpa only [harperScheduledPrimeRangeFrom,
-    harperCenteredLinearPrimeBlockSum] using h.symm
+    harperCenteredLinearPrimeBlockSum] using! h.symm
 
 /-- The explicit quadratic drifts add over the same consecutive union. -/
 theorem sum_harperLogMainBlockMean_eq_rangeFrom
@@ -102,7 +100,7 @@ theorem sum_harperLogMainBlockMean_eq_rangeFrom
       harperLinearPrimeMean p.1 t u - harperPrimeSecondHarmonic p.1 u)
     (pairwiseDisjoint_harperScheduledPrimeBlock_add y start n)
   simpa only [harperScheduledPrimeRangeFrom,
-    harperLogMainBlockMean] using h.symm
+    harperLogMainBlockMean] using! h.symm
 
 /-- The entire cubic Taylor error of a consecutive block path is bounded
 by the tail at its first block, uniformly in the path length. -/
@@ -120,7 +118,7 @@ theorem harperBlockCubicRemainder_rangeFrom_le
     intro m hm
     rw [Finset.mem_map] at hm
     obtain ⟨p, hp, rfl⟩ := hm
-    simpa only [Finset.mem_Ioc, e, A, B] using
+    simpa only [Finset.mem_Ioc, e, A, B] using!
       (mem_harperScheduledPrimeRangeFrom p).mp hp
   have hsum :
       (∑ m ∈ S.map e, (Real.sqrt (m : ℝ))⁻¹ ^ 3) ≤

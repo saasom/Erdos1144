@@ -1,4 +1,11 @@
-import Erdos.Problem1144.HarperTerminalComplementCorrelation
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperTerminalComplementCorrelation
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal
@@ -114,7 +121,7 @@ theorem exists_eventually_harperScheduledPrimeBlock_partial_correlation_le :
             hinv0
         _ = 4 * (p.1 : Real)⁻¹ := by ring
     have hsquare : (p.1 : Real)⁻¹ ^ (2 : Nat) ≤ (p.1 : Real)⁻¹ := by
-      simpa only [pow_two] using
+      simpa only [pow_two] using!
         mul_le_of_le_one_right hinv0 hinv1
     nlinarith
   have hlog :
@@ -142,7 +149,7 @@ initial range is the lower prefix, the completed later range, and exactly one
 partial independent screen block. -/
 theorem harperScheduledPrimeRangeFrom_compl_eq_prefix_union_tail_union_partial
     {y start r n : Nat} (hrn : r ≤ n)
-    (hlower : Problem520.harperBlockEndpoint (start + n) ≤ y)
+    (_hlower : Problem520.harperBlockEndpoint (start + n) ≤ y)
     (hupper : y < Problem520.harperBlockEndpoint (start + n + 1)) :
     (Problem520.harperScheduledPrimeRangeFrom y start r)ᶜ =
       (harperScheduledPrimePrefix y start ∪
@@ -227,7 +234,7 @@ theorem exists_harperScheduledPrefixComplement_shell_le_four_pow_start_envelope 
       (show start ≤ start + n by omega)).trans hlower
   have htailEndpoint :
       Problem520.harperBlockEndpoint (start + r + (n - r)) ≤ y := by
-    simpa only [show start + r + (n - r) = start + n by omega] using hlower
+    simpa only [show start + r + (n - r) = start + n by omega] using! hlower
   have hpref := hprefix start y hstart₀ hstartEndpoint t ht s hs
   have hlate := htail q (start + r) (n - r) y hstart₁
     htailEndpoint t ht s hs hsep
@@ -262,120 +269,6 @@ theorem exists_harperScheduledPrefixComplement_shell_le_four_pow_start_envelope 
           hpart (harperSubsetCorrelation_pos y _ t s).le (by positivity)
     _ = D * (4 : Real) ^ start := by
       dsimp only [D]
-      ring
-
-/-- At an arbitrary cutoff in the next scheduled block, the terminal range
-has only the lower prefix and the one unfinished screen block outside it. -/
-theorem harperScheduledPrimeRangeFrom_compl_eq_prefix_union_partial
-    {y start n : Nat}
-    (hlower : Problem520.harperBlockEndpoint (start + n) ≤ y)
-    (hupper : y < Problem520.harperBlockEndpoint (start + n + 1)) :
-    (Problem520.harperScheduledPrimeRangeFrom y start n)ᶜ =
-      harperScheduledPrimePrefix y start ∪
-        Problem520.harperScheduledPrimeBlock y (start + n) := by
-  simpa using
-    harperScheduledPrimeRangeFrom_compl_eq_prefix_union_tail_union_partial
-      (y := y) (start := start) (r := n) (n := n) (le_rfl)
-        hlower hupper
-
-/-- Arbitrary-cutoff terminal complement correlation bound. -/
-theorem exists_harperTerminal_complementCorrelation_le_four_pow_envelope :
-    ∃ D > 0, ∃ J : Nat, ∀ start n y : Nat, J ≤ start →
-      Problem520.harperBlockEndpoint (start + n) ≤ y →
-      y < Problem520.harperBlockEndpoint (start + n + 1) →
-        ∀ t ∈ harperLowerVerticalBand,
-          ∀ s ∈ harperLowerVerticalBand,
-            harperSubsetCorrelation y
-                (Problem520.harperScheduledPrimeRangeFrom y start n)ᶜ t s ≤
-              D * (4 : Real) ^ start := by
-  obtain ⟨D₀, hD₀, J₀, hprefix⟩ :=
-    exists_harperScheduledPrimePrefix_correlation_le_four_pow
-  obtain ⟨D₁, hD₁, J₁, hpartial⟩ :=
-    exists_eventually_harperScheduledPrimeBlock_partial_correlation_le
-  let D : Real := D₀ * D₁
-  let J : Nat := max J₀ J₁
-  refine ⟨D, mul_pos hD₀ hD₁, J, ?_⟩
-  intro start n y hstart hlower hupper t ht s hs
-  have hstart₀ : J₀ ≤ start := (le_max_left _ _).trans hstart
-  have hstart₁ : J₁ ≤ start + n := by
-    have : J₁ ≤ start := (le_max_right _ _).trans hstart
-    omega
-  have hendpoint : Problem520.harperBlockEndpoint start ≤ y :=
-    (Problem520.monotone_harperBlockEndpoint (by omega)).trans hlower
-  have hpref := hprefix start y hstart₀ hendpoint t ht s hs
-  have hpart := hpartial (start + n) hstart₁ y t s
-  have hdis : Disjoint (harperScheduledPrimePrefix y start)
-      (Problem520.harperScheduledPrimeBlock y (start + n)) := by
-    have h :=
-      disjoint_harperPrefix_union_tail_partialBlock y start n n le_rfl
-    rw [Finset.disjoint_left] at ⊢
-    intro p hpPrefix hpPartial
-    exact (Finset.disjoint_left.mp h)
-      (Finset.mem_union_left _ hpPrefix) hpPartial
-  rw [harperScheduledPrimeRangeFrom_compl_eq_prefix_union_partial hlower hupper,
-    harperSubsetCorrelation_union y hdis]
-  calc
-    harperSubsetCorrelation y (harperScheduledPrimePrefix y start) t s *
-        harperSubsetCorrelation y
-          (Problem520.harperScheduledPrimeBlock y (start + n)) t s ≤
-      (D₀ * (4 : Real) ^ start) * D₁ :=
-        mul_le_mul hpref hpart
-          (harperSubsetCorrelation_pos y _ t s).le (by positivity)
-    _ = D * (4 : Real) ^ start := by
-      dsimp only [D]
-      ring
-
-/-- Terminal likelihood localization remains valid at every cutoff between
-two scheduled endpoints: the completed path pays the usual fourth-power
-pinch and the unfinished upper-prime screen costs only the constant above. -/
-theorem
-    exists_harperTerminalCapped_correlation_probability_le_powTwo_mul_four_pow_div_sq_envelope :
-    ∃ C > 0, ∃ J : Nat, ∀ start n y : Nat, J ≤ start →
-      0 < n →
-      Problem520.harperBlockEndpoint (start + n) ≤ y →
-      y < Problem520.harperBlockEndpoint (start + n + 1) →
-        ∀ t ∈ harperLowerVerticalBand,
-          ∀ s ∈ harperLowerVerticalBand,
-            harperTwoHeightCorrelation y t s *
-                (harperTwoHeightCubeLaw y t s).real
-                  (harperTerminalCappedCentralLowerBallotCubeEvent
-                      y start n t ∩
-                    harperTerminalCappedCentralLowerBallotCubeEvent
-                      y start n s) ≤
-              C * (2 : Real) ^ n * (n : Real)⁻¹ *
-                (n : Real)⁻¹ * (n : Real)⁻¹ *
-                (n : Real)⁻¹ * (4 : Real) ^ start := by
-  obtain ⟨B, hB, Jballot, hballot⟩ :=
-    exists_harperTerminalCapped_correlation_probability_le_powTwo_div_compl
-  obtain ⟨D, hD, Jcorr, hcorr⟩ :=
-    exists_harperTerminal_complementCorrelation_le_four_pow_envelope
-  let C : Real := B * D
-  let J : Nat := max (Jballot + 1) Jcorr
-  refine ⟨C, mul_pos hB hD, J, ?_⟩
-  intro start n y hstart hn hlower hupper t ht s hs
-  have hstartBallot : Jballot + 1 ≤ start :=
-    (le_max_left _ _).trans hstart
-  have hstartCorr : Jcorr ≤ start :=
-    (le_max_right _ _).trans hstart
-  have hloc := hballot start n y hstartBallot hn hlower t ht s hs
-  have hcomp := hcorr start n y hstartCorr hlower hupper t ht s hs
-  calc
-    harperTwoHeightCorrelation y t s *
-          (harperTwoHeightCubeLaw y t s).real
-            (harperTerminalCappedCentralLowerBallotCubeEvent y start n t ∩
-              harperTerminalCappedCentralLowerBallotCubeEvent y start n s) ≤
-        B * (2 : Real) ^ n * (n : Real)⁻¹ * (n : Real)⁻¹ *
-          (n : Real)⁻¹ * (n : Real)⁻¹ *
-          harperSubsetCorrelation y
-            (Problem520.harperScheduledPrimeRangeFrom y start n)ᶜ t s := hloc
-    _ ≤ B * (2 : Real) ^ n * (n : Real)⁻¹ * (n : Real)⁻¹ *
-          (n : Real)⁻¹ * (n : Real)⁻¹ *
-          (D * (4 : Real) ^ start) := by
-      exact mul_le_mul_of_nonneg_left hcomp (by positivity)
-    _ = C * (2 : Real) ^ n * (n : Real)⁻¹ *
-          (n : Real)⁻¹ * (n : Real)⁻¹ *
-          (n : Real)⁻¹ * (4 : Real) ^ start := by
-      dsimp only [C]
       ring
 
 end

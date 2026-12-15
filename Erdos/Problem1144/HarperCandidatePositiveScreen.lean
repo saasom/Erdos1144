@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateLogScreen
+module
+
+public import Erdos.Problem1144.HarperCandidateLogScreen
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory
 open scoped BigOperators
@@ -51,11 +56,6 @@ def CandidateLogCylinderScreenStatementWithMass (ρ p : ℝ) : Prop :=
             (fun ω i => harperCandidateLogOld ω X (t i)) b ρ ω,
           (M : ℝ) + b < |harperCandidateLogFresh ω X (t i)|}
 
-/-- The high-probability interface is the special case `p = 1`. -/
-theorem candidateLogCylinderScreenStatementWithMass_one (ρ : ℝ) :
-    CandidateLogCylinderScreenStatementWithMass ρ 1 ↔
-      CandidateLogCylinderScreenStatement ρ := Iff.rfl
-
 /-- The cylinder deficit scales linearly with the universal crossing mass. -/
 theorem candidate_conditionalEnvelope_gap_of_logScreens_with_mass
     {ρ p : ℝ} (hρ : ρ < 1) (h : CandidateLogCylinderScreenStatementWithMass ρ p)
@@ -65,13 +65,13 @@ theorem candidate_conditionalEnvelope_gap_of_logScreens_with_mass
   apply candidate_envelope_gap_of_approximate_screens_with_mass hρ
   intro ε hε
   obtain ⟨X, m, t, b, hm, hs, ht, hbudget, hcross⟩ := h M s η ε hε
-  letI : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
+  let : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
   exact candidate_measureReal_log_envelope_le_of_absolute_crossing
     X t (fun i => (ht i).1) (fun i => (ht i).2)
     (candidateCylinderLaw_gridFreshFlip s η X (fun i => ⌊Real.exp (t i)⌋₊) hs)
     M b ρ (p - ε)
     (2 * (1 - (candidateCylinderLaw s η).real (candidateUpperEnvelope M)) + ε)
-    hρ (by simpa only [Fintype.card_fin] using hbudget) hcross
+    hρ (by simpa only [Fintype.card_fin] using! hbudget) hcross
 
 /-- Any uniform positive crossing mass closes the candidate probability
 argument. No success-probability upper bound is needed as an extra premise. -/

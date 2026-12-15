@@ -1,8 +1,14 @@
-import Erdos.Problem520.ExactEnergyMartingale
-import Erdos.Problem520.ThinScheduleChebyshev
-import Mathlib.Analysis.SpecialFunctions.Log.InvLog
-import Mathlib.NumberTheory.EulerProduct.Basic
-import Mathlib.NumberTheory.Harmonic.Bounds
+module
+
+public import Erdos.Problem520.ExactEnergyMartingale
+public import Erdos.Problem520.ThinSchedule
+public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.InvLog
+public import Mathlib.NumberTheory.EulerProduct.Basic
+public import Mathlib.NumberTheory.Harmonic.Bounds
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory
 open scoped BigOperators
@@ -30,64 +36,6 @@ theorem primeEnergyNormalizer_le_exp_primeReciprocalPrefix (y : ℕ) :
     primeEnergyNormalizer y ≤ Real.exp (primeReciprocalPrefix y) := by
   unfold primeEnergyNormalizer primeReciprocalPrefix
   exact Real.prod_one_add_le_exp_sum _ fun p => by positivity
-
-/-- A useful endpoint form of the preceding exponential bound. -/
-theorem primeEnergyNormalizer_le_mul_exp_freshReciprocalSum
-    {a y : ℕ} (hay : a ≤ y) :
-    primeEnergyNormalizer y ≤
-      primeEnergyNormalizer a * Real.exp (freshReciprocalSum a y) := by
-  rw [primeEnergyNormalizer_factor hay]
-  apply mul_le_mul_of_nonneg_left _ (primeEnergyNormalizer_pos a).le
-  unfold freshPrimeEnergyNormalizer
-  simpa only [one_div, one_mul] using
-    eulerProduct_le_exp_freshReciprocalSum (t := (1 : ℝ)) zero_le_one a y
-
-/-- Chebyshev's prime-counting upper bound gives an unconditional
-polylogarithmic estimate for the exact normalizer.  The exponent `C` here is
-an absolute positive constant (Mathlib supplies one slightly larger than
-`log 4`). -/
-theorem exists_primeEnergyNormalizer_polylog_bound :
-    ∃ C D : ℝ, 0 < C ∧ 0 < D ∧ ∃ N : ℕ, 2 ≤ N ∧
-      ∀ y : ℕ, N ≤ y →
-        primeEnergyNormalizer y ≤ D * (Real.log (y : ℝ)) ^ C := by
-  obtain ⟨C, hC, N, hN, hP⟩ := exists_primeCountingUpperBound
-  let D : ℝ := primeEnergyNormalizer N *
-    Real.exp (|C * logLogNat N| + 2 * C / Real.log (N : ℝ))
-  have hD : 0 < D := mul_pos (primeEnergyNormalizer_pos N) (Real.exp_pos _)
-  refine ⟨C, D, hC, hD, N, hN, ?_⟩
-  intro y hNy
-  have hlogN : 0 < Real.log (N : ℝ) := by
-    exact Real.log_pos (by exact_mod_cast (show 1 < N by omega))
-  have hlogY : 0 < Real.log (y : ℝ) := by
-    apply Real.log_pos
-    exact_mod_cast (show 1 < y by omega)
-  have hrecip :
-      freshReciprocalSum N y ≤
-        C * (logLogNat y - logLogNat N) +
-          2 * C / Real.log (N : ℝ) :=
-    freshReciprocalSum_le_of_primeCountingUpperBound
-      hC.le hP (le_refl N) hN hNy
-  have hrecip' :
-      freshReciprocalSum N y ≤
-        C * logLogNat y +
-          (|C * logLogNat N| + 2 * C / Real.log (N : ℝ)) := by
-    have hneg : -(C * logLogNat N) ≤ |C * logLogNat N| := neg_le_abs _
-    linarith
-  calc
-    primeEnergyNormalizer y ≤
-        primeEnergyNormalizer N * Real.exp (freshReciprocalSum N y) :=
-      primeEnergyNormalizer_le_mul_exp_freshReciprocalSum hNy
-    _ ≤ primeEnergyNormalizer N *
-        Real.exp
-          (C * logLogNat y +
-            (|C * logLogNat N| + 2 * C / Real.log (N : ℝ))) := by
-      exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr hrecip')
-        (primeEnergyNormalizer_pos N).le
-    _ = D * (Real.log (y : ℝ)) ^ C := by
-      rw [Real.exp_add]
-      unfold D logLogNat
-      rw [Real.rpow_def_of_pos hlogY]
-      ring_nf
 
 /-! ## A coefficient-one reciprocal-prime upper bound -/
 
@@ -199,7 +147,7 @@ theorem mangoldtReciprocalPrefix_le_log_add_const {y : ℕ} (hy : 1 ≤ y) :
         (Real.log 4 + 4) * (y : ℝ) := by
     have h := Chebyshev.psi_le_const_mul_self
       (x := (y : ℝ)) (by positivity)
-    simpa [Chebyshev.psi] using h
+    simpa [Chebyshev.psi] using! h
   have hmul :
       (y : ℝ) * mangoldtReciprocalPrefix y ≤
         (y : ℝ) *
@@ -231,16 +179,16 @@ theorem weightedPrimeReciprocalPrefix_le_mangoldt (y : ℕ) :
     simp only [Nat.mem_primesBelow, Finset.mem_filter, Finset.mem_Ioc]
     constructor
     · rintro ⟨hpy, hp⟩
-      exact ⟨⟨hp.pos, Nat.lt_succ_iff.mp (by simpa using hpy)⟩, hp⟩
+      exact ⟨⟨hp.pos, Nat.lt_succ_iff.mp (by simpa using! hpy)⟩, hp⟩
     · rintro ⟨⟨_hp0, hpy⟩, hp⟩
-      exact ⟨by simpa using Nat.lt_succ_of_le hpy, hp⟩
+      exact ⟨by simpa using! Nat.lt_succ_of_le hpy, hp⟩
   unfold weightedPrimeReciprocalPrefix mangoldtReciprocalPrefix
   rw [hset, Finset.sum_filter]
   apply Finset.sum_le_sum
   intro n _hn
   by_cases hp : n.Prime
   · simp [hp, vonMangoldt_apply_prime hp]
-  · simp only [hp, if_false]
+  · simp only [hp, ite_false]
     exact div_nonneg vonMangoldt_nonneg (by positivity)
 
 theorem weightedPrimeReciprocalPrefix_le_log_add_const
@@ -263,12 +211,12 @@ private theorem sum_weightedPrimeTerm_Icc (y : ℕ) :
     simp only [Nat.mem_primesBelow, Finset.mem_filter, Finset.mem_Ioc]
     constructor
     · rintro ⟨hpy, hp⟩
-      exact ⟨⟨hp.pos, Nat.lt_succ_iff.mp (by simpa using hpy)⟩, hp⟩
+      exact ⟨⟨hp.pos, Nat.lt_succ_iff.mp (by simpa using! hpy)⟩, hp⟩
     · rintro ⟨⟨_hp0, hpy⟩, hp⟩
-      exact ⟨by simpa using Nat.lt_succ_of_le hpy, hp⟩
+      exact ⟨by simpa using! Nat.lt_succ_of_le hpy, hp⟩
   rw [weightedPrimeReciprocalPrefix, hset, Finset.sum_filter]
   rw [Finset.Icc_eq_cons_Ioc (Nat.zero_le y), Finset.sum_cons]
-  simp only [weightedPrimeTerm, Nat.not_prime_zero, if_false, zero_add]
+  simp only [weightedPrimeTerm, Nat.not_prime_zero, ite_false, zero_add]
 
 private theorem sum_inv_prime_Icc (y : ℕ) :
     (∑ n ∈ Finset.Icc 0 y,
@@ -281,12 +229,12 @@ private theorem sum_inv_prime_Icc (y : ℕ) :
     simp only [Nat.mem_primesBelow, Finset.mem_filter, Finset.mem_Ioc]
     constructor
     · rintro ⟨hpy, hp⟩
-      exact ⟨⟨hp.pos, Nat.lt_succ_iff.mp (by simpa using hpy)⟩, hp⟩
+      exact ⟨⟨hp.pos, Nat.lt_succ_iff.mp (by simpa using! hpy)⟩, hp⟩
     · rintro ⟨⟨_hp0, hpy⟩, hp⟩
-      exact ⟨by simpa using Nat.lt_succ_of_le hpy, hp⟩
+      exact ⟨by simpa using! Nat.lt_succ_of_le hpy, hp⟩
   rw [primeReciprocalPrefix, hset, Finset.sum_filter]
   rw [Finset.Icc_eq_cons_Ioc (Nat.zero_le y), Finset.sum_cons]
-  simp only [weightedPrimeTerm, Nat.not_prime_zero, if_false, mul_zero, zero_add]
+  simp only [weightedPrimeTerm, Nat.not_prime_zero, ite_false, mul_zero, zero_add]
   apply Finset.sum_congr rfl
   intro n _hn
   by_cases hp : n.Prime
@@ -376,7 +324,7 @@ theorem primeReciprocalPrefix_le_logLog_add_const
         1 + K / Real.log 2 := by
     have hweighted :
         weightedPrimeReciprocalPrefix y ≤ Real.log (y : ℝ) + K := by
-      simpa [K] using weightedPrimeReciprocalPrefix_le_log_add_const
+      simpa [K] using! weightedPrimeReciprocalPrefix_le_log_add_const
         (show 1 ≤ y by omega)
     calc
       weightedPrimeReciprocalPrefix y / Real.log (y : ℝ) ≤
@@ -464,11 +412,11 @@ theorem primeReciprocalPrefix_le_logLog_add_const
       have hlogt : Real.log t ≠ 0 := by
         apply Real.log_ne_zero_of_pos_of_ne_one <;> linarith [ht.1]
       dsimp [G]
-      convert (Real.hasDerivAt_log ht0).log hlogt |>.sub
-        ((hasDerivAt_const t K).div (Real.hasDerivAt_log ht0) hlogt) using 1 <;>
-        field_simp <;> ring
+      convert! (Real.hasDerivAt_log ht0).log hlogt |>.sub
+        ((hasDerivAt_const t K).div (Real.hasDerivAt_log ht0) hlogt) using 1;
+        field_simp; ring
     have hGContU : ContinuousOn G (Set.uIcc (2 : ℝ) y) := by
-      simpa [Set.uIcc_of_le hyR] using hGCont
+      simpa [Set.uIcc_of_le hyR] using! hGCont
     have hbase := intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv
       hGContU.intervalIntegrable
     rw [hbase]
@@ -524,17 +472,6 @@ theorem primeEnergyNormalizer_le_mertensConstant_mul_log
       unfold logLogNat
       rw [Real.exp_log hlogy]
       ring
-
-/-- Axiom-free constant-factor Mertens upper bound in the requested
-existential form. -/
-theorem exists_primeEnergyNormalizer_mertens_bound :
-    ∃ C : ℝ, 0 < C ∧ ∃ N : ℕ, ∀ y : ℕ, N ≤ y →
-      primeEnergyNormalizer y ≤ C * Real.log (y : ℝ) := by
-  refine ⟨Real.exp
-      (1 - Real.log (Real.log 2) +
-        2 * (Real.log 4 + 4) / Real.log 2), Real.exp_pos _, 2, ?_⟩
-  intro y hy
-  exact primeEnergyNormalizer_le_mertensConstant_mul_log hy
 
 /-! ## The matching elementary lower bound -/
 
@@ -623,7 +560,7 @@ theorem half_le_squareLossPrimeProduct {y : ℕ} (hy : 2 ≤ y) :
   have hprod :
       (∏ n ∈ Finset.Icc 2 y, (1 - ((n : ℝ)⁻¹) ^ 2)) ≤
         ∏ p ∈ (y + 1).primesBelow, (1 - ((p : ℝ)⁻¹) ^ 2) := by
-    exact Finset.prod_le_prod_of_subset_of_le_one hsubset
+    exact Finset.prod_le_prod_of_subset_of_le_one₀ hsubset
       (fun n hn => by
         have hn2 : (2 : ℝ) ≤ n := by
           exact_mod_cast (Finset.mem_Icc.mp hn).1
@@ -685,28 +622,6 @@ theorem half_mul_log_le_primeEnergyNormalizer {y : ℕ} (hy : 2 ≤ y) :
   rw [primeEnergyNormalizer_eq_squareLoss_mul_geometric]
   exact mul_le_mul hA hB
     (Real.log_nonneg (by exact_mod_cast (show 1 ≤ y by omega))) (by linarith)
-
-/-- Axiom-free constant-factor Mertens lower bound in existential form. -/
-theorem exists_primeEnergyNormalizer_mertens_lower_bound :
-    ∃ c : ℝ, 0 < c ∧ ∃ N : ℕ, ∀ y : ℕ, N ≤ y →
-      c * Real.log (y : ℝ) ≤ primeEnergyNormalizer y := by
-  exact ⟨1 / 2, by norm_num, 2,
-    fun y hy => half_mul_log_le_primeEnergyNormalizer hy⟩
-
-/-- Two-sided constant-factor comparison, with no analytic hypothesis and no
-use of the prime number theorem. -/
-theorem exists_primeEnergyNormalizer_mertens_comparison :
-    ∃ c C : ℝ, 0 < c ∧ 0 < C ∧ ∃ N : ℕ, ∀ y : ℕ, N ≤ y →
-      c * Real.log (y : ℝ) ≤ primeEnergyNormalizer y ∧
-        primeEnergyNormalizer y ≤ C * Real.log (y : ℝ) := by
-  refine ⟨1 / 2,
-    Real.exp
-      (1 - Real.log (Real.log 2) +
-        2 * (Real.log 4 + 4) / Real.log 2),
-    by norm_num, Real.exp_pos _, 2, ?_⟩
-  intro y hy
-  exact ⟨half_mul_log_le_primeEnergyNormalizer hy,
-    primeEnergyNormalizer_le_mertensConstant_mul_log hy⟩
 
 end Problem520
 end Erdos

@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperGaussianFenceTail
-import Erdos.Problem520.HarperMovingHeightVerticalCumulative
+module
+
+public import Erdos.Problem1144.HarperGaussianFenceTail
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal
@@ -53,7 +57,7 @@ theorem harper1144GaussianFenceChernoff_mul_depth
 /-- Squaring the Chernoff parameter and multiplying by the maximal prefix
 variance produces only `16 sqrt(m)` units of energy. -/
 theorem harper1144GaussianFence_variance_energy_le
-    {m : Nat} (hm : 0 < m) {V : Real} (hV0 : 0 <= V)
+    {m : Nat} (hm : 0 < m) {V : Real} (_hV0 : 0 <= V)
     (hV : V <= (m : Real) / 2) :
     V * harper1144GaussianFenceChernoff m ^ 2 / 2 <=
       16 * Real.sqrt (m : Real) := by
@@ -115,12 +119,12 @@ theorem harper1144GaussianFence_affineWeight_le
   have hmOne : (1 : Real) <= m := by exact_mod_cast hm
   have hthreeQuarter :
       (m : Real) ^ (3 / 4 : Real) <= (m : Real) := by
-    simpa only [Real.rpow_one] using
+    simpa only [Real.rpow_one] using!
       Real.rpow_le_rpow_of_exponent_le hmOne (by norm_num :
         (3 / 4 : Real) <= 1)
   have honeQuarter :
       (m : Real) ^ (1 / 4 : Real) <= (m : Real) := by
-    simpa only [Real.rpow_one] using
+    simpa only [Real.rpow_one] using!
       Real.rpow_le_rpow_of_exponent_le hmOne (by norm_num :
         (1 / 4 : Real) <= 1)
   have htInv : 1 / harper1144GaussianFenceChernoff m =
@@ -194,7 +198,7 @@ theorem gaussianWalkDeepAtSplit_fence_probability_le
         Real.exp (-harper1144GaussianFenceChernoff m *
             harper1144GaussianFenceDepth m +
           V * harper1144GaussianFenceChernoff m ^ 2 / 2) := by
-        simpa only [V] using hmain
+        simpa only [V] using! hmain
     _ <= (64 / Real.sqrt (q : Real)) * (20 * (m : Real)) *
         Real.exp (-112 * Real.sqrt (m : Real)) := by
       gcongr
@@ -233,7 +237,7 @@ theorem exp_neg_112_sqrt_nat_le_inv_fourth
       congr 1
       rw [Real.exp_neg]
       congr 1
-      simpa only [Real.exp_log hmReal] using
+      simpa only [Real.exp_log hmReal] using!
         Real.exp_nat_mul (Real.log (m : Real)) 4
 
 /-- The untouched suffix denominator can be put on the full path scale at
@@ -277,10 +281,10 @@ theorem inv_sqrt_le_two_mul_div_sqrt_add
     apply (Real.sqrt_le_iff).2
     constructor
     · positivity
-    · simpa only [sq] using hmq
+    · simpa only [sq] using! hmq
   rw [inv_eq_one_div]
   exact (div_le_div_iff₀ hsqrtq hsqrtn).2 (by
-    simpa only [one_mul, mul_assoc] using hsqrt)
+    simpa only [one_mul, mul_assoc] using! hsqrt)
 
 /-- A single nonterminal fence-failure contribution is already on the full
 path `1/sqrt(m+q)` scale with a square-summable time weight. -/
@@ -328,20 +332,6 @@ def gaussianWalkDeepAtTimeSet (n m : Nat) (x a : Real) :
     Set (Fin n -> Real) :=
   {omega | Problem520.gaussianWalkSurvives n x omega ∧
     harper1144GaussianPrefixNat omega m <= -a}
-
-theorem measurableSet_gaussianWalkDeepAtTimeSet
-    (n m : Nat) {x a : Real} (hx : 0 <= x) :
-    MeasurableSet (gaussianWalkDeepAtTimeSet n m x a) := by
-  apply (Problem520.measurableSet_gaussianWalkSurvivalSet n hx).inter
-  unfold harper1144GaussianPrefixNat
-  have hsum : Measurable (fun omega : Fin n -> Real =>
-      ∑ i ∈ Finset.range m, harper1144GaussianZeroExtend omega i) := by
-    exact Finset.measurable_sum _ fun i _hi => by
-      by_cases hi : i < n
-      · simpa [harper1144GaussianZeroExtend, hi] using
-          (measurable_pi_apply (⟨i, hi⟩ : Fin n))
-      · simp [harper1144GaussianZeroExtend, hi]
-  exact measurableSet_le hsum measurable_const
 
 /-- The first component of the finite split is exactly the Nat-indexed
 prefix sum. -/
@@ -397,21 +387,13 @@ theorem sum_Ico_inv_nat_sq_le_two (n : Nat) :
     (∑ m ∈ Finset.Ico 1 n, (((m : Real) ^ 2)⁻¹)) <= 2 := by
   rw [Finset.sum_Ico_eq_sum_range]
   have h := Problem520.sum_range_inv_nat_succ_sq_le_two (n - 1)
-  simpa only [Nat.cast_add, Nat.cast_one, add_comm] using h
+  simpa only [Nat.cast_add, Nat.cast_one, add_comm] using! h
 
 /-- Union of all auxiliary-fence failures strictly before terminal time. -/
 def gaussianWalkDeepBeforeTerminalSet (n : Nat) : Set (Fin n -> Real) :=
   ⋃ m ∈ Finset.Ico 1 n,
     gaussianWalkDeepAtTimeSet n m (1 / 2)
       (harper1144GaussianFenceDepth m)
-
-theorem measurableSet_gaussianWalkDeepBeforeTerminalSet (n : Nat) :
-    MeasurableSet (gaussianWalkDeepBeforeTerminalSet n) := by
-  apply MeasurableSet.iUnion
-  intro m
-  apply MeasurableSet.iUnion
-  intro hm
-  exact measurableSet_gaussianWalkDeepAtTimeSet n m (by norm_num)
 
 /-- All nonterminal failures together consume only a tiny fixed multiple of
 the inverse-square-root ballot scale. -/
@@ -454,12 +436,6 @@ def gaussianWalkTerminalDeepSet (n : Nat) (a : Real) :
     Set (Fin n -> Real) :=
   {omega | (∑ i, omega i) <= -a}
 
-theorem measurableSet_gaussianWalkTerminalDeepSet (n : Nat) (a : Real) :
-    MeasurableSet (gaussianWalkTerminalDeepSet n a) := by
-  exact measurableSet_le
-    (Finset.measurable_sum _ fun i _hi => measurable_pi_apply i)
-    measurable_const
-
 theorem gaussianWalkTerminalDeep_probability_eq
     (n : Nat) (variance : Fin n -> NNReal) (a : Real) :
     (Measure.pi (fun i : Fin n => gaussianReal 0 (variance i))).real
@@ -471,7 +447,7 @@ theorem gaussianWalkTerminalDeep_probability_eq
   have hS : Measurable S :=
     Finset.measurable_sum _ fun i _hi => measurable_pi_apply i
   have hmap : P.map S = gaussianReal 0 (List.ofFn variance).sum := by
-    simpa only [P, S] using map_pi_gaussianReal_sum_eq n variance
+    simpa only [P, S] using! map_pi_gaussianReal_sum_eq n variance
   rw [← hmap, map_measureReal_apply hS measurableSet_Iic]
   rfl
 
@@ -487,7 +463,7 @@ theorem gaussianWalkTerminalDeep_fence_probability_le
   let V : Real := (List.ofFn variance).sum
   have hV0 : 0 <= V := by dsimp only [V]; positivity
   have hV : V <= (n : Real) / 2 := by
-    simpa only [V] using
+    simpa only [V] using!
       (harper1144Gaussian_prefixVariance_le (m := n) (q := 0)
         variance hupper)
   have ht : 0 < harper1144GaussianFenceChernoff n := by
@@ -536,7 +512,7 @@ theorem gaussianWalkTerminalDeep_fence_probability_le
     _ <= Real.exp (-harper1144GaussianFenceChernoff n *
           harper1144GaussianFenceDepth n +
         V * harper1144GaussianFenceChernoff n ^ 2 / 2) := by
-      simpa only [V] using htail
+      simpa only [V] using! htail
     _ <= Real.exp (-112 * Real.sqrt (n : Real)) :=
       Real.exp_le_exp.mpr hexponent
     _ <= Real.exp (-56) * (((n : Real) ^ 4)⁻¹) := hpoly
@@ -557,7 +533,7 @@ theorem flat_diff_auxFence_subset_deepBeforeTerminal_union_terminal
           (harper1144GaussianFenceDepth n) := by
   intro omega homega
   rcases homega with ⟨hflat, hfence⟩
-  simp only [harper1144GaussianLogAuxFenceEvent, Set.mem_setOf_eq,
+  simp only [harper1144GaussianLogAuxFenceEvent, Set.mem_ofPred_eq,
     not_forall, not_le] at hfence
   obtain ⟨k, hk⟩ := hfence
   let m : Nat := k.val + 1
@@ -568,7 +544,7 @@ theorem flat_diff_auxFence_subset_deepBeforeTerminal_union_terminal
       -harper1144GaussianFenceDepth m := by
     dsimp only [m]
     rw [harper1144GaussianPrefixNat_eq_partialSum omega k]
-    simpa only [harper1144GaussianFenceDepth, neg_mul] using hk
+    simpa only [harper1144GaussianFenceDepth, neg_mul] using! hk
   by_cases hmTerminal : m < n
   · left
     simp only [gaussianWalkDeepBeforeTerminalSet, Set.mem_iUnion]
@@ -581,7 +557,7 @@ theorem flat_diff_auxFence_subset_deepBeforeTerminal_union_terminal
     have hmEq : m = n := Nat.le_antisymm hmLe (Nat.le_of_not_gt hmTerminal)
     have hprefn : harper1144GaussianPrefixNat omega n <
         -harper1144GaussianFenceDepth n := by
-      simpa only [hmEq] using hpref
+      simpa only [hmEq] using! hpref
     have hterminal : (∑ i : Fin n, omega i) <
         -harper1144GaussianFenceDepth n := by
       rw [← harper1144GaussianPrefixNat_eq_sum_fin omega]
@@ -627,11 +603,11 @@ error smaller than one quarter of the elementary flat-ballot constant. -/
 theorem harper1144GaussianFence_error_constant_le :
     5121 * Real.exp (-56) <= Real.exp (-2) / 4 := by
   have htwo : (2 : Real) <= Real.exp 1 := by
-    simpa only [one_add_one_eq_two] using Real.add_one_le_exp (1 : Real)
+    simpa only [one_add_one_eq_two] using! Real.add_one_le_exp (1 : Real)
   have hpow : (2 : Real) ^ 54 <= (Real.exp 1) ^ 54 := by
     gcongr
   have hexp54 : Real.exp (54 : Real) = (Real.exp 1) ^ 54 := by
-    simpa only [Nat.cast_ofNat, Nat.cast_one, mul_one] using
+    simpa only [Nat.cast_ofNat, Nat.cast_one, mul_one] using!
       (Real.exp_nat_mul (1 : Real) 54)
   have hnum : (20484 : Real) <= (2 : Real) ^ 54 := by norm_num
   have hbig : (20484 : Real) <= Real.exp 54 := by
@@ -674,7 +650,7 @@ theorem quarter_exp_neg_two_div_sqrt_le_flat_inter_auxFence
     calc
       P.real (A \ F) <=
           5121 * Real.exp (-56) / Real.sqrt (n : Real) := by
-        simpa only [P, A, F] using herror
+        simpa only [P, A, F] using! herror
       _ <= (Real.exp (-2) / 4) / Real.sqrt (n : Real) :=
         div_le_div_of_nonneg_right hconstant hsqrtPos.le
       _ = Real.exp (-2) / (4 * Real.sqrt (n : Real)) := by ring
@@ -687,7 +663,7 @@ theorem quarter_exp_neg_two_div_sqrt_le_flat_inter_auxFence
     (measureReal_mono hcover).trans (measureReal_union_le _ _)
   have hflat' : Real.exp (-2) / (2 * Real.sqrt (n : Real)) <=
       P.real A := by
-    simpa only [P, A] using hflat
+    simpa only [P, A] using! hflat
   let c : Real := Real.exp (-2) / (4 * Real.sqrt (n : Real))
   have hflatC : 2 * c <= P.real A := by
     calc
@@ -696,7 +672,7 @@ theorem quarter_exp_neg_two_div_sqrt_le_flat_inter_auxFence
         ring
       _ <= P.real A := hflat'
   have herrorC : P.real (A \ F) <= c := by
-    simpa only [c] using herror'
+    simpa only [c] using! herror'
   change c <= P.real (A ∩ F)
   linarith
 
@@ -725,14 +701,14 @@ theorem exp_neg_certificateBudget_div_sqrt_le_gaussianLogBallotCore
       P.real A = (P A).toReal := measureReal_def P A
       _ <= (ENNReal.ofReal (Real.exp B) * P G).toReal :=
         ENNReal.toReal_mono (by finiteness) (by
-          simpa only [P, A, G, B] using hcompare)
+          simpa only [P, A, G, B] using! hcompare)
       _ = Real.exp B * P.real G := by
         rw [ENNReal.toReal_mul,
           ENNReal.toReal_ofReal (Real.exp_pos B).le]
         rfl
   have hsourceReal : Real.exp (-2) / (4 * Real.sqrt (n : Real)) <=
       P.real A := by
-    simpa only [P, A] using hsource
+    simpa only [P, A] using! hsource
   have hdiv :
       (Real.exp (-2) / (4 * Real.sqrt (n : Real))) / Real.exp B <=
         P.real G := by
@@ -743,223 +719,9 @@ theorem exp_neg_certificateBudget_div_sqrt_le_gaussianLogBallotCore
       _ = P.real G * Real.exp B := mul_comm _ _
   change Real.exp (-2 - B) / (4 * Real.sqrt (n : Real)) <= P.real G
   rw [Real.exp_sub]
-  convert hdiv using 1 <;> ring
+  convert! hdiv using 1; ring
 
 /-! ## Transfer to the scheduled Rademacher logarithmic event -/
-
-/-- Scheduled one-height logarithmic ballot lower bound, with the sole
-remaining schedule condition displayed as the geometric box budget. -/
-theorem
-    exists_three_eighths_mul_exp_neg_certificateBudget_div_sqrt_le_harper1144LogBallot :
-    ∃ J : Nat, ∀ d start : Nat, J + d <= start -> ∀ n : Nat, 0 < n ->
-      ∀ y : Nat, Problem520.harperBlockEndpoint (start + n) <= y ->
-        ∀ t : Real,
-          (1 / 2 : Real) ^ (d + 1) < |t| ->
-          |t| <= (1 / 2 : Real) ^ d ->
-          64 * (1 / 2 : Real) ^ start <=
-              (1 / 2 : Real) *
-                (Real.exp
-                    (-2 - harper1144GaussianLogFenceCertificateBudget) /
-                  (4 * Real.sqrt (n : Real))) ->
-            (3 / 8 : Real) *
-                (Real.exp
-                    (-2 - harper1144GaussianLogFenceCertificateBudget) /
-                  (4 * Real.sqrt (n : Real))) <=
-              (Problem520.harperTiltedCubeLaw y t).real
-                (harper1144LogBallotCubeEvent y start n t) := by
-  obtain ⟨Jtransfer, htransfer⟩ :=
-    exists_three_eighths_mul_gaussianLogBallot_le_tiltedLogBallot
-  obtain ⟨Jvar, hvar⟩ :=
-    Problem520.exists_harperScheduledCentralBandVarianceVector_quarter_half
-  refine ⟨max 16 (max Jtransfer Jvar), ?_⟩
-  intro d start hstart n hn y hy t htLower htUpper hbudget
-  have hstart16 : 16 <= start := by omega
-  have hstart8 : 8 <= start := by omega
-  have hstartTransfer : Jtransfer + d <= start := by omega
-  have hstartVar : Jvar + d <= start := by omega
-  let variance : Fin n -> NNReal := fun i =>
-    Problem520.harperLinearBlockVarianceNNReal y
-      (Problem520.harperScheduledPrimeBlock y
-        (start + (i : Nat))) t t
-  let Q : Measure (Fin n -> Real) :=
-    Measure.pi (fun i : Fin n => gaussianReal 0 (variance i))
-  let coreMass : Real :=
-    Real.exp (-2 - harper1144GaussianLogFenceCertificateBudget) /
-      (4 * Real.sqrt (n : Real))
-  have hvarianceVector := hvar d start hstartVar n y hy t htLower htUpper
-    (fun _i : Fin n => t) (by intro i; simp)
-  have hlower : ∀ i, (1 / 4 : NNReal) <= variance i := by
-    intro i
-    exact_mod_cast (hvarianceVector i).1.le
-  have hupper : ∀ i, variance i <= (1 / 2 : NNReal) := by
-    intro i
-    exact_mod_cast (hvarianceVector i).2.le
-  have hcore : coreMass <=
-      Q.real (harper1144GaussianLogBallotCoreEvent n) := by
-    simpa only [coreMass, Q] using
-      exp_neg_certificateBudget_div_sqrt_le_gaussianLogBallotCore
-        n hn variance hlower hupper
-  have hcontracted : coreMass <=
-      Q.real (harper1144ContractedGaussianLogBallotEvent start n) :=
-    hcore.trans (measureReal_mono
-      (harper1144GaussianLogBallotCoreEvent_subset_contracted hstart16))
-  have hvarianceUpperReal : ∀ i : Fin n,
-      Problem520.harperLinearBlockVariance y
-          (Problem520.harperScheduledPrimeBlock y
-            (start + (i : Nat))) t t <= (1 / 2 : Real) := by
-    intro i
-    exact (hvarianceVector i).2.le
-  have hbox :
-      Q.real (Problem520.harperCoordinateBox
-        (Problem520.harperScheduledModerateRadius start n))ᶜ <=
-        64 * (1 / 2 : Real) ^ start := by
-    simpa only [Q, variance, Problem520.harperGaussianBlockLaw] using
-      harperScheduledGaussianProductMeasure_box_compl_le
-        t hstart8 hvarianceUpperReal
-  have hboxBudget :
-      Q.real (Problem520.harperCoordinateBox
-        (Problem520.harperScheduledModerateRadius start n))ᶜ <=
-        (1 / 2 : Real) * coreMass :=
-    hbox.trans (by simpa only [coreMass] using hbudget)
-  have hmain := htransfer d start hstartTransfer n y hy t htLower htUpper
-    coreMass
-  simpa only [Q, variance, coreMass,
-    Problem520.harperGaussianBlockLaw] using hmain hcontracted hboxBudget
-
-/-- The base-four ceiling supplies exactly one inverse square root. -/
-theorem half_pow_clog_four_le_inv_sqrt
-    {n : Nat} (hn : 0 < n) :
-    (1 / 2 : Real) ^ Nat.clog 4 n <=
-      1 / Real.sqrt (n : Real) := by
-  let k := Nat.clog 4 n
-  have hnpowNat : n <= 4 ^ k := by
-    dsimp only [k]
-    exact Nat.le_pow_clog (by norm_num) n
-  have hnpowReal : (n : Real) <= (4 : Real) ^ k := by
-    exact_mod_cast hnpowNat
-  have hnReal : 0 < (n : Real) := by exact_mod_cast hn
-  have hsqrtPos : 0 < Real.sqrt (n : Real) := Real.sqrt_pos.2 hnReal
-  have htwoPowPos : 0 < (2 : Real) ^ k := by positivity
-  have hsq : ((2 : Real) ^ k) ^ (2 : Nat) = (4 : Real) ^ k := by
-    calc
-      ((2 : Real) ^ k) ^ (2 : Nat) =
-          (2 : Real) ^ (k * 2) := (pow_mul _ k 2).symm
-      _ = (2 : Real) ^ (2 * k) := by rw [Nat.mul_comm]
-      _ = ((2 : Real) ^ (2 : Nat)) ^ k := pow_mul _ 2 k
-      _ = (4 : Real) ^ k := by norm_num
-  have hsqrt : Real.sqrt (n : Real) <= (2 : Real) ^ k := by
-    rw [Real.sqrt_le_iff]
-    exact ⟨htwoPowPos.le, by simpa only [hsq] using hnpowReal⟩
-  rw [one_div_pow]
-  exact one_div_le_one_div_of_le hsqrtPos hsqrt
-
-/-- A sufficiently late fixed part of the canonical logarithmic guard
-absorbs the Gaussian moderate-box complement uniformly in the path length. -/
-theorem exists_harperTerminalGuardStart_logFence_gaussian_box_budget :
-    ∃ J₀ : Nat, ∀ J : Nat, J₀ <= J -> ∀ n : Nat, 0 < n ->
-      64 * (1 / 2 : Real) ^ harperTerminalGuardStart J n <=
-        (1 / 2 : Real) *
-          (Real.exp
-              (-2 - harper1144GaussianLogFenceCertificateBudget) /
-            (4 * Real.sqrt (n : Real))) := by
-  let ε : Real :=
-    Real.exp (-2 - harper1144GaussianLogFenceCertificateBudget) / 512
-  have hε : 0 < ε := by
-    dsimp only [ε]
-    positivity
-  have hq : Tendsto (fun J : Nat => (1 / 2 : Real) ^ J)
-      atTop (nhds 0) :=
-    tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
-  have hevent : ∀ᶠ J : Nat in atTop, (1 / 2 : Real) ^ J < ε :=
-    (tendsto_order.mp hq).2 ε hε
-  obtain ⟨J₀, hJ₀⟩ := Filter.eventually_atTop.1 hevent
-  refine ⟨J₀, ?_⟩
-  intro J hJ n hn
-  have hfixed : (1 / 2 : Real) ^ J <= ε := (hJ₀ J hJ).le
-  have hclog := half_pow_clog_four_le_inv_sqrt hn
-  unfold harperTerminalGuardStart
-  rw [pow_add]
-  calc
-    64 * ((1 / 2 : Real) ^ J *
-          (1 / 2 : Real) ^ Nat.clog 4 n) <=
-        64 * (ε * (1 / Real.sqrt (n : Real))) := by
-      apply mul_le_mul_of_nonneg_left _ (by norm_num)
-      exact mul_le_mul hfixed hclog (by positivity) hε.le
-    _ = (1 / 2 : Real) *
-        (Real.exp
-            (-2 - harper1144GaussianLogFenceCertificateBudget) /
-          (4 * Real.sqrt (n : Real))) := by
-      dsimp only [ε]
-      ring
-
-/-- The formerly missing one-height lower bound on the exact canonical
-guarded schedule.  It uses the same logarithmic event and start rule as the
-two-height overlap-shell estimate. -/
-theorem exists_harper1144LogBallotGuarded_oneHeight_lower :
-    ∃ J : Nat, ∀ n : Nat, 0 < n ->
-      let start := harperTerminalGuardStart J n
-      let y := Problem520.harperBlockEndpoint (start + n)
-      ∀ t ∈ harperLowerVerticalBand,
-        (3 / 32 : Real) *
-            Real.exp
-              (-2 - harper1144GaussianLogFenceCertificateBudget) /
-              Real.sqrt (n : Real) <=
-          (Problem520.harperTiltedCubeLaw y t).real
-            (harper1144LogBallotCubeEvent y start n t) := by
-  obtain ⟨Jballot, hballot⟩ :=
-    exists_three_eighths_mul_exp_neg_certificateBudget_div_sqrt_le_harper1144LogBallot
-  obtain ⟨Jbox, hbox⟩ :=
-    exists_harperTerminalGuardStart_logFence_gaussian_box_budget
-  let J : Nat := max Jbox (Jballot + 1)
-  refine ⟨J, ?_⟩
-  intro n hn
-  dsimp only
-  let start := harperTerminalGuardStart J n
-  let y := Problem520.harperBlockEndpoint (start + n)
-  have hJbox : Jbox <= J := le_max_left _ _
-  have hJballot : Jballot + 1 <= J := le_max_right _ _
-  have hstartBallot : Jballot + 1 <= start :=
-    hJballot.trans (Nat.le_add_right J (Nat.clog 4 n))
-  have hbudget := hbox J hJbox n hn
-  intro t ht
-  have htBounds : (1 / 3 : Real) <= t ∧ t <= (1 / 2 : Real) := ht
-  have htPositive : 0 < t := by linarith
-  have htLower : (1 / 2 : Real) ^ (1 + 1) < |t| := by
-    rw [abs_of_pos htPositive]
-    norm_num
-    linarith
-  have htUpper : |t| <= (1 / 2 : Real) ^ (1 : Nat) := by
-    rw [abs_of_pos htPositive]
-    norm_num
-    exact htBounds.2
-  have hmain := hballot 1 start hstartBallot n hn y le_rfl t
-    htLower htUpper hbudget
-  calc
-    (3 / 32 : Real) *
-          Real.exp
-            (-2 - harper1144GaussianLogFenceCertificateBudget) /
-            Real.sqrt (n : Real) =
-        (3 / 8 : Real) *
-          (Real.exp
-              (-2 - harper1144GaussianLogFenceCertificateBudget) /
-            (4 * Real.sqrt (n : Real))) := by ring
-    _ <= (Problem520.harperTiltedCubeLaw y t).real
-          (harper1144LogBallotCubeEvent y start n t) := hmain
-
-#print axioms Erdos.Problem1144.harper1144GaussianFence_exponent_le
-#print axioms Erdos.Problem1144.gaussianWalkDeepAtSplit_fence_probability_le
-#print axioms Erdos.Problem1144.gaussianWalkDeepAtSplit_fence_probability_le_invSq
-#print axioms Erdos.Problem1144.gaussianWalkDeepAtTime_fence_probability_le_invSq
-#print axioms Erdos.Problem1144.gaussianWalkDeepBeforeTerminal_probability_le
-#print axioms Erdos.Problem1144.gaussianWalkTerminalDeep_fence_probability_le
-#print axioms Erdos.Problem1144.flat_diff_auxFence_subset_deepBeforeTerminal_union_terminal
-#print axioms Erdos.Problem1144.flat_diff_auxFence_probability_le
-#print axioms Erdos.Problem1144.harper1144GaussianFence_error_constant_le
-#print axioms Erdos.Problem1144.quarter_exp_neg_two_div_sqrt_le_flat_inter_auxFence
-#print axioms Erdos.Problem1144.exp_neg_certificateBudget_div_sqrt_le_gaussianLogBallotCore
-#print axioms Erdos.Problem1144.exists_three_eighths_mul_exp_neg_certificateBudget_div_sqrt_le_harper1144LogBallot
-#print axioms Erdos.Problem1144.exists_harperTerminalGuardStart_logFence_gaussian_box_budget
-#print axioms Erdos.Problem1144.exists_harper1144LogBallotGuarded_oneHeight_lower
 
 end
 

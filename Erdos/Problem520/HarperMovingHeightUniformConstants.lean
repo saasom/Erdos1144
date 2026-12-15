@@ -1,4 +1,9 @@
-import Erdos.Problem520.HarperMovingHeightVerticalCumulative
+module
+
+public import Erdos.Problem520.HarperMovingHeightVerticalCumulative
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Set Function Filter Finset MeasureTheory ProbabilityTheory Topology
 open scoped BigOperators

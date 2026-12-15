@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateStationaryGaussianTails
+module
+
+public import Erdos.Problem1144.HarperCandidateStationaryGaussianTails
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Filter Set
 open scoped BigOperators Topology
@@ -123,7 +128,7 @@ theorem candidate_eventually_stationaryExtension_tail_lt
           nlinarith [log_schedule_card_le hT hmpos hcard])
         (by positivity : 0 ≤ 2 * Real.exp (-c * candidateScheduleW κ T) /
           candidateScheduleW κ T * Real.log T)) (sq_nonneg r)
-    convert hh using 1
+    convert! hh using 1
     rw [show -2 * (c / 2) * candidateScheduleW κ T = -c * candidateScheduleW κ T by ring]
     ring
   · exact div_le_div_of_nonneg_right hMomBound (Real.rpow_nonneg hlog.le _)

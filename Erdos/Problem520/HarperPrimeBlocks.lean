@@ -1,5 +1,12 @@
-import Erdos.Problem520.HarperTiltedMoments
-import Mathlib.Probability.Moments.Variance
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem520.HarperTiltedMoments
+public import Mathlib.Probability.Moments.Variance
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory
 open scoped BigOperators ENNReal NNReal
@@ -42,11 +49,6 @@ def harperPrimeInterval (y lo hi : ℕ) :
     {y lo hi : ℕ} (p : HarperPrimeIndex y) :
     p ∈ harperPrimeInterval y lo hi ↔ lo < p.1 ∧ p.1 ≤ hi := by
   simp [harperPrimeInterval]
-
-/-- A finite subtype version of an interval prime block, useful when a
-block should itself be the index type of a product or process. -/
-abbrev HarperPrimeIntervalIndex (y lo hi : ℕ) :=
-  ↥(harperPrimeInterval y lo hi)
 
 /-! ## Linearized block, mean, and variance -/
 
@@ -105,7 +107,7 @@ theorem integral_harperLinearBlockSum
         ∂harperTiltedCubeLaw y t) =
       harperLinearBlockMean y S t u := by
   unfold harperLinearBlockSum harperLinearBlockMean
-  rw [integral_finset_sum S fun _ _ ↦ Integrable.of_finite]
+  rw [integral_finsetSum S fun _ _ ↦ Integrable.of_finite]
   apply Finset.sum_congr rfl
   intro p hp
   rw [integral_harperTiltedCube_eval,
@@ -130,7 +132,7 @@ theorem variance_harperLinearPrimeCoordinate
           (Measure.map (fun eta : HarperPrimeCube y ↦ eta p)
             (harperTiltedCubeLaw y t)) := by
       symm
-      simpa only [Function.comp_apply] using
+      simpa only [Function.comp_apply] using!
         (variance_map
           (X := f)
           (Y := fun eta : HarperPrimeCube y ↦ eta p)
@@ -161,7 +163,7 @@ theorem pairwise_indepFun_harperLinearPrimeCoordinates
   have hcomp := hcoord.comp
     (measurable_of_finite (harperLinearPrimeIncrement p.1 u))
     (measurable_of_finite (harperLinearPrimeIncrement q.1 u))
-  simpa only [Function.comp_apply] using hcomp
+  simpa only [Function.comp_apply] using! hcomp
 
 /-- Variances add exactly over an arbitrary finite block of tilted prime
 coordinates. -/
@@ -179,7 +181,7 @@ theorem variance_harperLinearBlockSum
         Integrable.of_finite
   have hindep : Set.Pairwise (↑S : Set (HarperPrimeIndex y)) fun p q ↦
       X p ⟂ᵢ[harperTiltedCubeLaw y t] X q := by
-    simpa only [X] using
+    simpa only [X] using!
       pairwise_indepFun_harperLinearPrimeCoordinates y S t u
   have hvariance := ProbabilityTheory.IndepFun.variance_sum hmem hindep
   rw [harperLinearBlockVariance]
@@ -266,81 +268,6 @@ theorem abs_harperLogBlockSum_sub_main_le
       apply Finset.sum_le_sum
       intro p hp
       exact abs_harperCoordinateLogIncrement_sub_main_le (h4 p hp) u (eta p)
-
-/-- Exact expectation of a true logarithmic block as the sum of its
-one-prime expectations. -/
-theorem integral_harperLogBlockSum_eq_sum
-    (y : ℕ) (S : Finset (HarperPrimeIndex y)) (t u : ℝ) :
-    (∫ eta, harperLogBlockSum y S u eta
-        ∂harperTiltedCubeLaw y t) =
-      ∑ p ∈ S,
-        ∫ b, harperCoordinateLogIncrement p.1 u b
-          ∂harperTiltedCoin p.1 t := by
-  unfold harperLogBlockSum
-  rw [integral_finset_sum S fun _ _ ↦ Integrable.of_finite]
-  apply Finset.sum_congr rfl
-  intro p hp
-  exact integral_harperTiltedCube_eval y t p
-    (harperCoordinateLogIncrement p.1 u)
-
-/-- Exact expectation of the quadratic logarithmic block. -/
-theorem integral_harperLogMainBlockSum
-    (y : ℕ) (S : Finset (HarperPrimeIndex y)) (t u : ℝ) :
-    (∫ eta, harperLogMainBlockSum y S u eta
-        ∂harperTiltedCubeLaw y t) =
-      harperLogMainBlockMean y S t u := by
-  unfold harperLogMainBlockSum harperLogMainBlockMean
-  rw [integral_finset_sum S fun _ _ ↦ Integrable.of_finite]
-  apply Finset.sum_congr rfl
-  intro p hp
-  rw [integral_harperTiltedCube_eval,
-    integral_harperCoordinateLogMain]
-  rfl
-
-/-- The true tilted block mean differs from its explicit quadratic mean by
-at most the accumulated deterministic cubic remainder. -/
-theorem abs_integral_harperLogBlockSum_sub_mainMean_le
-    (y : ℕ) (S : Finset (HarperPrimeIndex y))
-    (h4 : ∀ p ∈ S, 4 ≤ p.1) (t u : ℝ) :
-    |(∫ eta, harperLogBlockSum y S u eta
-          ∂harperTiltedCubeLaw y t) -
-        harperLogMainBlockMean y S t u| ≤
-      harperBlockCubicRemainder y S := by
-  rw [integral_harperLogBlockSum_eq_sum]
-  unfold harperLogMainBlockMean harperBlockCubicRemainder
-  rw [← Finset.sum_sub_distrib]
-  calc
-    |∑ p ∈ S,
-        ((∫ b, harperCoordinateLogIncrement p.1 u b
-              ∂harperTiltedCoin p.1 t) -
-          (harperLinearPrimeMean p.1 t u -
-            harperPrimeSecondHarmonic p.1 u))| ≤
-        ∑ p ∈ S,
-          |(∫ b, harperCoordinateLogIncrement p.1 u b
-                ∂harperTiltedCoin p.1 t) -
-            (harperLinearPrimeMean p.1 t u -
-              harperPrimeSecondHarmonic p.1 u)| :=
-      Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ p ∈ S,
-        (2 / 3 : ℝ) * (Real.sqrt (p.1 : ℝ))⁻¹ ^ 3 := by
-      apply Finset.sum_le_sum
-      intro p hp
-      simpa only [harperLinearPrimeMean] using
-        abs_integral_harperCoordinateLogIncrement_sub_mainMean_le
-          (h4 p hp) t u
-
-/-- Equivalent true-versus-quadratic formulation with both sides written as
-block expectations. -/
-theorem abs_integral_harperLogBlockSum_sub_mainBlock_le
-    (y : ℕ) (S : Finset (HarperPrimeIndex y))
-    (h4 : ∀ p ∈ S, 4 ≤ p.1) (t u : ℝ) :
-    |(∫ eta, harperLogBlockSum y S u eta
-          ∂harperTiltedCubeLaw y t) -
-        ∫ eta, harperLogMainBlockSum y S u eta
-          ∂harperTiltedCubeLaw y t| ≤
-      harperBlockCubicRemainder y S := by
-  rw [integral_harperLogMainBlockSum]
-  exact abs_integral_harperLogBlockSum_sub_mainMean_le y S h4 t u
 
 end Problem520
 end Erdos

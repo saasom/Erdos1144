@@ -1,7 +1,14 @@
-import Erdos.Problem1144.HarperCandidateGaussianSlepianColumns
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
-import Mathlib.Analysis.Calculus.ParametricIntegral
-import Mathlib.Analysis.Calculus.Deriv.MeanValue
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateGaussianSlepianColumns
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+public import Mathlib.Analysis.Calculus.ParametricIntegral
+public import Mathlib.Analysis.Calculus.Deriv.MeanValue
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set
 open scoped BigOperators Topology
@@ -11,7 +18,6 @@ namespace Erdos.Problem1144
 noncomputable section
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [MeasurableSpace E] [BorelSpace E] [SecondCountableTopology E]
 
 /-- The Gaussian interpolation uses sine and cosine to have bounded velocity
 on the entire closed parameter interval, including its endpoints. -/
@@ -36,7 +42,7 @@ theorem candidate_hasDerivAt_gaussianSlepianPath {n : ℕ}
     (a b : Fin n → E) (t : ℝ) (z : (Fin n → ℝ) × (Fin n → ℝ)) :
     HasDerivAt (fun s => candidateGaussianSlepianPath a b s z)
       (candidateGaussianSlepianVelocity a b t z) t := by
-  convert ((Real.hasDerivAt_sin t).smul_const (candidateGaussianColumns a z.1)).add
+  convert! ((Real.hasDerivAt_sin t).smul_const (candidateGaussianColumns a z.1)).add
     ((Real.hasDerivAt_cos t).smul_const (candidateGaussianColumns b z.2)) using 1
   simp [candidateGaussianSlepianVelocity, sub_eq_add_neg]
 
@@ -44,7 +50,7 @@ theorem candidate_hasDerivAt_gaussianSlepianPath {n : ℕ}
 theorem candidate_integrable_gaussianColumns_norm {n : ℕ} (a : Fin n → E) :
     Integrable (fun x => ‖candidateGaussianColumns a x‖) (candidatePiGaussian n) := by
   have h : Integrable (candidateGaussianColumns a) (candidatePiGaussian n) :=
-    integrable_finset_sum _ fun i _ => (candidate_integrable_gaussian_coordinate i).smul_const (a i)
+    integrable_finsetSum _ fun i _ => (candidate_integrable_gaussian_coordinate i).smul_const (a i)
   exact h.norm
 
 /-- A uniform integrable majorant for the interpolation velocity. -/
@@ -139,7 +145,7 @@ theorem candidate_gaussianSlepian_derivative_eq_hessian {n : ℕ}
   have hiL (i : Fin (n + 1)) :
       (∫ z, z.1 i * fderiv ℝ f (P z) (a i) ∂μ) =
         Real.sin t * ∫ z, candidateGaussianHessian f (P z) (a i) (a i) ∂μ := by
-    simpa [P, μ, candidateGaussianSlepianPath, add_comm] using
+    simpa [P, μ, candidateGaussianSlepianPath, add_comm] using!
       candidate_gaussianColumns_integration_by_parts hf hC₁ hC₂ a b (Real.sin t) (Real.cos t) i
   have hiR (i : Fin (n + 1)) :
       (∫ z, z.2 i * fderiv ℝ f (P z) (b i) ∂μ) =
@@ -158,15 +164,15 @@ theorem candidate_gaussianSlepian_derivative_eq_hessian {n : ℕ}
     simp [candidateGaussianSlepianVelocity, candidateGaussianColumns, map_sub, map_smul, map_sum]
   change (∫ z, fderiv ℝ f (P z) (candidateGaussianSlepianVelocity a b t z) ∂μ) = _
   simp_rw [he]
-  rw [integral_sub ((integrable_finset_sum _ fun i _ => hL i).const_mul _)
-    ((integrable_finset_sum _ fun i _ => hR i).const_mul _), integral_const_mul, integral_const_mul,
-    integral_finset_sum _ (fun i _ => hL i), integral_finset_sum _ (fun i _ => hR i)]
+  rw [integral_sub ((integrable_finsetSum _ fun i _ => hL i).const_mul _)
+    ((integrable_finsetSum _ fun i _ => hR i).const_mul _), integral_const_mul, integral_const_mul,
+    integral_finsetSum _ (fun i _ => hL i), integral_finsetSum _ (fun i _ => hR i)]
   simp_rw [hiL, hiR]
   rw [← Finset.mul_sum, ← Finset.mul_sum]
-  rw [← integral_finset_sum _ (fun i _ => hH (a i)),
-    ← integral_finset_sum _ (fun i _ => hH (b i))]
-  rw [integral_sub (integrable_finset_sum _ fun i _ => hH (a i))
-    (integrable_finset_sum _ fun i _ => hH (b i))]
+  rw [← integral_finsetSum _ (fun i _ => hH (a i)),
+    ← integral_finsetSum _ (fun i _ => hH (b i))]
+  rw [integral_sub (integrable_finsetSum _ fun i _ => hH (a i))
+    (integrable_finsetSum _ fun i _ => hH (b i))]
   ring
 
 /-- Smooth Gaussian comparison under the pointwise Hessian-trace order.
@@ -204,7 +210,7 @@ theorem candidate_gaussianSlepian_smoothComparison {n : ℕ}
     Real.sin_zero, Real.cos_zero, one_smul, zero_smul, add_zero, zero_add] at h
   rw [integral_fun_fst (fun x => f (candidateGaussianColumns a x)),
     integral_fun_snd (fun x => f (candidateGaussianColumns b x))] at h
-  simpa using h
+  simpa using! h
 
 end
 

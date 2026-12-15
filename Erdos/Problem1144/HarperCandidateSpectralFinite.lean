@@ -1,5 +1,12 @@
-import Erdos.Problem1144.HarperCandidateSpectralIntegrability
-import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateSpectralIntegrability
+public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped BigOperators Topology
@@ -24,7 +31,7 @@ theorem candidate_integrable_squarefreeLogApprox_sq (N : ℕ) (t : ℝ) :
   have hG := integrable_squarefreeWeightedSum_sq
     (Finset.Icc 1 (min N ⌊Real.exp t⌋₊)) (fun _ => 1)
   simpa only [candidateSquarefreeLogApprox, div_pow, squarefreeWeightedSum, one_mul,
-    GSquarefree] using hG.div_const (Real.exp (t / 2) ^ 2)
+    GSquarefree] using! hG.div_const (Real.exp (t / 2) ^ 2)
 
 theorem candidate_integrable_squarefreeLogApprox (N : ℕ) (t : ℝ) :
     Integrable (fun ω => candidateSquarefreeLogApprox ω N t) mu := by
@@ -142,13 +149,13 @@ theorem candidate_integrable_complexLaplaceAtom {s : ℂ} (hs : 0 < s.re) (n : �
     Integrable (candidateComplexLaplaceAtom s n) := by
   apply (integrable_indicator_iff measurableSet_Ici).mpr
   exact (integrableOn_Ici_iff_integrableOn_Ioi (μ := volume)).mpr
-    (integrableOn_exp_mul_complex_Ioi (by simpa using neg_lt_zero.mpr hs) _)
+    (integrableOn_exp_mul_complex_Ioi (by simpa using! neg_lt_zero.mpr hs) _)
 
 theorem candidate_integral_complexLaplaceAtom {s : ℂ} (hs : 0 < s.re) (n : ℕ) :
     (∫ t, candidateComplexLaplaceAtom s n t) = Complex.exp (-s * Real.log n) / s := by
   rw [candidateComplexLaplaceAtom, integral_indicator measurableSet_Ici,
     integral_Ici_eq_integral_Ioi,
-    integral_exp_mul_complex_Ioi (by simpa using neg_lt_zero.mpr hs)]
+    integral_exp_mul_complex_Ioi (by simpa using! neg_lt_zero.mpr hs)]
   simp
 
 /-- The floor cutoff is exactly a finite sum of logarithmic threshold atoms. -/
@@ -221,7 +228,7 @@ theorem candidate_squarefreeLogApprox_fourier_eq
     · simp [candidateComplexLaplaceAtom, ht, s]
     · simp [candidateComplexLaplaceAtom, ht]
   simp_rw [heq]
-  rw [integral_finset_sum (Finset.Icc 1 N)
+  rw [integral_finsetSum (Finset.Icc 1 N)
     (fun n _ => (candidate_integrable_complexLaplaceAtom hs n).mul_const _)]
   apply Finset.sum_congr rfl
   intro n hn

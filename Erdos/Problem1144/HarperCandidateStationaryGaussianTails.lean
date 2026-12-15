@@ -1,8 +1,14 @@
-import Erdos.Problem1144.HarperCandidateStationaryGaussianComparison
-import Erdos.Problem1144.HarperCandidateGaussianRealization
-import Erdos.Problem1144.HarperCandidateSpectralCovarianceTail
-import Erdos.Problem1144.HarperCandidateStationaryTailUnconditional
-import Erdos.Problem1144.HarperCandidateStationaryTimeGeometry
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateSpectralCovarianceTail
+public import Erdos.Problem1144.HarperCandidateEnergyFatouUniform
+public import Erdos.Problem1144.HarperCandidateStationaryTailEnergyDecay
+public import Erdos.Problem1144.HarperCandidateStationaryTimeGeometry
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Filter Set Matrix
 open scoped BigOperators Topology NNReal
@@ -42,13 +48,13 @@ private theorem exists_maximumTail_realization
   have hB : Measurable B := hA.indicator hE
   have hBpos (ω : Omega) : (B ω).PosSemidef := by
     by_cases hω : ω ∈ E
-    · simpa only [B, indicator_of_mem hω] using (hEG hω).1
+    · simpa only [B, indicator_of_mem hω] using! (hEG hω).1
     · simp only [B, indicator_of_notMem hω]
       exact Matrix.PosSemidef.zero
   have hBdiag (ω : Omega) (i : ι) : B ω i i ≤ V ω := by
     by_cases hω : ω ∈ E
-    · simpa only [B, indicator_of_mem hω] using (hEG hω).2 i
-    · simpa only [B, indicator_of_notMem hω, Matrix.zero_apply] using hV ω
+    · simpa only [B, indicator_of_mem hω] using! (hEG hω).2 i
+    · simpa only [B, indicator_of_notMem hω, Matrix.zero_apply] using! hV ω
   have hBA : B =ᵐ[Q] A := by
     filter_upwards [hEae] with ω hω
     exact indicator_of_mem hω A
@@ -68,10 +74,10 @@ private theorem exists_maximumTail_realization
     exact (measurePreserving_eval_multivariateGaussian (μ := 0) (hBpos ω) (i := i)).map_eq
   let U : Set (Omega × EuclideanSpace ℝ ι) := {z | ∃ i, r ≤ |X i z|}
   have hU : MeasurableSet U := by
-    simp only [U, setOf_exists]
+    simp only [U, ofPred_exists]
     exact MeasurableSet.iUnion fun i => measurableSet_le measurable_const (hXm i).abs
   have hbox : MeasurableSet {x : EuclideanSpace ℝ ι | ∃ i, r ≤ |x i|} := by
-    simp only [setOf_exists]
+    simp only [ofPred_exists]
     exact MeasurableSet.iUnion fun i => measurableSet_le measurable_const (by fun_prop)
   have hfiber (ω : Omega) :
       (multivariateGaussian (0 : EuclideanSpace ℝ ι) 1).real
@@ -84,12 +90,12 @@ private theorem exists_maximumTail_realization
   have hiB : Integrable (fun ω => candidateGaussianMaximumTail (B ω) r) Q := by
     have hi : Integrable (fun ω => (multivariateGaussian (0 : EuclideanSpace ℝ ι) 1).real
         {ξ | (ω, ξ) ∈ U}) Q := Measure.integrable_measure_prodMk_left hU (by finiteness)
-    simpa only [hfiber] using hi
+    simpa only [hfiber] using! hi
   have heq : (fun ω => candidateGaussianMaximumTail (B ω) r) =ᵐ[Q]
       (fun ω => candidateGaussianMaximumTail (A ω) r) :=
     hBA.fun_comp (fun M => candidateGaussianMaximumTail M r)
   refine ⟨X, v, hXm, hXmap, fun ω i => ?_, hiB.congr heq, ?_⟩
-  · simpa only [v, Real.coe_toNNReal _ (hBpos ω).diag_nonneg] using hBdiag ω i
+  · simpa only [v, Real.coe_toNNReal _ (hBpos ω).diag_nonneg] using! hBdiag ω i
   · rw [← integral_congr_ae heq]
     simp_rw [← hfiber]
     rw [measureReal_def, Measure.prod_apply hU]
@@ -147,7 +153,7 @@ theorem candidate_integral_squarefreeHighCovariance_tail_le
       ∂candidateCylinderLaw s η) ≤
       4 * Real.log (2 * m) * ((σ + 1 / 2) /
         (Real.pi * H * mu.real (candidateCylinder s η))) / r ^ 2 + 1 / (2 * m) := by
-  letI : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
+  let : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
   have hg : ∀ᵐ ω ∂candidateCylinderLaw s η,
       (candidateSquarefreeHighCovariance ω σ H u).PosSemidef ∧
       ∀ i, candidateSquarefreeHighCovariance ω σ H u i i ≤
@@ -177,9 +183,9 @@ theorem candidate_measurable_stationaryExtensionCovariance
       harperCandidateLogProcess z.1 (u i - z.2) * Real.exp (-(W / T) * (u i - z.2))) :=
     (measurable_harperCandidateLogProcess.comp
       (measurable_fst.prodMk (measurable_const.sub measurable_snd))).mul (by fun_prop)
-  apply measurable_pi_lambda
+  apply Measurable.of_eval
   intro i
-  apply measurable_pi_lambda
+  apply Measurable.of_eval
   intro j
   exact StronglyMeasurable.measurable
     (StronglyMeasurable.integral_prod_right
@@ -220,7 +226,7 @@ theorem candidate_integral_stationaryExtension_tail_le_energy_moment
         1 / (2 * m) +
         (∫ ω, candidateDampedCompleteEnergy (W / (2 * T)) ω ^ q
           ∂candidateCylinderLaw s η) / M ^ q := by
-  letI : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
+  let : Nonempty (Fin m) := ⟨⟨0, hm⟩⟩
   have hgood : ∀ᵐ ω ∂candidateCylinderLaw s η,
       (candidateStationaryExtensionCovariance ω u T W).PosSemidef ∧
       ∀ i, candidateStationaryExtensionCovariance ω u T W i i ≤
@@ -235,7 +241,7 @@ theorem candidate_integral_stationaryExtension_tail_le_energy_moment
     (fun ω => by unfold candidateCompleteStationaryTailVariance; positivity) hgood
   refine ⟨hi, ?_⟩
   rw [heq]
-  simpa only [Fintype.card_fin] using candidate_stationary_gaussian_maximum_le_energy_moment
+  simpa only [Fintype.card_fin] using! candidate_stationary_gaussian_maximum_le_energy_moment
     s η hc hT hW hM hq hr hXm hX (ae_of_all _ hv) hMoment
 
 end Erdos.Problem1144

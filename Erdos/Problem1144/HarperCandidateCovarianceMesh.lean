@@ -1,6 +1,11 @@
-import Erdos.Problem1144.HarperCandidateCovarianceScreen
-import Erdos.Problem520.HarperVerticalMesh
-import Erdos.Problem520.MertensProduct
+module
+
+public import Mathlib.MeasureTheory.Order.Group.Lattice
+
+public import Erdos.Problem1144.HarperCandidateCovarianceScreen
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal
@@ -39,7 +44,7 @@ theorem candidate_covarianceMeshPoint_close (j : ℕ) (t : ℝ) :
   have hlog : 0 < Real.log (Problem520.harperBlockEndpoint j : ℝ) :=
     lt_of_lt_of_le zero_lt_one (Problem520.one_le_log_harperBlockEndpoint j)
   simpa only [candidateCovarianceMeshPoint, Problem520.harperVerticalMeshSpacing,
-    pow_zero, Nat.cast_one, one_mul] using
+    pow_zero, Nat.cast_one, one_mul] using!
     (Problem520.abs_sub_harperVerticalMeshPoint_lt_spacing (inv_pos.mpr hlog) 0 t).le
 
 theorem candidate_covarianceCommonMesh_subset (start N : ℕ) (M W t : ℝ)
@@ -94,7 +99,7 @@ private theorem modulus_tail_le (y : ℕ) (t : ℝ) {U : ℝ} (hU : 0 < U) :
     intro ω hω
     have hs := Real.sq_sqrt (Problem520.harperEulerDensity_nonneg y ω t)
     have hp := Real.sqrt_nonneg (Problem520.harperEulerDensity y ω t)
-    dsimp only [Set.mem_setOf_eq] at hω ⊢
+    dsimp only [Set.mem_ofPred_eq] at hω ⊢
     nlinarith
   have hm := mul_meas_ge_le_integral_of_nonneg
     (ae_of_all _ fun ω => Problem520.harperEulerDensity_nonneg y ω t)
@@ -133,7 +138,7 @@ theorem candidate_exists_covarianceCommonMesh_failure_le :
     have hceil := (Nat.ceil_lt_add_one (show 0 ≤ M * L by positivity)).le
     have hcard : (candidateCovarianceMeshGrid (start + j.val) M).card ≤ 2 * ⌈M * L⌉₊ + 1 := by
       simpa only [candidateCovarianceMeshGrid, Problem520.harperVerticalMeshSpacing,
-        pow_zero, Nat.cast_one, one_mul, div_inv_eq_mul, L, B] using hc
+        pow_zero, Nat.cast_one, one_mul, div_inv_eq_mul, L, B] using! hc
     have hcardR : ((candidateCovarianceMeshGrid (start + j.val) M).card : ℝ) ≤ (2 * M + 3) * L := by
       have hh : ((candidateCovarianceMeshGrid (start + j.val) M).card : ℝ) ≤
           2 * (⌈M * L⌉₊ : ℝ) + 1 := by exact_mod_cast hcard

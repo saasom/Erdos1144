@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceScheduledRetained
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceScheduledRetained
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped Topology
@@ -33,7 +38,7 @@ private theorem variance_loss_tendsto_zero {E : ℝ → ℝ}
       rw [← Real.sqrt_eq_rpow, ← Real.sqrt_eq_rpow]
       have hh := Real.sqrt_le_sqrt (show 1 + Real.log T ≤ 4 * Real.log T by linarith)
       simpa only [Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 4),
-        show Real.sqrt (4 : ℝ) = 2 by norm_num] using hh
+        show Real.sqrt (4 : ℝ) = 2 by norm_num] using! hh
     have htime : Real.log T ^ ((1 : ℝ) / 2) ≤ T := by
       rw [← Real.sqrt_eq_rpow]
       apply Real.sqrt_le_iff.mpr
@@ -142,34 +147,6 @@ theorem candidate_exists_scheduledRetainedVariance_probability_linear_grid :
     (candidateCovarianceScheduledRetainedVarianceFloor J β u T
       ((v * (1 + Real.log T) ^ (-(1 : ℝ) / 2)) / 4))
   linarith
-
-/-- The actual variance event on every canonical block and shift inherits
-the uniform positive probability with all approximation losses paid. -/
-theorem candidate_exists_scheduledRetainedVariance_probability :
-    ∃ δ : ℝ, 0 < δ ∧ ∃ J₀ : ℕ, ∀ J : ℕ, J₀ ≤ J →
-      ∀ α β κ : ℝ, 1 < α → α ≤ β → β < 4 / 3 → 0 < κ →
-      ∀ (s : Finset ℕ) (η : s → Bool), ∃ v > 0,
-      ∀ ε : ℝ, 0 < ε → ∀ᶠ T : ℝ in atTop,
-        ∀ k < candidateScheduleN α β κ T,
-        ∀ shift ∈ Ioc (0 : ℝ) (2 * Real.pi),
-        let u := fun i : Fin (candidateScheduleM κ T) =>
-          candidateSchedulePoint α κ T k i shift
-        δ - ε ≤ (candidateCylinderLaw s η).real
-          (candidateCovarianceScheduledRetainedVarianceFloor J β u T
-            ((v * (1 + Real.log T) ^ (-(1 : ℝ) / 2)) / 4)) := by
-  obtain ⟨δ, hδ, J₀, hb⟩ := candidate_exists_scheduledRetainedVariance_probability_linear_grid
-  refine ⟨δ, hδ, J₀, ?_⟩
-  intro J hJ α β κ hα hαβ hβ hκ s η
-  obtain ⟨v, hv, hb⟩ := hb J hJ α β hα hαβ hβ s η
-  refine ⟨v, hv, ?_⟩
-  intro ε hε
-  filter_upwards [hb ε hε, candidateScheduleM_eventually_le_time hκ,
-    eventually_gt_atTop (0 : ℝ)] with T hbT hm hT
-  intro k hk shift hshift
-  apply hbT (candidateScheduleM κ T) hm
-  intro i
-  exact Ioc_subset_Icc_self (candidate_grid_point_mem_window (by positivity)
-    (candidateSchedule_cover hαβ hT.le) hk i.isLt hshift)
 
 end
 end Erdos.Problem1144

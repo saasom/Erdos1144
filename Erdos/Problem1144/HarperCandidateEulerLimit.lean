@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperCandidateEulerLimitFinite
-import Mathlib.Probability.Distributions.Gaussian.Real
+module
+
+public import Erdos.Problem1144.HarperCandidateEulerLimitFinite
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory Set Filter ProbabilityTheory
 open scoped BigOperators Topology ENNReal
@@ -16,9 +20,9 @@ private theorem integral_norm_le_half_power {Ω : Type*} [MeasurableSpace Ω]
     (Real.holderConjugate_iff.mpr (by norm_num) : Real.HolderConjugate 2 2)
     (ae_of_all P fun ω => norm_nonneg (F ω))
     (ae_of_all P fun _ => (by norm_num : (0 : ℝ) ≤ 1))
-    (by simpa using hLp.norm) (by simpa using (memLp_const (1 : ℝ) : MemLp (fun _ : Ω => (1 : ℝ)) 2 P))
+    (by simpa using! hLp.norm) (by simpa using! (memLp_const (1 : ℝ) : MemLp (fun _ : Ω => (1 : ℝ)) 2 P))
   simpa only [mul_one, Real.rpow_two, one_pow, integral_const, probReal_univ,
-    one_smul, Real.one_rpow, mul_one] using h
+    one_smul, Real.one_rpow, mul_one] using! h
 
 private theorem integrable_of_sq {F : Omega → ℂ}
     (hm : AEStronglyMeasurable F mu) (h₂ : Integrable (fun ω => ‖F ω‖ ^ 2) mu) :
@@ -65,7 +69,7 @@ theorem candidate_tendsto_eulerAngularApprox_L1 {σ : ℝ} (hσ : 0 < σ) (τ : 
     have hb := (candidateEulerTailMass_tendsto hσ).div_const ((σ + 1 / 2) ^ 2 + τ ^ 2)
     simp only [zero_div] at hb
     have hl := (Real.continuous_rpow_const (by norm_num : (0 : ℝ) ≤ 1 / 2)).tendsto 0 |>.comp hb
-    simp only [zero_div, Real.zero_rpow (by norm_num : (1 / 2 : ℝ) ≠ 0)] at hl
+    simp only [Real.zero_rpow (by norm_num : (1 / 2 : ℝ) ≠ 0)] at hl
     apply squeeze_zero' (Eventually.of_forall fun _ => integral_nonneg fun _ => norm_nonneg _) _ hl
     apply Eventually.of_forall
     intro Y
@@ -76,7 +80,7 @@ theorem candidate_tendsto_eulerAngularApprox_L1 {σ : ℝ} (hσ : 0 < σ) (τ : 
   have hint : Tendsto (fun Y : ℕ => ∫ ω,
       ‖D Y ω - candidateSquarefreeAngularFourier ω σ τ‖ ∂mu) atTop (𝓝 0) := by
     simpa only [candidate_squarefreeLogApprox_fourier_eq _ _ hσ τ,
-      candidateEulerDirichletCoefficient, D, candidateSquarefreeAngularFourier] using
+      candidateEulerDirichletCoefficient, D, candidateSquarefreeAngularFourier] using!
       candidate_tendsto_squarefreeLogApprox_fourier_L1 hσ τ
   have hsum := htail.add hint
   simp only [zero_add] at hsum
@@ -90,7 +94,7 @@ theorem candidate_tendsto_eulerAngularApprox_L1 {σ : ℝ} (hσ : 0 < σ) (τ : 
         (((hE Y).sub (hD Y)).norm.add ((hD Y).sub hG).norm)
         (fun ω => norm_sub_le_norm_sub_add_norm_sub _ _ _)
     _ = _ := by
-      simpa only [Pi.sub_apply] using
+      simpa only [Pi.sub_apply] using!
         integral_add ((hE Y).sub (hD Y)).norm ((hD Y).sub hG).norm
 
 /-- The same ordinary Dirichlet mass bounds every finite prime transform. -/
@@ -187,7 +191,7 @@ theorem candidate_eulerAngularApprox_product_L1
     (ae_of_all _ fun τ => candidate_tendsto_eulerAngularApprox_L1 hσ τ)
   simp only [integral_zero] at hl
   refine ⟨fun Y => (hFprod Y).sub hGprod, ?_⟩
-  convert hl using 1
+  convert! hl using 1
   funext Y
   exact integral_prod_symm _ ((hFprod Y).sub hGprod).norm
 
@@ -208,12 +212,12 @@ theorem candidate_exists_eulerAngularApprox_ae_subsequence {σ : ℝ} (hσ : 0 <
   have hLp : Tendsto (fun Y => eLpNorm (F Y - G) 1 (mu.prod ν)) atTop (𝓝 0) := by
     have h := ENNReal.continuous_ofReal.tendsto 0 |>.comp hlim
     simp only [ENNReal.ofReal_zero] at h
-    convert h using 1
+    convert! h using 1
     funext Y
-    rw [eLpNorm_one_eq_lintegral_enorm]
+    rw [eLpNorm_one_eq_lintegral_enorm ((hFm Y).sub hGm).aestronglyMeasurable]
     exact (ofReal_integral_norm_eq_lintegral_enorm (hpacket.1 Y)).symm
   have hm := tendstoInMeasure_of_tendsto_eLpNorm (by norm_num : (1 : ℝ≥0∞) ≠ 0)
-    (fun Y => (hFm Y).aestronglyMeasurable) hGm.aestronglyMeasurable hLp
+    hLp
   obtain ⟨ns, hns, hae⟩ := hm.exists_seq_tendsto_ae
   have habs : mu.prod (volume : Measure ℝ) ≪ mu.prod ν :=
     (Measure.AbsolutelyContinuous.refl mu).prod (gaussianReal_absolutelyContinuous' 0 (by norm_num))

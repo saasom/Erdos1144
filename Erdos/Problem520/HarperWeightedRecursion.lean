@@ -1,4 +1,9 @@
-import Erdos.Problem520.HarperFractionalRecursion
+module
+
+public import Erdos.Problem520.HarperFractionalRecursion
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open scoped ENNReal NNReal
 
@@ -92,7 +97,7 @@ theorem finite_weighted_fractional_contraction_recursion
       _ = (A + rho * (1 + R (m + 1))) * W m := by ring
   have hRbase : R L ≤ B := by
     exact (div_le_iff₀ (hW L le_rfl)).2 (by
-      simpa [mul_comm] using hbase)
+      simpa [mul_comm] using! hbase)
   have hRbound := finite_half_contraction_recursion R
     hA hrho0 hrhoHalf hRrec hRbase hB
   have hWzero := hW 0 (Nat.zero_le L)
@@ -252,7 +257,7 @@ theorem harperDyadicBadWeight_transfer
   rw [harperDyadicMomentWeight_holder_exact hN]
   have hbad := harperDyadicBadHolderCoefficient_le hC m
   have hpow : (2 : ℝ) ^ harperDyadicMomentExponent m ≤ 2 := by
-    simpa only [Real.rpow_one] using
+    simpa only [Real.rpow_one] using!
       Real.rpow_le_rpow_of_exponent_le (by norm_num : (1 : ℝ) ≤ 2)
         (harperDyadicMomentExponent_lt_one m).le
   have hweight0 := (harperDyadicMomentWeight_pos hN m).le
@@ -275,78 +280,6 @@ theorem harperDyadicBadWeight_transfer
       exact mul_le_mul hbad hpow
         (Real.rpow_nonneg (by norm_num : (0 : ℝ) ≤ 2) _) hexp0
     _ = (2 * Real.exp (-C)) * harperDyadicMomentWeight N m := by ring
-
-/-- It is enough to take `C >= log 4` for the preceding coefficient to be
-at most one half.  (The analytic key propositions may of course require a
-larger fixed `C`.) -/
-theorem two_mul_exp_neg_le_half {C : ℝ}
-    (hC : Real.log 4 ≤ C) :
-    2 * Real.exp (-C) ≤ 1 / 2 := by
-  have hExp : Real.exp (-C) ≤ Real.exp (-Real.log 4) := by
-    rw [Real.exp_le_exp]
-    linarith
-  have hlog : Real.exp (-Real.log 4) = (1 / 4 : ℝ) := by
-    rw [Real.exp_neg, Real.exp_log (by norm_num : (0 : ℝ) < 4)]
-    norm_num
-  rw [hlog] at hExp
-  nlinarith
-
-/-- Harper's numerical iteration in raw-moment coordinates.  Each good term
-is `A` times the exponent-dependent target weight.  The bad event has the
-published exponential scale `exp (-2*C/(1-q_m))`, and Holder is applied at
-`q_m < q_(m+1)`.  If `C >= log 4`, the weighted bad branch contracts by at
-most one half at every step. -/
-theorem harperDyadicWeightedMomentIteration
-    (M : ℕ → ℝ) {N C A B : ℝ} {L : ℕ}
-    (hN : 0 < N) (hC : Real.log 4 ≤ C)
-    (hA : 0 ≤ A) (hB : 0 ≤ B)
-    (hM : ∀ m, m ≤ L → 0 ≤ M m)
-    (hrec : ∀ m, m < L →
-      M m ≤ A * harperDyadicMomentWeight N m +
-        (Real.exp (-2 * C / harperDyadicMomentGap m)) ^
-            (harperDyadicBadHolderExponent m) *
-          (M (m + 1)) ^
-            (harperDyadicMomentExponent m /
-              harperDyadicMomentExponent (m + 1)))
-    (hbase : M L ≤ B * harperDyadicMomentWeight N L) :
-    M 0 ≤ harperDyadicMomentWeight N 0 *
-      (2 * (A + 2 * Real.exp (-C)) + B) := by
-  let theta : ℕ → ℝ := fun m ↦
-    harperDyadicMomentExponent m /
-      harperDyadicMomentExponent (m + 1)
-  let bad : ℕ → ℝ := fun m ↦
-    (Real.exp (-2 * C / harperDyadicMomentGap m)) ^
-      (harperDyadicBadHolderExponent m)
-  have hC0 : 0 ≤ C := by
-    have hlog : 0 < Real.log 4 := Real.log_pos (by norm_num)
-    linarith
-  have htheta0 : ∀ m, m < L → 0 ≤ theta m := by
-    intro m hm
-    exact div_nonneg (harperDyadicMomentExponent_pos m).le
-      (harperDyadicMomentExponent_pos (m + 1)).le
-  have htheta1 : ∀ m, m < L → theta m ≤ 1 := by
-    intro m hm
-    exact (div_le_one (harperDyadicMomentExponent_pos (m + 1))).2
-      (harperDyadicMomentExponent_strictMono (Nat.lt_succ_self m)).le
-  have hbad0 : ∀ m, m < L → 0 ≤ bad m := by
-    intro m hm
-    exact Real.rpow_nonneg (Real.exp_pos _).le _
-  have htransfer : ∀ m, m < L →
-      bad m *
-          (harperDyadicMomentWeight N (m + 1)) ^ (theta m) ≤
-        (2 * Real.exp (-C)) * harperDyadicMomentWeight N m := by
-    intro m hm
-    exact harperDyadicBadWeight_transfer hN hC0 m
-  apply finite_weighted_fractional_contraction_recursion
-    M (harperDyadicMomentWeight N) theta bad
-      hA (mul_nonneg (by norm_num) (Real.exp_pos _).le)
-      (two_mul_exp_neg_le_half hC)
-      (fun m hm ↦ harperDyadicMomentWeight_pos hN m)
-      hM htheta0 htheta1 hbad0
-  · simpa only [theta, bad] using hrec
-  · exact htransfer
-  · exact hbase
-  · exact hB
 
 /-! ## Initial saving and stopping condition -/
 
@@ -373,18 +306,6 @@ theorem harperDyadicMomentWeight_sqrt_initial
   congr 2
   ring
 
-/-- Once `(1-q_L)N <= 1`, Jensen's trivial bound `M_L <= 1` is no larger
-than the terminal target weight. -/
-theorem one_le_harperDyadicMomentWeight_of_stop
-    {N : ℝ} (hN : 0 < N) {L : ℕ}
-    (hstop : harperDyadicMomentGap L * N ≤ 1) :
-    1 ≤ harperDyadicMomentWeight N L := by
-  unfold harperDyadicMomentWeight
-  have hscale : 0 < harperDyadicMomentGap L * N :=
-    mul_pos (harperDyadicMomentGap_pos L) hN
-  exact Real.one_le_rpow ((one_le_inv₀ hscale).2 hstop)
-    (harperDyadicMomentExponent_pos L).le
-
 /-- Harper stops one dyadic interval earlier, when
 `(1-q_L)N <= 2`.  The trivial terminal bound `M_L <= 1` then costs only the
 fixed normalized base constant `B = 2`. -/
@@ -404,24 +325,13 @@ theorem one_le_two_mul_harperDyadicMomentWeight_of_paper_stop
     Real.rpow_le_rpow (by norm_num) hhalfInv hq0
   have hhalf : (1 / 2 : ℝ) ≤
       (1 / 2 : ℝ) ^ harperDyadicMomentExponent L := by
-    simpa only [Real.rpow_one] using
+    simpa only [Real.rpow_one] using!
       Real.rpow_le_rpow_of_exponent_ge
         (by norm_num : (0 : ℝ) < 1 / 2)
         (by norm_num : (1 / 2 : ℝ) ≤ 1)
         (harperDyadicMomentExponent_lt_one L).le
   change 1 ≤ 2 * (s⁻¹ ^ harperDyadicMomentExponent L)
   nlinarith
-
-/-- The stopping condition written in the numerical form used in the
-paper: `2^L >= N/3`. -/
-theorem harperDyadic_stop_iff {N : ℝ} (L : ℕ) :
-    harperDyadicMomentGap L * N ≤ 1 ↔
-      N / 3 ≤ (2 : ℝ) ^ L := by
-  rw [harperDyadicMomentGap_eq]
-  have hden : 0 < 3 * (2 : ℝ) ^ L := by positivity
-  rw [one_div_mul_eq_div, div_le_one hden,
-    div_le_iff₀ (by norm_num : (0 : ℝ) < 3)]
-  simp only [mul_comm]
 
 /-- The exact stopping depth used in the paper is the first `L` satisfying
 `2^L >= N/6`, equivalently `(1-q_L)N <= 2`. -/

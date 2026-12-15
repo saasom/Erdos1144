@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateEnergyRegression
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyRegression
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set
 open scoped BigOperators ENNReal NNReal
@@ -29,7 +34,7 @@ theorem candidate_rankinScheduledSmoothRectangle_sub_matched_le
       (Problem520.harperScheduledPrimeBlock y j) a ha t s)
     T (q * (32 * T + 8 * T ^ 2)) l r b d hT.le (by positivity)
     (harperBivariateFejerRectangleIdentity_of_pos _ _ hT) ?_
-  · convert hbound using 1 <;> dsimp only [q] <;> ring
+  · convert! hbound using 1; dsimp only [q]; ring
   · intro z hz
     have hz1 : |z.1| ≤ T := abs_le.mpr ⟨by linarith [hz.1.1], hz.1.2⟩
     have hz2 : |z.2| ≤ T := abs_le.mpr ⟨by linarith [hz.2.1], hz.2.2⟩

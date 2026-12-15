@@ -1,34 +1,15 @@
-import Erdos.Problem1144.HarperCandidateScheduleThinning
-import Erdos.Problem1144.HarperCandidateGaussianVarianceAsymptotics
+module
+
+public import Erdos.Problem1144.HarperCandidateScheduleThinning
+public import Erdos.Problem1144.HarperCandidateGaussianVarianceAsymptotics
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter MeasureTheory ProbabilityTheory
 open scoped Topology
 
 namespace Erdos.Problem1144
-
-/-- The actual retained factory and rounded degree supply the Gaussian size
-test for every fixed iterated-logarithm threshold at the retained variance floor. -/
-theorem candidateSchedule_eventually_retained_gaussian_size
-    {κ ρ v : ℝ} (hκ : 0 < κ) (hρ : 0 < ρ) (hρ1 : ρ ≤ 1) (hv : 0 < v)
-    (A : ℝ) (ℓ : ℕ) :
-    ∀ᶠ T : ℝ in atTop,
-      ∀ (F : Omega → Fin (candidateScheduleM κ T) → ℝ) (b : ℝ) (ω : Omega),
-      Real.log 2 ≤ (candidateRetainedIndices F b ρ ω).card /
-        (⌊T ^ ((4 : ℝ) / 5)⌋₊ + 1 : ℝ) * gaussianPDFReal 0 1
-          (Real.sqrt 2 * ((A * Real.log (1 + Real.log T) ^ ℓ) /
-            Real.sqrt ((v * (1 + Real.log T) ^ (-(1 : ℝ) / 2)) / 4)) + 1) := by
-  have hc := candidateSchedule_retained_card_div_degree_ge_rpow hκ hρ hρ1
-    (a := (4 : ℝ) / 5) (γ := (1 : ℝ) / 10) (by norm_num) (by norm_num)
-  have hg := (candidate_tendsto_polynomialSize_gaussianPDF_loglog_threshold
-    (v := v / 4) (γ := (1 : ℝ) / 10) (by positivity) (by norm_num) A ℓ).eventually_ge_atTop
-      (Real.log 2)
-  filter_upwards [hc, hg, eventually_gt_atTop (0 : ℝ)] with T hc hg hT
-  intro F b ω
-  have hcard := hc F b ω ⌊T ^ ((4 : ℝ) / 5)⌋₊
-    (Nat.floor_le (Real.rpow_nonneg hT.le _))
-  have hh := hg.trans (mul_le_mul_of_nonneg_right hcard (gaussianPDFReal_nonneg _ _ _))
-  simpa only [show v / 4 * (1 + Real.log T) ^ (-(1 : ℝ) / 2) =
-    (v * (1 + Real.log T) ^ (-(1 : ℝ) / 2)) / 4 by ring] using hh
 
 /-- The two comparison margins fit within another fixed iterated-logarithm
 threshold. The exponent three is the one already paid by the deletion rate. -/

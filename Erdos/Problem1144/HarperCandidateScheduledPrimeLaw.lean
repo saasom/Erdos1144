@@ -1,5 +1,10 @@
-import Erdos.Problem1144.HarperCandidatePrimeWhiteComparisonRates
-import Erdos.Problem1144.HarperCandidateGaussianAssembly
+module
+
+public import Erdos.Problem1144.HarperCandidatePrimeWhiteComparisonRates
+public import Erdos.Problem1144.HarperCandidateGaussianAssembly
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory ProbabilityTheory Set Matrix WithLp
 open scoped BigOperators
@@ -72,7 +77,7 @@ theorem candidate_complete_comparison_prime_covariance_eq_fresh
         candidate_complete_comparison_coefficient ω (u j) hpPrime.pos]
     _ = _ := by
       rw [show P = Finset.univ.image q from himage.symm, Finset.sum_image]
-      · simp [Matrix.mul_apply]
+      · rfl
       · exact fun _ _ _ _ he => hq he
 
 /-- The comparison-prime Gaussian crossing is literally the fresh Gaussian
@@ -89,14 +94,14 @@ theorem candidate_complete_comparison_prime_crossing_eq_fresh
         {g | ∃ i ∈ J ω, K < |∑ p,
           (S ω (⌊Real.exp (u i)⌋₊ / q p) / Real.exp (u i / 2)) * g p|} := by
   have hs : MeasurableSet {x : EuclideanSpace ℝ (Fin m) | ∃ i ∈ J ω, K < |x i|} := by
-    simp only [setOf_exists]
+    simp only [ofPred_exists]
     apply MeasurableSet.iUnion
     intro i
     exact (if hi : i ∈ J ω then by
-      simpa only [hi, true_and] using
+      simpa only [hi, true_and] using!
         (measurableSet_lt (measurable_const : Measurable (fun _ : EuclideanSpace ℝ (Fin m) => K))
           (show Measurable (fun x : EuclideanSpace ℝ (Fin m) => |x i|) by fun_prop))
-      else by simp only [hi, false_and, setOf_false, MeasurableSet.empty])
+      else by simp only [hi, false_and, ofPred_false, MeasurableSet.empty])
   unfold candidateComparisonPrimeCrossing
   rw [candidate_complete_comparison_prime_covariance_eq_fresh ω u q hq T hh b hcover himage]
   exact ((candidate_measurePreserving_pi_gaussian_linear

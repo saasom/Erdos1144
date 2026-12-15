@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateScheduleThinning
+module
+
+public import Erdos.Problem1144.HarperCandidateScheduleThinning
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped Topology
@@ -56,7 +61,7 @@ theorem candidateScheduleL_div_whiteTime_tendsto {κ : ℝ} (hκ : 0 < κ) :
     change candidateScheduleL κ T / candidateScheduleWhiteTime κ T ≤
       candidateScheduleD κ T / candidateScheduleWhiteTime κ T at hh
     rw [candidateScheduleD_div_whiteTime h.1.ne' hW.ne'] at hh
-    simpa only [one_div, Function.comp_def] using hh
+    simpa only [one_div, Function.comp_def] using! hh
 
 /-- The original grid cardinality is negligible relative to the smaller
 time, rather than being recomputed from that smaller time. -/
@@ -65,7 +70,7 @@ theorem candidateScheduleM_div_whiteTime_tendsto {κ : ℝ} (hκ : 0 < κ) :
       atTop (𝓝 0) := by
   have hh := (candidateScheduleL_div_whiteTime_tendsto hκ).div_const (2 * Real.pi)
   simp only [zero_div] at hh
-  convert hh using 1
+  convert! hh using 1
   funext T
   unfold candidateScheduleL
   field_simp
@@ -94,7 +99,7 @@ theorem candidateSchedule_retained_card_ge_whiteTime_rpow
   have hT : 0 < T := hV.1.trans_le hV.2
   have hh : 2 * T ^ ((9 : ℝ) / 10) ≤ ρ * (candidateScheduleM κ T : ℝ) := by
     apply (le_div_iff₀ (Real.rpow_pos_of_pos hT _)).mp
-    simpa only [mul_div_assoc] using hsize
+    simpa only [mul_div_assoc] using! hsize
   have hret := candidateRetainedIndices_card_lower A b ρ hρ1 ω
   simp only [Fintype.card_fin] at hret
   exact (mul_le_mul_of_nonneg_left

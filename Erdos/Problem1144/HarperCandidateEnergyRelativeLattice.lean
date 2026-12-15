@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperCandidateEnergyRelativeCell
-import Erdos.Problem1144.HarperShiftedLatticeAveraging
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyRelativeCell
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Finset MeasureTheory ProbabilityTheory Set Filter
 open scoped BigOperators ENNReal NNReal Topology
@@ -55,7 +59,7 @@ theorem candidate_exists_gap_rankinRelativeShiftedPairCell_le :
   simpa only [delta, h, a, b, harperShiftedPairCoreCell,
     harperShiftedPairFullCell, harperShiftedCoreCell,
     harperShiftedFullCell, harperScheduledBivariateExpansionRadius]
-    using hlocal
+    using! hlocal
 
 /-- The local comparisons multiply and sum over any finite active family of
 shifted path cells.  This is the path-composition theorem before the purely
@@ -162,7 +166,7 @@ theorem candidate_exists_gap_rankinRelativeShiftedFiniteUnion_le :
       Problem520.harperBlockEndpoint (start + i.val + gap + 1) ≤ y := by
     exact (Problem520.strictMono_harperBlockEndpoint.monotone (by omega)).trans hy
   have hm := hmoderate z hz i
-  simpa only [delta, h, retention, loss, mul_assoc] using
+  simpa only [delta, h, retention, loss, mul_assoc] using!
     hlocal shell (start + i.val) y hj hyi hσ t ht s hs hsep (phi i) (z i) hm
 
 /-- Haar phase selection plus the finite disjoint-cell comparison.  The only
@@ -320,10 +324,9 @@ theorem candidate_exists_gap_rankinRelativeShiftedPath_le :
           (Measure.pi nu).real
             (⋃ z ∈ active,
               harperShiftedPairPathFullCell delta h phi z) := by
-      simpa only [rho, nu, delta, h, retention, loss] using hcompare
+      simpa only [rho, nu, delta, h, retention, loss] using! hcompare
     _ ≤ (∏ i, loss i) * (Measure.pi nu).real G := by
       exact mul_le_mul_of_nonneg_left
         (measureReal_mono hfull (measure_ne_top _ _)) hlossProd
-
 
 end Erdos.Problem1144

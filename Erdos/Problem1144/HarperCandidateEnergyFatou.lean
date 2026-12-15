@@ -1,5 +1,9 @@
-import Erdos.Problem1144.HarperCandidateEnergyFatouIdentity
-import Mathlib.Topology.Order.LiminfLimsup
+module
+
+public import Erdos.Problem1144.HarperCandidateEnergyFatouIdentity
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set Filter
 open scoped Topology ENNReal
@@ -41,7 +45,7 @@ theorem candidate_exists_dampedEnergy_le_finiteSpectral_liminf {σ : ℝ}
     have h := ENNReal.continuous_ofReal.tendsto _ |>.comp
       (((hτ.const_mul (riemannZeta ((1 + 2 * σ : ℝ) +
         (2 * τ : ℝ) * Complex.I))).norm.pow 2).const_mul σ)
-    simpa only [F, G, candidate_euler_weight_eq_norm _ hσ.1.le] using h
+    simpa only [F, G, candidate_euler_weight_eq_norm _ hσ.1.le] using! h
   have hfatou : ENNReal.ofReal (∫ τ, G τ) ≤
       liminf (fun n => ENNReal.ofReal (candidateFiniteSpectralEnergy (ns n) σ ω)) atTop := by
     rw [ofReal_integral_eq_lintegral_ofReal hGi (ae_of_all _ hG0)]
@@ -84,7 +88,7 @@ theorem candidate_dampedEnergy_moment_le_of_finiteSpectral
     rw [ENNReal.ofReal_rpow_of_nonneg (candidateDampedCompleteEnergy_nonneg hσ.1.le ω) hq.le,
       hpow.map_liminf_of_continuousAt _ ENNReal.continuous_rpow_const.continuousAt] at h
     simpa only [Function.comp_def, ENNReal.ofReal_rpow_of_nonneg
-      (candidateFiniteSpectralEnergy_nonneg _ hσ.1.le ω) hq.le] using h
+      (candidateFiniteSpectralEnergy_nonneg _ hσ.1.le ω) hq.le] using! h
   have hb : (∫⁻ ω, ENNReal.ofReal (candidateDampedCompleteEnergy σ ω ^ q) ∂mu) ≤
       ENNReal.ofReal C := by
     calc

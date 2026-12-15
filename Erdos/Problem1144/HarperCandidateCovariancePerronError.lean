@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovariancePerronTail
+module
+
+public import Erdos.Problem1144.HarperCandidateCovariancePerronTail
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open MeasureTheory Set
 open scoped Topology
@@ -29,7 +34,7 @@ theorem candidate_reciprocal_translate_integral_le {f : ℝ → ℝ}
   have hfi : IntegrableOn (fun r => (1 / r) * f (u - r)) (Icc T B) := by
     apply hi.mono' hm
     filter_upwards [hb, h0] with r hr hr0
-    simpa only [Real.norm_eq_abs, abs_of_nonneg hr0] using hr
+    simpa only [Real.norm_eq_abs, abs_of_nonneg hr0] using! hr
   refine ⟨hfi, (integral_mono_ae hfi hi hb).trans ?_⟩
   rw [integral_const_mul]
   apply mul_le_mul_of_nonneg_left _ (one_div_nonneg.mpr hT.le)
@@ -117,7 +122,7 @@ theorem candidate_integral_whiteEulerCutoffError_le (Y : ℕ) {H T : ℝ}
   refine h.trans ?_
   have hb := mul_le_mul_of_nonneg_left (candidate_integral_finiteEuler_cutoff_error_le Y hH)
     (one_div_nonneg.mpr hT.le)
-  convert hb using 1 <;> ring
+  convert! hb using 1; ring
 
 /-- The Mertens theorem cancels the logarithmic prime-cutoff scale: the
 literal white coefficient error is bounded by an absolute constant over `H`.
@@ -138,24 +143,6 @@ theorem candidate_exists_whiteEulerCutoffError_uniform_bound :
   refine (candidate_integral_whiteEulerCutoffError_le Y hH hT B u hcut).trans ?_
   refine (div_le_div_of_nonneg_right hN (by positivity)).trans_eq ?_
   field_simp
-
-/-- At the literal prime cutoff `floor(exp T)`, every time up to `2T` has
-white coefficient error `O(1/H)`, uniformly in the right integration endpoint. -/
-theorem candidate_exists_exponential_whiteEulerCutoffError_bound :
-    ∃ C : ℝ, 0 < C ∧ ∀ (T H B u : ℝ), Real.log 2 ≤ T → 0 < H → u ≤ 2 * T →
-      (∫ ω, candidateWhiteEulerCutoffError ⌊Real.exp T⌋₊ ω H T B u ∂mu) ≤ C / H := by
-  obtain ⟨C, hC, hb⟩ := candidate_exists_whiteEulerCutoffError_uniform_bound
-  refine ⟨C, hC, ?_⟩
-  intro T H B u hTlog hH hu
-  have hT : 0 < T := (Real.log_pos (by norm_num : (1 : ℝ) < 2)).trans_le hTlog
-  have hY : 2 ≤ ⌊Real.exp T⌋₊ := by
-    apply (Nat.le_floor_iff (Real.exp_pos T).le).mpr
-    exact (Real.log_le_iff_le_exp (by norm_num : (0 : ℝ) < 2)).mp hTlog
-  have hlog : Real.log (⌊Real.exp T⌋₊ : ℝ) ≤ T := by
-    apply (Real.log_le_iff_le_exp (by exact_mod_cast (show 0 < ⌊Real.exp T⌋₊ by omega))).mpr
-    exact Nat.floor_le (Real.exp_pos T).le
-  exact hb _ H T B u hY hH hT hlog
-    (Nat.floor_le_floor (Real.exp_le_exp.mpr (by linarith)))
 
 end
 end Erdos.Problem1144

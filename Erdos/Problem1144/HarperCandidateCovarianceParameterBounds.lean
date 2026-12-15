@@ -1,4 +1,9 @@
-import Erdos.Problem1144.HarperCandidateCovarianceParameterGeometry
+module
+
+public import Erdos.Problem1144.HarperCandidateCovarianceParameterGeometry
+
+-- Adapted from saasom/Erdos1144 for Lean 4.35.0.
+@[expose] public section
 
 open Filter
 open scoped Topology
@@ -55,7 +60,7 @@ theorem candidate_eventually_covarianceSchedule_scalar_bounds (J : ℕ) :
     linarith
   have hpow : q ^ 2 ≤ T ^ ((3 : ℝ) / 4) := by
     norm_num only [Real.rpow_ofNat] at hp
-    simpa only [one_mul] using ((div_lt_iff₀ (Real.rpow_pos_of_pos hT _)).mp hp).le
+    simpa only [one_mul] using! ((div_lt_iff₀ (Real.rpow_pos_of_pos hT _)).mp hp).le
   have hlogBound (V : ℝ) (hVn : 0 ≤ V) (hVT : V ≤ T) :
       Real.log (1 + 2 * V * M) ≤ 3 * q := by
     have hm : 2 * V * M ≤ T ^ 2 := by
